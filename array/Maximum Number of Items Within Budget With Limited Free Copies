@@ -1,0 +1,476 @@
+2026-11-28|Maximum Number of Items Within Budget With Limited Free Copies
+
+Question:
+
+You are given a 2D integer array `items`, where `items[i] = [factor, price]`, and an integer `budget`.
+
+There are unlimited copies of each item available for purchase.
+
+After purchasing items:
+
+- Each purchased copy of item `i` can provide at most one free copy of another item `j`.
+- The free item must satisfy `i != j` and `factor[i]` divides `factor[j]`.
+- Each ordered pair `(i, j)` can provide a free copy only once.
+- The same item can be received for free from different purchased item types.
+
+Return the maximum total number of purchased and free copies that can be obtained while spending at most `budget`.
+
+Approach:
+
+Unlike the previous version of this problem, purchasing a single copy does not unlock all eligible free items.
+
+Instead, every purchased copy provides at most one free copy.
+
+This observation allows us to solve the problem using a greedy approach without budget-based dynamic programming.
+
+1. Calculate the number of eligible free items.
+
+   For every item `i`, calculate how many other item types have factors divisible by `items[i][0]`.
+
+   Let this count be `freeCount[i]`.
+
+   For example:
+
+   `items = [[1, 4], [2, 3], [4, 5]]`
+
+   Therefore:
+
+   `freeCount = [2, 1, 0]`
+
+   If we purchase `k` copies of item `i`, the total number of copies obtained from these purchases is:
+
+   `k + min(k, freeCount[i])`
+
+   This is because we cannot receive more than one free copy per purchased copy, and every eligible free item can be received only once from the same item type.
+2. Understand the two categories of purchases.
+
+   Every item type has two categories of purchases.
+
+   Category 1: Purchases with free copies.
+   - Cost = `price`
+   - Copies received = 2
+   - Maximum number of such purchases = `freeCount[i]`
+
+   Category 2: Purchases without free copies.
+   - Cost = `price`
+   - Copies received = 1
+   - Unlimited purchases are allowed.
+
+   For example, if an item costs 4 and has two eligible free items:
+
+   \| Purchase | Cost | Purchased copies | Free copies | Total copies |\
+   \|---|---:|---:|---:|---:|\
+   \| First | 4 | 1 | 1 | 2 |\
+   \| Second | 4 | 1 | 1 | 2 |\
+   \| Third | 4 | 1 | 0 | 1 |\
+   \| Fourth | 4 | 1 | 0 | 1 |
+3. Find the cheapest item.
+
+   Let `minPrice` represent the minimum price among all available items.
+
+   Whenever we purchase items without receiving free copies, we should always purchase the cheapest item.
+
+   Therefore, obtaining two ordinary purchased copies costs:
+
+   `2 * minPrice`
+4. Determine whether a purchase with a free copy is beneficial.
+
+   Suppose an item has price `p` and can still provide a free copy.
+
+   Purchasing it gives us two copies for price `p`.
+
+   Alternatively, we can purchase two copies of the cheapest item for:
+
+   `2 * minPrice`
+
+   There are three possible cases.
+   - If `p < 2 * minPrice`, purchasing the item with a free copy is more beneficial.
+   - If `p == 2 * minPrice`, both choices provide the same number of copies for the same cost.
+   - If `p > 2 * minPrice`, purchasing two copies of the cheapest item is better.
+
+   Therefore, we only need to consider purchases with free copies whose price is at most `2 * minPrice`.
+5. Sort the items according to their prices.
+
+   All purchases that provide free copies give exactly two copies.
+
+   Therefore, among such purchases, it is always better to select the cheapest available option first.
+
+   Sort the items in ascending order of price.
+6. Purchase as many beneficial copies as possible.
+
+   For every item in sorted order, calculate:
+
+   `buy = min(freeCount[i], budget / price)`
+
+   Here:
+   - `freeCount[i]` limits the number of purchases that provide free copies.
+   - `budget / price` limits the number of affordable purchases.
+
+   Since each of these purchases provides two copies:
+
+   `answer += 2 * buy`
+
+   Update the remaining budget:
+
+   `budget -= buy * price`
+
+   Stop considering bonus purchases when the current item's price becomes greater than `2 * minPrice`.
+7. Spend the remaining budget on the cheapest item.
+
+   After completing all beneficial purchases, use the remaining budget to purchase ordinary copies of the cheapest item.
+
+   `answer += budget / minPrice`
+8. Optimize the calculation of eligible free items.
+
+   Comparing every item with every other item would require O(N²) time.
+
+   Instead, we can use a frequency hash map and divisor enumeration.
+
+   First, calculate the frequency of every factor.
+
+   For every distinct factor `x`, enumerate all its divisors.
+
+   If `d` divides `x`, every item with factor `x` can be received for free by an item with factor `d`, except when both represent the same item index.
+
+   We can enumerate all divisors of `x` by checking numbers up to `sqrt(x)`.
+
+   Whenever we find a divisor `d`, its corresponding paired divisor is:
+
+   `x / d`
+
+   After calculating the number of items divisible by each factor, subtract 1 to exclude the item itself.
+
+   This also correctly handles multiple items having identical factors.
+
+Solution:
+
+```
+class Solution {
+public:
+    long long maxItems(vector<vector<int>>& items, int budget) {
+        if (items.empty()) {
+            return 0;
+        }
+
+        unordered_map<int, long long> freq;
+        unordered_map<int, long long> divisibleCount;
+
+        vector<pair<int, int>> offers;
+
+        long long minPrice = INT_MAX;
+
+        for (auto& item : items) {
+            int factor = item[0];
+            int price = item[1];
+
+            freq[factor]++;
+            offers.push_back({price, factor});
+
+            minPrice = min(minPrice, (long long)price);
+        }
+
+        for (auto& [factor, count] : freq) {
+            for (int d = 1; 1LL * d * d <= factor; d++) {
+                if (factor % d != 0) {
+                    continue;
+                }
+
+                int other = factor / d;
+
+                if (freq.count(d)) {
+                    divisibleCount[d] += count;
+                }
+
+                if (other != d && freq.count(other)) {
+                    divisibleCount[other] += count;
+                }
+            }
+        }
+
+        sort(offers.begin(), offers.end());
+
+        long long ans = 0;
+        long long remaining = budget;
+
+        for (auto& [price, factor] : offers) {
+            if (price > 2 * minPrice || remaining < price) {
+                break;
+            }
+
+            long long freeCount = divisibleCount[factor] - 1;
+
+            long long buy = min(freeCount, remaining / price);
+
+            ans += 2 * buy;
+            remaining -= buy * price;
+        }
+
+        ans += remaining / minPrice;
+
+        return ans;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`items = [[1, 4], [2, 3], [4, 5]]`
+
+`budget = 10`
+
+Step 1: Calculate the frequency of every factor.
+
+| Factor | Frequency |
+| ------ | --------- |
+| 1      | 1         |
+| 2      | 1         |
+| 4      | 1         |
+
+Step 2: Calculate the number of eligible free copies.
+
+| Item | Factor | Divisible factors | Count including itself | Free count |
+| ---- | ------ | ----------------- | ---------------------- | ---------- |
+| 0    | 1      | 1, 2, 4           | 3                      | 2          |
+| 1    | 2      | 2, 4              | 2                      | 1          |
+| 2    | 4      | 4                 | 1                      | 0          |
+
+Therefore:
+
+`freeCount = [2, 1, 0]`
+
+Step 3: Find the cheapest item.
+
+`minPrice = min(4, 3, 5) = 3`
+
+The cost of purchasing two ordinary copies is:
+
+`2 * minPrice = 6`
+
+Therefore, bonus purchases costing at most 6 are worth considering.
+
+Step 4: Sort the items according to price.
+
+| Item | Factor | Price | Free count |
+| ---- | ------ | ----- | ---------- |
+| 1    | 2      | 3     | 1          |
+| 0    | 1      | 4     | 2          |
+| 2    | 4      | 5     | 0          |
+
+Step 5: Start purchasing items.
+
+Initially:
+
+`remaining = 10`
+
+`ans = 0`
+
+Process item 1:
+
+`price = 3`
+
+`freeCount = 1`
+
+`buy = min(1, 10 / 3) = 1`
+
+`ans = 0 + 2 = 2`
+
+`remaining = 10 - 3 = 7`
+
+Process item 0:
+
+`price = 4`
+
+`freeCount = 2`
+
+`buy = min(2, 7 / 4) = 1`
+
+`ans = 2 + 2 = 4`
+
+`remaining = 7 - 4 = 3`
+
+Process item 2:
+
+`price = 5`
+
+The remaining budget is only 3, so we cannot purchase this item.
+
+Step 6: Purchase ordinary copies of the cheapest item.
+
+`remaining = 3`
+
+`minPrice = 3`
+
+`additionalCopies = 3 / 3 = 1`
+
+`ans = 4 + 1 = 5`
+
+Final purchasing combination:
+
+| Purchase | Cost | Free item     | Total copies |
+| -------- | ---- | ------------- | ------------ |
+| Item 1   | 3    | Item 2        | 2            |
+| Item 0   | 4    | Item 1        | 2            |
+| Item 1   | 3    | None          | 1            |
+| Total    | 10   | 2 free copies | 5            |
+
+Purchased copies
+
+**Item 1**
+
+Price: 3
+
+**Item 0**
+
+Price: 4
+
+**Item 1**
+
+Price: 3
+
+Free copies
+
+**Item 2**
+
+From item 1
+
+**Item 1**
+
+From item 0
+
+Budget spent
+
+**10 / 10**
+
+Purchased copies
+
+**3**
+
+Free copies
+
+**2**
+
+Maximum total copies
+
+# **5**
+
+Final Answer: `5`
+
+Why Does the Greedy Approach Work?
+
+The greedy approach works because every purchase with a free copy provides exactly the same benefit of two copies.
+
+Suppose the cheapest item costs 3.
+
+Consider three different bonus purchases:
+
+| Bonus purchase price | Copies obtained | Cost per copy | Decision           |
+| -------------------- | --------------- | ------------- | ------------------ |
+| 4                    | 2               | 2             | Beneficial         |
+| 6                    | 2               | 3             | Equally beneficial |
+| 8                    | 2               | 4             | Not beneficial     |
+
+Buying two ordinary copies of the cheapest item costs 6.
+
+A bonus purchase costing 8 is unnecessary because we can obtain at least the same number of copies by spending only 6.
+
+Now suppose a solution uses exactly `k` purchases that provide free copies.
+
+The minimum possible cost of these purchases is obtained by selecting the `k` cheapest available bonus purchases.
+
+After selecting them, any remaining budget can be spent on the cheapest item.
+
+Furthermore, whenever a bonus purchase costs at most `2 * minPrice`, making that purchase instead of ordinary purchases cannot decrease the total number of copies obtained.
+
+Therefore, selecting beneficial bonus purchases in ascending order of price and spending the remaining budget on the cheapest item guarantees an optimal answer.
+
+Why Do We Not Need Dynamic Programming?
+
+In the previous version of this problem, different first purchases could provide different numbers of free copies.
+
+For example:
+
+- One item might provide 3 free copies.
+- Another item might provide 5 free copies.
+- Another item might provide 1 free copy.
+
+Because the benefits were different, we needed to consider combinations using knapsack dynamic programming.
+
+In the current version, every bonus purchase provides exactly two total copies.
+
+Therefore, we can simply prioritize cheaper bonus purchases.
+
+| Property                       | Previous problem              | Current problem  |
+| ------------------------------ | ----------------------------- | ---------------- |
+| Free copies per purchased copy | Multiple possible             | At most one      |
+| Benefit per bonus purchase     | Variable                      | Exactly 2 copies |
+| Main algorithm                 | 0/1 Knapsack                  | Greedy + Sorting |
+| Budget-based DP required       | Yes, in the previous approach | No               |
+| Additional purchases           | Unlimited                     | Unlimited        |
+
+Complexity Analysis:
+
+Let:
+
+- N = Total number of item types.
+- U = Number of distinct factors.
+- M = Maximum factor value.
+
+1\. Time Complexity: O(N log N + U × sqrt(M)) expected time.
+
+- Creating the frequency hash map takes O(N) expected time.
+- Enumerating divisors for every distinct factor takes at most O(U × sqrt(M)) expected time.
+- Sorting the items according to price takes O(N log N).
+- Processing all purchase opportunities takes O(N).
+
+&#x20;  Therefore, the overall expected time complexity is:
+
+&#x20;  O(N log N + U × sqrt(M))
+
+&#x20;  In the worst case, when all factors are distinct, U = N.
+
+&#x20;  Therefore, the bound becomes:
+
+&#x20;  O(N log N + N × sqrt(M))
+
+2\. Space Complexity: O(N)
+
+- The frequency hash map requires O(U) space.
+- The divisible count hash map requires O(U) space.
+- The offers array requires O(N) space.
+- Other variables require constant space.
+
+&#x20;  Therefore, the overall auxiliary space complexity is O(N).
+
+Important Points:
+
+1. Every purchased copy can provide at most one free copy.
+2. Each ordered pair `(i, j)` can provide a free copy only once.
+3. Purchasing `k` copies of an item provides at most `min(k, freeCount[i])` free copies.
+4. Receiving an item for free does not activate its own free-copy benefits.
+5. Items with identical factors can provide free copies of each other if their indices are different.
+6. Every purchase with a free copy gives exactly two total copies.
+7. Purchases costing more than twice the cheapest item's price cannot improve the answer.
+8. Sorting allows us to prioritize the cheapest bonus purchases.
+9. Divisor enumeration avoids comparing every possible pair of items.
+10. When enumerating divisors of a perfect square, we count its square root only once.
+11. We subtract 1 from the divisible count to exclude the item itself.
+12. The solution assumes positive factors, positive prices, and a nonnegative budget. Since the original constraints and function signature were not provided, divisor enumeration is used to avoid allocating an array based on the maximum factor, and `maxItems` is assumed as the function name.
+
+Key Concept:
+
+The most important mathematical observation is:
+
+`Total copies from k purchases = k + min(k, freeCount[i])`
+
+This allows us to separate purchases into two categories:
+
+- Limited purchases that provide two copies.
+- Unlimited purchases that provide one copy.
+
+The main greedy condition is:
+
+`price <= 2 * minPrice`
+
+By purchasing the cheapest beneficial bonus copies first and spending the remaining budget on the cheapest item, we can maximize the total number of copies without using dynamic programming or iterating through every possible budget value.
