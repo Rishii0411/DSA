@@ -1,0 +1,440 @@
+2026-11-29|Process Restricted Friend Requests
+
+Question:
+Given an integer `n` representing the number of people in a network, a 2D array `restrictions`, and a 2D array `requests`.
+
+Each `restrictions[i] = [x, y]` means that persons `x` and `y` cannot become friends directly or indirectly.
+
+Each `requests[j] = [u, v]` represents a friend request between persons `u` and `v`.
+
+Process all friend requests in the given order and return a boolean array indicating whether each request is successful.
+
+Approach:
+
+We can efficiently solve this problem using Disjoint Set Union (DSU), also known as the Union-Find data structure.
+
+1\. Understand why DSU is useful.
+
+&#x20;  Every friendship group can be considered a connected component of the network.
+
+&#x20;  Whenever two people become friends, their respective connected components are merged.
+
+&#x20;  DSU allows us to efficiently perform two operations:
+
+- `find(x)`: Find the representative or root of the group containing person `x`.
+- `unite(x, y)`: Merge the groups containing persons `x` and `y`.
+
+2\. Initialize the DSU.
+
+&#x20;  Create two arrays:
+
+- `parent`: Stores the parent of every person.
+- `size`: Stores the number of people in each component.
+
+&#x20;  Initially, every person belongs to a separate group.
+
+`parent = [0, 1, 2, ..., n - 1]`
+
+`size = [1, 1, 1, ..., 1]`
+
+3\. Implement the find operation using Path Compression.
+
+The `find()` function returns the root representative of a person's friendship group.
+
+Path Compression directly connects a person to the root of their component whenever `find()` is called.
+
+`parent[x] = find(parent[x])`
+
+&#x20;  This makes future operations much faster.
+
+4\. Process every friend request.
+
+For a request `[u, v]`, first find the representatives of both people:
+
+`pu = find(u)`
+
+`pv = find(v)`
+
+&#x20;  There are two possible cases.
+
+&#x20;  Case 1: Both people already belong to the same friendship group.
+
+If `pu == pv`, accepting the request does not create any new connectivity.
+
+Therefore, the request is successful, and we store `true` in the result.
+
+&#x20;  Case 2: Both people belong to different friendship groups.
+
+&#x20;  Before merging their groups, we must check whether the merge violates any restriction.
+
+5\. Check all restrictions.
+
+For every restricted pair `[x, y]`, find their current representatives:
+
+`px = find(x)`
+
+`py = find(y)`
+
+&#x20;  Merging the requested friendship groups would violate a restriction if either of the following conditions is true:
+
+`px == pu && py == pv`
+
+&#x20;  OR
+
+`px == pv && py == pu`
+
+&#x20;  We check both conditions because the restricted people can belong to either of the two groups.
+
+Although persons 2 and 3 are not directly restricted, connecting them would indirectly connect persons 0 and 4. Therefore, the request must be rejected.
+
+6. Accept or reject the request.
+
+   If any restriction is violated:
+   - Store `false` in the result array.
+   - Do not merge the friendship groups.
+
+   Otherwise:
+   - Store `true` in the result array.
+   - Merge the two groups using Union by Size.
+7. Implement Union by Size.
+
+   When merging two friendship groups, attach the smaller group to the larger group.
+
+   This prevents the DSU tree from becoming unnecessarily deep and improves the efficiency of future operations.
+8. Return the result array.
+
+   After processing all friend requests in their given order, return the boolean result array.
+
+Solution:
+
+```
+class Solution {
+private:
+    vector<int> parent;
+    vector<int> size;
+
+    int find(int x) {
+        if (parent[x] == x) {
+            return x;
+        }
+
+        return parent[x] = find(parent[x]);
+    }
+
+    void unite(int u, int v) {
+        int pu = find(u);
+        int pv = find(v);
+
+        if (pu == pv) {
+            return;
+        }
+
+        if (size[pu] < size[pv]) {
+            swap(pu, pv);
+        }
+
+        parent[pv] = pu;
+        size[pu] += size[pv];
+    }
+
+public:
+    vector<bool> friendRequests(
+        int n,
+        vector<vector<int>>& restrictions,
+        vector<vector<int>>& requests
+    ) {
+        parent.resize(n);
+        size.assign(n, 1);
+
+        for (int i = 0; i < n; i++) {
+            parent[i] = i;
+        }
+
+        vector<bool> result;
+
+        for (auto& request : requests) {
+            int u = request[0];
+            int v = request[1];
+
+            int pu = find(u);
+            int pv = find(v);
+
+            if (pu == pv) {
+                result.push_back(true);
+                continue;
+            }
+
+            bool valid = true;
+
+            for (auto& restriction : restrictions) {
+                int px = find(restriction[0]);
+                int py = find(restriction[1]);
+
+                if ((px == pu && py == pv) ||
+                    (px == pv && py == pu)) {
+                    valid = false;
+                    break;
+                }
+            }
+
+            if (valid) {
+                unite(pu, pv);
+            }
+
+            result.push_back(valid);
+        }
+
+        return result;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`n = 5`
+
+`restrictions = [[0, 4]]`
+
+`requests = [[0, 1], [1, 2], [3, 4], [2, 3]]`
+
+Initially:
+
+`parent = [0, 1, 2, 3, 4]`
+
+`size = [1, 1, 1, 1, 1]`
+
+`result = []`
+
+Request 1: `[0, 1]`
+
+Find the representatives:
+
+`pu = find(0) = 0`
+
+`pv = find(1) = 1`
+
+Check restriction `[0, 4]`:
+
+`px = 0`
+
+`py = 4`
+
+Merging groups 0 and 1 does not connect persons 0 and 4.
+
+Accept the request.
+
+`parent = [0, 0, 2, 3, 4]`
+
+`result = [true]`
+
+Request 2: `[1, 2]`
+
+Find the representatives:
+
+`pu = find(1) = 0`
+
+`pv = find(2) = 2`
+
+Merging groups 0 and 2 does not violate the restriction.
+
+Accept the request.
+
+`parent = [0, 0, 0, 3, 4]`
+
+`result = [true, true]`
+
+Request 3: `[3, 4]`
+
+Find the representatives:
+
+`pu = find(3) = 3`
+
+`pv = find(4) = 4`
+
+Merging groups 3 and 4 does not connect restricted persons 0 and 4.
+
+Accept the request.
+
+`parent = [0, 0, 0, 3, 3]`
+
+`result = [true, true, true]`
+
+Request 4: `[2, 3]`
+
+Find the representatives:
+
+`pu = find(2) = 0`
+
+`pv = find(3) = 3`
+
+Check restriction `[0, 4]`:
+
+`px = find(0) = 0`
+
+`py = find(4) = 3`
+
+Now:
+
+`px == pu && py == pv`
+
+The condition is true.
+
+Accepting this request would create the following indirect friendship:
+
+`0 → 1 → 2 → 3 → 4`
+
+Since persons 0 and 4 are restricted, reject the request.
+
+`parent = [0, 0, 0, 3, 3]`
+
+`result = [true, true, true, false]`
+
+Interactive Dry Run:
+
+**Union-Find Execution**
+
+Step 1 of 5
+
+Current request
+
+**Initial state**
+
+Parent array
+
+0
+
+**0**
+
+1
+
+**1**
+
+2
+
+**2**
+
+3
+
+**3**
+
+4
+
+**4**
+
+Size array (only root sizes are meaningful)
+
+1
+
+1
+
+1
+
+1
+
+1
+
+Result array
+
+Empty
+
+Everyone belongs to a separate friendship group.
+
+PreviousNext step
+
+Final Answer: `[true, true, true, false]`
+
+Why Do We Check Representatives Instead of Individual People?
+
+Suppose the current friendship groups are:
+
+Group A: Persons `[0, 1, 2]`
+
+Group B: Persons `[3, 4]`
+
+Restriction: `[0, 4]`
+
+Friend request: `[2, 3]`
+
+If we only compare the requested people with the restricted pair, we might incorrectly accept the request because persons 2 and 3 are not explicitly restricted.
+
+However:
+
+`find(2) == find(0)`
+
+`find(3) == find(4)`
+
+This means that accepting the request would merge the components containing restricted persons 0 and 4.
+
+Therefore, checking component representatives allows us to detect both direct and indirect restriction violations.
+
+Why Do We Check Before Performing Union?
+
+Once two components are merged using ordinary DSU, separating them again is difficult.
+
+If we perform the union before checking restrictions and later discover a violation, we would need to undo the union operation.
+
+Instead, we check all restrictions before merging the components.
+
+This ensures that rejected requests never change the existing friendship network.
+
+Complexity Analysis:
+
+Let:
+
+- N = Number of people.
+- R = Number of restrictions.
+- Q = Number of friend requests.
+- α(N) = Inverse Ackermann function, which grows extremely slowly and is practically constant.
+
+1\. Time Complexity: O(N + Q × (R + 1) × α(N))
+
+- Initializing the DSU takes O(N) time.
+- We process Q friend requests.
+- For each request, we may examine all R restrictions.
+- Each DSU operation takes O(α(N)) amortized time when using Path Compression and Union by Size.
+
+&#x20;  Therefore, the overall time complexity is:
+
+&#x20;  O(N + Q × (R + 1) × α(N))
+
+&#x20;  Since DSU operations are practically constant, this is approximately O(N + Q × (R + 1)).
+
+2\. Space Complexity: O(N)
+
+- The parent array requires O(N) space.
+- The size array requires O(N) space.
+- The result array requires O(Q) space.
+
+&#x20;  Therefore, auxiliary space complexity is O(N), excluding the output array.
+
+&#x20;  Including the output array, total additional space is O(N + Q).
+
+Important Points:
+
+1. DSU maintains connected components representing friendship groups.
+2. Restrictions apply to both direct and indirect friendships.
+3. Friend requests must be processed in the given order.
+4. People already belonging to the same component can safely accept another friendship request.
+5. Every restriction must be checked before merging two different components.
+6. Rejected requests must not change the connectivity of the friendship network.
+7. Path Compression improves the efficiency of the find operation.
+8. Union by Size prevents unnecessarily deep DSU trees.
+9. We must check restrictions in both possible orientations.
+10. BFS and DFS are not required because DSU efficiently maintains connectivity as new friendships are formed.
+11. Since input constraints were not provided, this solution uses the standard approach of checking all restrictions for each request. Very large restriction and request arrays may require further optimization.
+
+Key Concept:
+
+The most important concept used in this problem is Disjoint Set Union with Conditional Merging.
+
+The main restriction-checking condition is:
+
+`(px == pu && py == pv) || (px == pv && py == pu)`
+
+If this condition is true for any restricted pair, reject the friend request.
+
+Otherwise, merge the two friendship groups.
+
+By combining Union-Find, Path Compression, and Union by Size, we can efficiently maintain dynamic friendship groups while ensuring that no restricted pair ever becomes directly or indirectly connected.
