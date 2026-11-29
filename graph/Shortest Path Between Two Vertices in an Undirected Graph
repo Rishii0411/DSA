@@ -1,0 +1,292 @@
+2026-11-29|Shortest Path Between Two Vertices in an Undirected Graph
+
+Question:
+Given an undirected graph represented by an adjacency list `adj[][]` and two vertices `u` and `v`, find the minimum number of edges in a path from vertex `u` to vertex `v`.
+If no path exists between the two vertices, return -1.
+
+Approach:
+We can solve this problem using Breadth-First Search (BFS) because BFS explores vertices level by level and guarantees the shortest path in an unweighted graph.
+
+1. Find the total number of vertices.
+
+   The total number of vertices is equal to the size of the adjacency list.
+
+   `V = adj.size()`
+2. Create a distance array.
+
+   Create an array `dist` of size `V` and initialize every element to -1.
+
+   `dist[i]` represents the minimum number of edges required to reach vertex `i` from the source vertex `u`.
+
+   If `dist[i] == -1`, it means that vertex `i` has not been visited yet.
+
+   Therefore, we do not need a separate visited array.
+3. Create a queue for BFS.
+
+   Initialize a queue and insert the source vertex `u`.
+
+   Since reaching the source vertex from itself requires zero edges:
+
+   `dist[u] = 0`
+
+   `q.push(u)`
+4. Start the BFS traversal.
+
+   While the queue is not empty, retrieve and remove the front vertex.
+
+   Let the current vertex be `node`.
+
+   If the current vertex is equal to the destination vertex `v`, return:
+
+   `dist[node]`
+
+   Since BFS explores vertices in increasing order of distance, the first time we reach the destination, we have found the shortest path.
+5. Explore all neighboring vertices.
+
+   Traverse the adjacency list of the current vertex.
+
+   For every neighbor, check whether it has already been visited.
+
+   If:
+
+   `dist[neighbor] == -1`
+
+   Then update its distance:
+
+   `dist[neighbor] = dist[node] + 1`
+
+   We add 1 because moving from the current vertex to its neighbor requires crossing exactly one edge.
+
+   Insert the neighbor into the queue.
+6. Continue until the destination is found.
+
+   Repeat the BFS traversal until the destination is reached or the queue becomes empty.
+7. Handle unreachable vertices.
+
+   If the queue becomes empty without reaching vertex `v`, no path exists between the source and destination.
+
+   Therefore, return -1.
+
+Solution:
+
+```
+class Solution {
+public:
+    int shortestPath(vector<vector<int>>& adj, int u, int v) {
+        int V = adj.size();
+
+        vector<int> dist(V, -1);
+        queue<int> q;
+
+        q.push(u);
+        dist[u] = 0;
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            if (node == v) {
+                return dist[node];
+            }
+
+            for (int neighbor : adj[node]) {
+                if (dist[neighbor] == -1) {
+                    dist[neighbor] = dist[node] + 1;
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        return -1;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`adj = [[1, 2], [0, 4], [0, 3], [2, 4], [1, 3]]`
+
+`u = 0`
+
+`v = 4`
+
+Initially:
+
+`dist = [0, -1, -1, -1, -1]`
+
+`queue = [0]`
+
+**BFS Shortest Path Dry Run**
+
+Step 1 of 5
+
+Queue (front to rear)
+
+**0**
+
+Distance array
+
+0
+
+0
+
+1
+
+-1
+
+2
+
+-1
+
+3
+
+-1
+
+4
+
+-1
+
+Initialize the source vertex 0 with distance 0.
+
+PreviousNext step
+
+Detailed execution:
+
+| Current Vertex | Queue After Processing | Distance Array      |
+| -------------- | ---------------------- | ------------------- |
+| Initial        | [0]                    | [0, -1, -1, -1, -1] |
+| 0              | [1, 2]                 | [0, 1, 1, -1, -1]   |
+| 1              | [2, 4]                 | [0, 1, 1, -1, 2]    |
+| 2              | [4, 3]                 | [0, 1, 1, 2, 2]     |
+| 4              | [3]                    | [0, 1, 1, 2, 2]     |
+
+When vertex 4 is removed from the queue, we return:
+
+`dist[4] = 2`
+
+Shortest path:
+
+`0 → 1 → 4`
+
+Final Answer: `2`
+
+Why Does BFS Guarantee the Shortest Path?
+
+BFS explores the graph level by level.
+
+**Level 0**
+
+0 edges away
+
+0
+
+**Level 1**
+
+1 edges away
+
+1
+
+2
+
+**Level 2**
+
+2 edges away
+
+4
+
+3
+
+All vertices at a smaller distance are explored before vertices at a greater distance.
+
+- Level 0 contains the source vertex.
+- Level 1 contains vertices reachable using one edge.
+- Level 2 contains newly discovered vertices reachable using two edges.
+- Level 3 contains newly discovered vertices reachable using three edges.
+
+Therefore, when BFS discovers the destination for the first time, no shorter path can exist.
+
+Why Not Use DFS?
+
+DFS explores one path as deeply as possible before exploring other paths.
+
+It may discover a longer path before discovering the shortest path.
+
+| Property                            | BFS            | DFS                |
+| ----------------------------------- | -------------- | ------------------ |
+| Data structure                      | Queue          | Stack or Recursion |
+| Traversal                           | Level by level | Depth-wise         |
+| Guarantees shortest unweighted path | Yes            | No                 |
+| Time complexity                     | O(V + E)       | O(V + E)           |
+| Suitable for this problem           | Yes            | Not directly       |
+
+Edge Cases:
+
+1\. Source and destination are the same.
+
+`u = 2, v = 2`
+
+&#x20;  No edge needs to be traversed.
+
+Answer: `0`
+
+2\. Source and destination are directly connected.
+
+&#x20;  Only one edge needs to be traversed.
+
+Answer: `1`
+
+3\. Source and destination belong to different connected components.
+
+&#x20;  No path exists between them.
+
+Answer: `-1`
+
+4\. Graph contains cycles.
+
+&#x20;  The distance array prevents revisiting already discovered vertices, avoiding infinite traversal.
+
+Complexity Analysis:
+
+1\. Time Complexity: O(V + E)
+
+- Initializing the distance array takes O(V) time.
+- Every vertex is inserted into the queue at most once.
+- Every edge is examined at most twice because the graph is undirected.
+- Traversing the adjacency list takes O(E) time.
+
+&#x20;  Therefore, the overall time complexity is O(V + E).
+
+2\. Space Complexity: O(V)
+
+- The distance array requires O(V) space.
+- The queue can contain at most V vertices.
+- Other variables require constant space.
+
+&#x20;  Therefore, the overall auxiliary space complexity is O(V).
+
+Important Points:
+
+1. BFS guarantees the shortest path in an unweighted graph.
+2. Every edge has an equal cost of 1.
+3. The distance array serves as both a visited array and a shortest-distance tracker.
+4. The source vertex is initialized with distance 0.
+5. Every unvisited vertex is assigned the distance of its parent vertex plus 1.
+6. A distance of -1 represents an undiscovered vertex.
+7. If the source and destination are the same, the answer is 0.
+8. Dijkstra's algorithm is unnecessary because all edges have equal weight.
+9. The solution works for connected, disconnected, and cyclic graphs.
+10. The solution assumes valid vertex indices and uses `shortestPath` as the function name because the original function signature was not provided.
+
+Key Concept:
+
+The most important concept used in this problem is the Shortest Path in an Unweighted Graph using BFS.
+
+The main distance update formula is:
+
+`dist[neighbor] = dist[node] + 1`
+
+Since BFS visits vertices in increasing order of their distance from the source, the first distance assigned to a vertex is always its shortest possible distance.
+
+This allows us to find the minimum number of edges between two vertices in O(V + E) time and O(V) auxiliary space.
