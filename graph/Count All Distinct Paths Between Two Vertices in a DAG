@@ -1,0 +1,422 @@
+2026-11-30|Count All Distinct Paths Between Two Vertices in a DAG
+
+Question:
+Given a Directed Acyclic Graph (DAG) with `V` vertices numbered from `0` to `V - 1`, represented by an adjacency list `adj[][]`, where `adj[i]` contains all vertices reachable from vertex `i` through a directed edge.
+You are also given two vertices `u` and `v`. Count the total number of distinct paths from vertex `u` to vertex `v`.
+If no path exists between vertex `u` and vertex `v`, return 0.
+Since the number of distinct paths can be very large, return the answer modulo `10^9 + 7`.
+
+Approach:
+We can solve this problem using Topological Sorting with Kahn's Algorithm and Dynamic Programming.
+1\. Understand Topological Sorting.
+
+Topological Sorting is a linear ordering of vertices in a Directed Acyclic Graph such that for every directed edge from vertex `x` to vertex `y`, vertex `x` appears before vertex `y` in the ordering.
+
+&#x20;  This ensures that all incoming contributions to a vertex are calculated before we process that vertex.
+
+2\. Calculate the indegree of every vertex.
+
+&#x20;  The indegree of a vertex represents the number of directed edges entering that vertex.
+
+&#x20;  Create an array:
+
+`indegree(V, 0)`
+
+&#x20;  Traverse the adjacency list.
+
+For every directed edge from `node` to `neighbor`, increment:
+
+`indegree[neighbor]++`
+
+3\. Create a queue for Kahn's Algorithm.
+
+&#x20;  Insert every vertex having an indegree of 0 into the queue.
+
+&#x20;  A vertex with indegree 0 has no incoming edges and can therefore be processed immediately.
+
+4\. Create a Dynamic Programming array.
+
+Create an array `dp` of size `V` and initialize every element to 0.
+
+`dp[i]` represents the total number of distinct paths from the source vertex `u` to vertex `i`.
+
+&#x20;  Initially:
+
+`dp[u] = 1`
+
+&#x20;  We initialize the source with 1 because there is one trivial path from the source to itself containing zero edges.
+
+&#x20;  All other vertices initially have zero known paths from the source.
+
+5\. Process vertices in topological order.
+
+&#x20;  While the queue is not empty:
+
+- Retrieve the front vertex from the queue.
+- Remove it from the queue.
+- Traverse all its outgoing neighbors.
+
+6\. Update the number of paths.
+
+Suppose there is a directed edge from `node` to `neighbor`.
+
+Every distinct path that reaches `node` can be extended by this edge to reach `neighbor`.
+
+Therefore, we add the number of paths reaching `node` to the number of paths reaching `neighbor`.
+
+&#x20;  The DP transition is:
+
+`dp[neighbor] = (dp[neighbor] + dp[node]) % MOD`
+
+Vertex 3 receives one path from vertex 1 and two paths from vertex 2, giving three distinct paths in total.
+
+7. Update the indegree.
+
+   After processing the directed edge, decrease the indegree of the neighboring vertex.
+
+   `indegree[neighbor]--`
+
+   If its indegree becomes 0, it means that all its incoming edges have been processed.
+
+   Insert that vertex into the queue.
+8. Return the final answer.
+
+   After completing the topological traversal, `dp[v]` contains the total number of distinct paths from vertex `u` to vertex `v`.
+
+   If the destination is unreachable, its DP value will remain 0.
+
+   Therefore, return:
+
+   `dp[v]`
+
+Solution:
+
+```
+class Solution {
+public:
+    int countPaths(vector<vector<int>>& adj, int u, int v) {
+        int V = adj.size();
+        const int MOD = 1000000007;
+
+        vector<int> indegree(V, 0);
+        vector<int> dp(V, 0);
+
+        for (int i = 0; i < V; i++) {
+            for (int neighbor : adj[i]) {
+                indegree[neighbor]++;
+            }
+        }
+
+        queue<int> q;
+
+        for (int i = 0; i < V; i++) {
+            if (indegree[i] == 0) {
+                q.push(i);
+            }
+        }
+
+        dp[u] = 1;
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            for (int neighbor : adj[node]) {
+                dp[neighbor] = (dp[neighbor] + dp[node]) % MOD;
+
+                indegree[neighbor]--;
+
+                if (indegree[neighbor] == 0) {
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        return dp[v];
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`V = 4`
+
+`adj = [[1, 2], [2, 3], [3], []]`
+
+`u = 0`
+
+`v = 3`
+
+Step 1: Calculate the indegree of every vertex.
+
+| Vertex | Incoming edges from | Indegree |
+| ------ | ------------------- | -------- |
+| 0      | None                | 0        |
+| 1      | 0                   | 1        |
+| 2      | 0, 1                | 2        |
+| 3      | 1, 2                | 2        |
+
+Therefore:
+
+`indegree = [0, 1, 2, 2]`
+
+Step 2: Initialize the DP array and queue.
+
+`dp = [1, 0, 0, 0]`
+
+`queue = [0]`
+
+Step 3: Perform topological traversal.
+
+**Topological Sort + DP Dry Run**
+
+Step 1 of 5
+
+Queue (front to rear)
+
+**0**
+
+Vertex 0
+
+Vertex 1
+
+Vertex 2
+
+Vertex 3
+
+DP array
+
+1
+
+0
+
+0
+
+0
+
+Indegree
+
+0
+
+1
+
+2
+
+2
+
+Initialize dp[0] = 1 and insert vertex 0 into the queue.
+
+PreviousNext step
+
+Detailed execution:
+
+| Processed vertex | Queue after processing | DP array     |
+| ---------------- | ---------------------- | ------------ |
+| Initially        | [0]                    | [1, 0, 0, 0] |
+| 0                | [1]                    | [1, 1, 1, 0] |
+| 1                | [2]                    | [1, 1, 2, 1] |
+| 2                | [3]                    | [1, 1, 2, 3] |
+| 3                | []                     | [1, 1, 2, 3] |
+
+Processing vertex 0:
+
+Vertex 0 has two neighbors, 1 and 2.
+
+`dp[1] = dp[1] + dp[0] = 0 + 1 = 1`
+
+`dp[2] = dp[2] + dp[0] = 0 + 1 = 1`
+
+Processing vertex 1:
+
+Vertex 1 has two neighbors, 2 and 3.
+
+`dp[2] = dp[2] + dp[1] = 1 + 1 = 2`
+
+`dp[3] = dp[3] + dp[1] = 0 + 1 = 1`
+
+Processing vertex 2:
+
+Vertex 2 has one neighbor, 3.
+
+`dp[3] = dp[3] + dp[2] = 1 + 2 = 3`
+
+Processing vertex 3:
+
+Vertex 3 has no outgoing edges.
+
+The traversal ends.
+
+Final DP array:
+
+`dp = [1, 1, 2, 3]`
+
+Return:
+
+`dp[3] = 3`
+
+Final Answer: `3`
+
+Why Do We Need Topological Sorting?
+
+Consider a graph containing the following directed edges:
+
+- `0 → 1`
+- `0 → 2`
+- `2 → 1`
+- `1 → 3`
+
+There are two distinct paths from vertex 0 to vertex 3:
+
+`0 → 1 → 3`
+
+`0 → 2 → 1 → 3`
+
+If we process vertex 1 before vertex 2, we might transfer only one path from vertex 1 to vertex 3.
+
+Later, vertex 2 contributes another path to vertex 1, but vertex 1 has already been processed.
+
+This would result in an incorrect answer.
+
+Topological Sorting ensures that vertex 2 is processed before vertex 1.
+
+Therefore, vertex 1 receives all its path contributions before transferring them to vertex 3.
+
+Why Not Use Normal BFS?
+
+Normal BFS uses a visited array to ensure that every vertex is visited only once.
+
+However, in this problem, a vertex can be reached through multiple distinct paths.
+
+We need to count contributions from every incoming path rather than ignore already discovered vertices.
+
+| Property                  | Normal BFS           | Topological Sort + DP |
+| ------------------------- | -------------------- | --------------------- |
+| Main purpose              | Shortest path        | Counting all paths    |
+| Processing order          | Distance from source | Dependency order      |
+| Tracks multiple paths     | Not by default       | Yes                   |
+| Suitable for this problem | No                   | Yes                   |
+
+Alternative Approach: DFS + Memoization
+
+We can also solve this problem using Depth-First Search and Memoization.
+
+Instead of calculating the number of paths from the source to every vertex, we calculate the number of paths from every visited vertex to the destination.
+
+Let `dfs(node)` represent the number of distinct paths from `node` to destination `v`.
+
+Base case:
+
+If `node == v`, return 1 because we have reached the destination.
+
+Recursive relation:
+
+`dfs(node) = sum of dfs(neighbor) for all outgoing neighbors`
+
+We store the calculated result in a memoization array so that the same subproblem is not solved repeatedly.
+
+Alternative Solution:
+
+```
+class Solution {
+private:
+    static constexpr int MOD = 1000000007;
+
+    int dfs(int node, int v,
+            vector<vector<int>>& adj,
+            vector<int>& dp) {
+
+        if (node == v) {
+            return 1;
+        }
+
+        if (dp[node] != -1) {
+            return dp[node];
+        }
+
+        int paths = 0;
+
+        for (int neighbor : adj[node]) {
+            paths = (paths + dfs(neighbor, v, adj, dp)) % MOD;
+        }
+
+        return dp[node] = paths;
+    }
+
+public:
+    int countPaths(vector<vector<int>>& adj, int u, int v) {
+        int V = adj.size();
+
+        vector<int> dp(V, -1);
+
+        return dfs(u, v, adj, dp);
+    }
+};
+```
+
+Both approaches have the same worst-case time and auxiliary space complexity. However, Topological Sorting avoids recursion stack overflow for very deep graphs, while DFS with Memoization can avoid exploring vertices unreachable from the source.
+
+Complexity Analysis:
+
+Let:
+
+- V = Total number of vertices.
+- E = Total number of directed edges.
+
+1. Time Complexity: O(V + E)
+
+   Calculating the indegree of every vertex takes O(V + E) time.
+
+   During Topological Sorting, every vertex is inserted into the queue exactly once, and every directed edge is processed exactly once.
+
+   Every DP update takes O(1) time.
+
+   Therefore, the overall time complexity is O(V + E).
+2. Space Complexity: O(V)
+
+   The indegree array requires O(V) space.
+
+   The DP array requires O(V) space.
+
+   The queue can contain at most V vertices.
+
+   Therefore, the overall auxiliary space complexity is O(V).
+
+Edge Cases:
+
+| Condition                                         | Result                       |
+| ------------------------------------------------- | ---------------------------- |
+| No path exists between u and v                    | 0                            |
+| Exactly one path exists                           | 1                            |
+| Multiple distinct paths exist                     | Total path count modulo MOD  |
+| Source and destination are the same               | 1                            |
+| Destination is isolated and different from source | 0                            |
+| Graph contains disconnected components            | Only paths from u contribute |
+
+Important Points:
+
+1. The graph must be a Directed Acyclic Graph.
+2. Topological Sorting is possible because the graph does not contain directed cycles.
+3. We initialize `dp[u] = 1` and all other DP values to 0.
+4. Every vertex must receive all incoming path contributions before propagating its own path count.
+5. We insert all vertices with indegree 0 into the initial queue, not just the source vertex.
+6. Unreachable vertices contribute zero paths.
+7. Modulo operations prevent the path count from growing beyond the integer limit.
+8. We do not need to generate or store individual paths.
+9. DFS without memoization may take exponential time because it repeatedly explores common subpaths.
+10. The solution assumes valid vertex indices and counts the zero-edge path when `u == v`. The function name `countPaths` is assumed because the original function signature was not provided.
+
+Key Concept:
+
+The most important concept used in this problem is Dynamic Programming on Directed Acyclic Graphs (DAG DP).
+
+The main DP transition is:
+
+`dp[neighbor] = (dp[neighbor] + dp[node]) % MOD`
+
+Every path reaching the current vertex can be extended to its outgoing neighbors.
+
+Topological Sorting ensures that these path counts are calculated in the correct order.
+
+By combining Topological Sorting and Dynamic Programming, we can count potentially exponentially many distinct paths in just O(V + E) time and O(V) auxiliary space.
