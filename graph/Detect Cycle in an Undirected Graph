@@ -1,0 +1,396 @@
+2026-12-01|Detect Cycle in an Undirected Graph
+
+Question:
+Given an undirected graph with `V` vertices numbered from `0` to `V - 1`, represented by an adjacency list `adj[][]`, where `adj[u]` contains all vertices adjacent to vertex `u`, find whether the graph contains a cycle.
+Return `true` if the graph contains a cycle; otherwise, return `false`.
+Note: The graph may consist of multiple connected components.
+
+Approach:
+We can solve this problem using Breadth-First Search (BFS) along with parent tracking.
+
+1\. Create a visited array.
+
+Create a boolean array of size `V` and initialize every element to false.
+
+`visited[i]` indicates whether vertex `i` has already been discovered.
+
+&#x20;  This prevents us from repeatedly exploring the same vertex.
+
+2\. Create a queue to store vertices and their parents.
+
+&#x20;  Instead of storing only vertices in the queue, we store pairs.
+
+`queue<pair<int, int>> q`
+
+&#x20;  Each pair contains:
+
+- First value: Current vertex.
+- Second value: Parent vertex from which the current vertex was discovered.
+
+3\. Traverse every connected component.
+
+Since the graph may be disconnected, iterate through all vertices from `0` to `V - 1`.
+
+&#x20;  Whenever we encounter an unvisited vertex, start a new BFS traversal from that vertex.
+
+4\. Initialize the BFS traversal.
+
+&#x20;  Insert the starting vertex into the queue along with its parent as -1.
+
+`q.push({start, -1})`
+
+&#x20;  Mark the starting vertex as visited.
+
+`visited[start] = true`
+
+&#x20;  We use -1 because the starting vertex does not have a parent.
+
+5\. Explore neighboring vertices.
+
+&#x20;  Remove the front pair from the queue and retrieve the current vertex and its parent.
+
+&#x20;  For every neighboring vertex, there are three possible cases.
+
+&#x20;  Case 1: The neighbor is not visited.
+
+&#x20;  This means we have discovered a new vertex.
+
+- Mark the neighbor as visited.
+- Insert it into the queue.
+- Store the current vertex as its parent.
+
+`q.push({neighbor, node})`
+
+&#x20;  Case 2: The neighbor is visited and is the parent.
+
+&#x20;  This is completely normal in an undirected graph because every edge is represented in both directions.
+
+&#x20;  Ignore this neighbor.
+
+&#x20;  Case 3: The neighbor is visited but is not the parent.
+
+&#x20;  This means that the neighboring vertex has already been discovered through another connection.
+
+&#x20;  Therefore, a cycle exists.
+
+Return `true`.
+
+Vertex 1 encounters an already visited vertex 2, which is not its parent. This confirms the presence of a cycle.
+
+6. Continue checking all connected components.
+
+   If the current BFS traversal finishes without detecting a cycle, continue checking other unvisited vertices.
+7. Return the final answer.
+
+   If any connected component contains a cycle, return `true`.
+
+   If all connected components are explored without detecting a cycle, return `false`.
+
+Solution:
+
+```
+class Solution {
+private:
+    bool bfs(int start, vector<vector<int>>& adj,
+             vector<bool>& visited) {
+
+        queue<pair<int, int>> q;
+
+        q.push({start, -1});
+        visited[start] = true;
+
+        while (!q.empty()) {
+            int node = q.front().first;
+            int parent = q.front().second;
+
+            q.pop();
+
+            for (int neighbor : adj[node]) {
+
+                if (!visited[neighbor]) {
+                    visited[neighbor] = true;
+                    q.push({neighbor, node});
+                }
+                else if (neighbor != parent) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+public:
+    bool isCycle(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<bool> visited(V, false);
+
+        for (int i = 0; i < V; i++) {
+            if (!visited[i]) {
+                if (bfs(i, adj, visited)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`V = 4`
+
+`adj = [[1, 2], [0, 2], [0, 1, 3], [2]]`
+
+The graph contains the following edges:
+
+- 0 - 1
+- 0 - 2
+- 1 - 2
+- 2 - 3
+
+Initially:
+
+`visited = [false, false, false, false]`
+
+Start BFS from vertex 0.
+
+`queue = [(0, -1)]`
+
+`visited = [true, false, false, false]`
+
+**BFS Cycle Detection Dry Run**
+
+Step 1 of 3
+
+Current vertex: None
+
+Parent: -1
+
+Queue (vertex, parent)
+
+**(0, -1)**
+
+Visited array
+
+0
+
+true
+
+1
+
+false
+
+2
+
+false
+
+3
+
+false
+
+Start BFS from vertex 0 and mark it as visited.
+
+PreviousNext step
+
+Step 1: Process vertex 0.
+
+Current vertex = 0
+
+Parent = -1
+
+Neighbors = `[1, 2]`
+
+Both neighbors are unvisited.
+
+Mark them as visited and insert them into the queue.
+
+`queue = [(1, 0), (2, 0)]`
+
+`visited = [true, true, true, false]`
+
+Step 2: Process vertex 1.
+
+Current vertex = 1
+
+Parent = 0
+
+Neighbors = `[0, 2]`
+
+Check neighbor 0:
+
+- Already visited.
+- It is the parent of vertex 1.
+- Ignore it.
+
+Check neighbor 2:
+
+- Already visited.
+- It is not the parent of vertex 1.
+
+Therefore, a cycle exists.
+
+The detected cycle is:
+
+`0 → 1 → 2 → 0`
+
+Final Answer: `true`
+
+Why Is Parent Tracking Necessary?
+
+Consider the following simple graph:
+
+`adj = [[1], [0]]`
+
+We start BFS from vertex 0 and visit vertex 1.
+
+When processing vertex 1, we encounter vertex 0, which is already visited.
+
+If we only check whether the neighboring vertex is visited, we would incorrectly conclude that a cycle exists.
+
+However, vertex 0 is simply the parent of vertex 1.
+
+Therefore, we must check:
+
+`visited[neighbor] && neighbor != parent`
+
+Only when both conditions are satisfied do we detect a cycle.
+
+Why Do We Traverse Every Connected Component?
+
+Consider a disconnected graph:
+
+Starting BFS only from vertex 0 would miss the cycle in the second connected component.
+
+If we start BFS only from vertex 0, we will visit vertices 0 and 1.
+
+Since this component does not contain a cycle, we might incorrectly return false.
+
+However, the second component contains the cycle:
+
+`2 → 3 → 4 → 2`
+
+This is why we iterate through all vertices and start BFS whenever an unvisited vertex is encountered.
+
+Alternative Approach: DFS + Parent Tracking
+
+We can also detect a cycle using Depth-First Search (DFS).
+
+Instead of maintaining a queue, we recursively explore each unvisited neighbor while passing the current vertex as its parent.
+
+If we encounter an already visited neighbor that is not the parent, a cycle exists.
+
+Alternative Solution:
+
+```
+class Solution {
+private:
+    bool dfs(int node, int parent,
+             vector<vector<int>>& adj,
+             vector<bool>& visited) {
+
+        visited[node] = true;
+
+        for (int neighbor : adj[node]) {
+
+            if (!visited[neighbor]) {
+                if (dfs(neighbor, node, adj, visited)) {
+                    return true;
+                }
+            }
+            else if (neighbor != parent) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+public:
+    bool isCycle(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<bool> visited(V, false);
+
+        for (int i = 0; i < V; i++) {
+            if (!visited[i]) {
+                if (dfs(i, -1, adj, visited)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+};
+```
+
+Both BFS and DFS are equally efficient in terms of asymptotic time and space complexity. However, BFS avoids recursion stack overflow in very deep graphs.
+
+Complexity Analysis:
+
+Let V be the total number of vertices and E be the total number of edges.
+
+1. Time Complexity: O(V + E)
+
+   Initializing the visited array takes O(V) time.
+
+   Every vertex is visited at most once.
+
+   Every undirected edge is examined at most twice because it appears in the adjacency lists of both connected vertices.
+
+   Therefore:
+
+   `O(V + 2E) = O(V + E)`
+2. Space Complexity: O(V)
+
+   The visited array requires O(V) space.
+
+   The BFS queue can contain at most V vertices.
+
+   In the DFS approach, the recursion stack can contain at most V vertices.
+
+   Therefore, the overall auxiliary space complexity is O(V).
+
+Edge Cases:
+
+| Graph condition                                      | Result |
+| ---------------------------------------------------- | ------ |
+| Graph contains no edges                              | false  |
+| Graph contains a single vertex without edges         | false  |
+| Graph is a tree                                      | false  |
+| Graph contains a triangular cycle                    | true   |
+| Graph contains multiple cycles                       | true   |
+| All disconnected components are acyclic              | false  |
+| At least one disconnected component contains a cycle | true   |
+| Graph contains a self-loop                           | true   |
+
+Important Points:
+
+1. In an undirected graph, every edge can be traversed in both directions.
+2. Visiting the parent vertex again does not indicate a cycle.
+3. An already visited neighbor that is not the parent indicates a cycle.
+4. Mark vertices as visited before inserting them into the BFS queue.
+5. Parent tracking prevents incorrect cycle detection.
+6. Every connected component must be checked.
+7. Both BFS and DFS can detect cycles in O(V + E) time.
+8. Cycle detection in directed graphs requires a different technique.
+9. We do not need to count or store the actual cycles because the question only asks whether a cycle exists.
+10. The solution assumes a valid undirected adjacency list and uses `isCycle` as the function name because the original function signature was not provided.
+
+Key Concept:
+
+The most important concept used in this problem is Cycle Detection in an Undirected Graph using Parent Tracking.
+
+The main cycle detection condition is:
+
+`visited[neighbor] && neighbor != parent`
+
+If this condition is satisfied, it means that we have discovered an alternative connection to an already visited vertex, forming a cycle.
+
+By combining BFS or DFS with a visited array and parent tracking, we can efficiently detect cycles in both connected and disconnected undirected graphs in O(V + E) time and O(V) auxiliary space.
