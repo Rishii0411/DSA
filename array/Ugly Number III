@@ -1,0 +1,499 @@
+2026-12-01|Ugly Number III
+
+
+Question:
+An ugly number is a positive integer that is divisible by `a`, `b`, or `c`.
+Given four integers `n`, `a`, `b`, and `c`, return the nth ugly number.
+
+Approach:
+We can solve this problem using Binary Search on Answer and the Inclusion-Exclusion Principle.
+
+1\. Count the multiples of a number.
+
+Suppose we want to determine how many positive integers from 1 to `x` are divisible by `a`.
+
+&#x20;  The answer is:
+
+`x / a`
+
+&#x20;  For example:
+
+`x = 20, a = 3`
+
+&#x20;  The multiples of 3 are:
+
+`3, 6, 9, 12, 15, 18`
+
+&#x20;  Total multiples:
+
+`20 / 3 = 6`
+
+&#x20;  Similarly:
+
+- Numbers divisible by `a` = `x / a`
+- Numbers divisible by `b` = `x / b`
+- Numbers divisible by `c` = `x / c`
+
+2\. Understand the problem of duplicate counting.
+
+&#x20;  We cannot simply add these three values because some numbers may be divisible by multiple given integers.
+
+&#x20;  For example:
+
+`a = 2, b = 3, c = 5, x = 15`
+
+&#x20;  Multiples of 2:
+
+`2, 4, 6, 8, 10, 12, 14`
+
+&#x20;  Multiples of 3:
+
+`3, 6, 9, 12, 15`
+
+&#x20;  Multiples of 5:
+
+`5, 10, 15`
+
+&#x20;  Total count using simple addition:
+
+`7 + 5 + 3 = 15`
+
+&#x20;  However, numbers such as 6, 10, 12, and 15 have been counted more than once.
+
+&#x20;  The actual number of distinct ugly numbers is 11.
+
+&#x20;  Therefore, we need to remove duplicate counting.
+
+3\. Calculate the Least Common Multiple (LCM).
+
+The numbers divisible by both `a` and `b` are exactly the multiples of `LCM(a, b)`.
+
+&#x20;  The LCM formula is:
+
+\\[ LCM(a,b)=\frac{a\times b}{GCD(a,b)} \\]
+
+&#x20;  To reduce the possibility of integer overflow, we perform division before multiplication.
+
+`lcm(a, b) = (a / gcd(a, b)) * b`
+
+&#x20;  Calculate the following values:
+
+- `ab = lcm(a, b)`
+- `bc = lcm(b, c)`
+- `ac = lcm(a, c)`
+- `abc = lcm(ab, c)`
+
+4\. Apply the Inclusion-Exclusion Principle.
+
+First, count all multiples of `a`, `b`, and `c`.
+
+&#x20;  Then subtract the numbers that are divisible by two of these integers because they have been counted twice.
+
+&#x20;  Finally, add back the numbers divisible by all three integers because they were removed too many times.
+
+A, B and C represent numbers divisible by a, b and c respectively. Overlapping regions must be counted exactly once.
+
+The total number of ugly numbers less than or equal to `x` is:
+
+\\[ \begin{aligned}    count(x)={}&\left\lfloor\frac{x}{a}\right\rfloor+    \left\lfloor\frac{x}{b}\right\rfloor+    \left\lfloor\frac{x}{c}\right\rfloor\\\    &-\left\lfloor\frac{x}{ab}\right\rfloor-    \left\lfloor\frac{x}{bc}\right\rfloor-    \left\lfloor\frac{x}{ac}\right\rfloor\\\    &+\left\lfloor\frac{x}{abc}\right\rfloor    \end{aligned} \\]
+
+This formula counts every ugly number exactly once.
+
+5. Determine the binary search range.
+
+   The smallest possible answer is 1.
+
+   The largest possible answer can be bounded by:
+
+   `n * min(a, b, c)`
+
+   This is because the first `n` multiples of the smallest divisor are guaranteed to be ugly numbers.
+
+   Therefore:
+
+   `low = 1`
+
+   `high = 1LL * n * min({a, b, c})`
+6. Apply Binary Search.
+
+   Calculate the middle value:
+
+   `mid = low + (high - low) / 2`
+
+   Using the Inclusion-Exclusion formula, calculate how many ugly numbers are less than or equal to `mid`.
+
+   There are two possible cases.
+
+   Case 1: `count(mid) >= n`
+
+   There are already at least `n` ugly numbers up to `mid`.
+
+   Therefore, the nth ugly number is either `mid` or a smaller number.
+
+   Update:
+
+   `high = mid`
+
+   Case 2: `count(mid) < n`
+
+   There are not enough ugly numbers up to `mid`.
+
+   Therefore, the nth ugly number must be greater than `mid`.
+
+   Update:
+
+   `low = mid + 1`
+7. Return the final answer.
+
+   Continue binary searching until `low == high`.
+
+   At this point, we have found the smallest integer that contains at least `n` ugly numbers in the range from 1 to itself.
+
+   Therefore, return `low`.
+
+Solution:
+
+```
+class Solution {
+private:
+    long long getLCM(long long a, long long b) {
+        return (a / gcd(a, b)) * b;
+    }
+
+public:
+    int nthUglyNumber(int n, int a, int b, int c) {
+        long long ab = getLCM(a, b);
+        long long bc = getLCM(b, c);
+        long long ac = getLCM(a, c);
+        long long abc = getLCM(ab, c);
+
+        long long low = 1;
+        long long high = 1LL * n * min({a, b, c});
+
+        while (low < high) {
+            long long mid = low + (high - low) / 2;
+
+            long long count = mid / a + mid / b + mid / c
+                            - mid / ab - mid / bc - mid / ac
+                            + mid / abc;
+
+            if (count >= n) {
+                high = mid;
+            }
+            else {
+                low = mid + 1;
+            }
+        }
+
+        return low;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`n = 5`
+
+`a = 2, b = 3, c = 5`
+
+Step 1: Calculate all required LCM values.
+
+`ab = LCM(2, 3) = 6`
+
+`bc = LCM(3, 5) = 15`
+
+`ac = LCM(2, 5) = 10`
+
+`abc = LCM(6, 5) = 30`
+
+Therefore, the counting formula becomes:
+
+`count(x) = x/2 + x/3 + x/5 - x/6 - x/15 - x/10 + x/30`
+
+Step 2: Initialize the binary search range.
+
+`low = 1`
+
+`high = 5 × min(2, 3, 5) = 10`
+
+Step 3: Perform Binary Search.
+
+Iteration 1:
+
+`low = 1, high = 10`
+
+`mid = 5`
+
+Calculate the number of ugly numbers:
+
+`count(5) = 2 + 1 + 1 - 0 - 0 - 0 + 0`
+
+`count(5) = 4`
+
+There are only four ugly numbers up to 5.
+
+Since 4 is smaller than 5:
+
+`low = mid + 1 = 6`
+
+Iteration 2:
+
+`low = 6, high = 10`
+
+`mid = 8`
+
+`count(8) = 4 + 2 + 1 - 1 - 0 - 0 + 0`
+
+`count(8) = 6`
+
+There are already six ugly numbers up to 8.
+
+Since 6 is greater than or equal to 5:
+
+`high = mid = 8`
+
+Iteration 3:
+
+`low = 6, high = 8`
+
+`mid = 7`
+
+`count(7) = 3 + 2 + 1 - 1 - 0 - 0 + 0`
+
+`count(7) = 5`
+
+There are five ugly numbers up to 7.
+
+Therefore:
+
+`high = mid = 7`
+
+Iteration 4:
+
+`low = 6, high = 7`
+
+`mid = 6`
+
+`count(6) = 3 + 2 + 1 - 1 - 0 - 0 + 0`
+
+`count(6) = 5`
+
+Therefore:
+
+`high = mid = 6`
+
+Now:
+
+`low = high = 6`
+
+The binary search terminates.
+
+Final Answer: `6`
+
+Complete Binary Search Execution:
+
+| Iteration | Low | High | Mid | Count | Updated range |
+| --------- | --- | ---- | --- | ----- | ------------- |
+| 1         | 1   | 10   | 5   | 4     | [6, 10]       |
+| 2         | 6   | 10   | 8   | 6     | [6, 8]        |
+| 3         | 6   | 8    | 7   | 5     | [6, 7]        |
+| 4         | 6   | 7    | 6   | 5     | [6, 6]        |
+
+Interactive Binary Search Dry Run:
+
+**Binary Search on Answer**
+
+Step 1 of 5
+
+Low
+
+# **1**
+
+Mid
+
+# **5**
+
+High
+
+# **10**
+
+1
+
+\-
+
+2
+
+U
+
+3
+
+U
+
+4
+
+U
+
+5
+
+U
+
+6
+
+U
+
+7
+
+\-
+
+8
+
+U
+
+9
+
+U
+
+10
+
+U
+
+U represents an ugly number.
+
+Ugly numbers up to mid
+
+**4**
+
+Required ugly numbers
+
+**5**
+
+Only 4 ugly numbers exist up to 5. Search the right half.
+
+PreviousNext step
+
+Why Does the Inclusion-Exclusion Principle Work?
+
+Consider:
+
+`a = 2, b = 3, c = 5, x = 30`
+
+The number 30 is divisible by all three integers.
+
+Initially, it is counted three times:
+
+`+1 + 1 + 1 = 3`
+
+When we subtract the pairwise common multiples, it is removed three times:
+
+`3 - 1 - 1 - 1 = 0`
+
+However, 30 is a valid ugly number and must be counted once.
+
+Therefore, we add back the multiples of `LCM(a, b, c)`:
+
+`0 + 1 = 1`
+
+This ensures that every ugly number is counted exactly once, regardless of how many given integers divide it.
+
+Why Do We Search for the Smallest Valid Number?
+
+Consider the following values:
+
+The count of ugly numbers never decreases as x increases.
+
+Both `count(6)` and `count(7)` are equal to 5.
+
+However, 7 is not divisible by 2, 3, or 5.
+
+If we immediately return `mid` whenever `count(mid) == n`, we might incorrectly return 7.
+
+Therefore, we must find the smallest integer satisfying:
+
+`count(x) >= n`
+
+That smallest integer is guaranteed to be the nth ugly number.
+
+Why Not Use the Traditional Ugly Number Algorithm?
+
+In the traditional Ugly Number II problem, ugly numbers contain only 2, 3, and 5 as prime factors.
+
+However, in this problem, a number is considered ugly if it is divisible by at least one of the given integers.
+
+| Property                     | Ugly Number II                       | Ugly Number III         |
+| ---------------------------- | ------------------------------------ | ----------------------- |
+| Definition                   | Contains only specific prime factors | Divisible by a, b, or c |
+| Example with 2, 3, 5         | 14 is not ugly                       | 14 is ugly              |
+| Main algorithm               | DP + Three Pointers                  | Binary Search           |
+| Mathematical concept         | Prime factorization                  | Inclusion-Exclusion     |
+| Generates individual numbers | Yes                                  | No                      |
+
+Therefore, the traditional three-pointer multiplication approach is not suitable for this problem.
+
+Complexity Analysis:
+
+Let `M = max(a, b, c)` and `H = n × min(a, b, c)`.
+
+1\. Time Complexity: O(log H + log M)
+
+&#x20;  Calculating GCD using the Euclidean Algorithm takes logarithmic time.
+
+&#x20;  We calculate four LCM values before starting binary search.
+
+&#x20;  Binary Search takes O(log H) iterations.
+
+&#x20;  During each iteration, the Inclusion-Exclusion formula takes O(1) time because it performs a fixed number of arithmetic operations.
+
+&#x20;  Therefore, the overall time complexity is:
+
+`O(log(n × min(a, b, c)) + log M)`
+
+2\. Space Complexity: O(1)
+
+&#x20;  We only use integer variables to store the LCM values, binary search boundaries, and ugly number count.
+
+&#x20;  No additional array, hash map, or dynamic programming table is required.
+
+&#x20;  Therefore, the auxiliary space complexity is O(1).
+
+Edge Cases:
+
+| Input                      | Answer | Explanation                         |
+| -------------------------- | ------ | ----------------------------------- |
+| n = 1, a = 2, b = 3, c = 5 | 2      | Smallest divisor                    |
+| n = 5, a = 2, b = 2, c = 2 | 10     | All ugly numbers are multiples of 2 |
+| n = 5, a = 1, b = 3, c = 5 | 5      | Every positive integer is ugly      |
+| n = 4, a = 2, b = 4, c = 8 | 8      | All ugly numbers are multiples of 2 |
+| n = 3, a = 3, b = 5, c = 7 | 6      | Ugly numbers are 3, 5, 6            |
+
+Important Points:
+
+1. An ugly number must be divisible by at least one of the three given integers.
+2. We do not need to generate individual ugly numbers.
+3. Integer division helps count the multiples of a number within a given range.
+4. The LCM helps identify numbers divisible by multiple given integers.
+5. The Inclusion-Exclusion Principle prevents duplicate counting.
+6. The ugly number count is a monotonically non-decreasing function.
+7. Binary Search finds the smallest number satisfying `count(mid) >= n`.
+8. Returning immediately when `count(mid) == n` may produce an incorrect answer.
+9. We use `long long` to prevent overflow during intermediate calculations.
+10. Calculate LCM values outside the binary search loop to avoid repeated calculations.
+11. The solution assumes the standard Ugly Number III constraints, including positive inputs, `a × b × c` fitting within `long long`, and the final answer fitting within a 32-bit signed integer. If larger inputs are permitted, overflow-safe LCM calculations would be required.
+12. The `gcd()` function is available in C++17 through the `<numeric>` header.
+
+Key Concept:
+
+The most important concepts used in this problem are Binary Search on Answer and the Inclusion-Exclusion Principle.
+
+The main counting formula is:
+
+`count(x) = x/a + x/b + x/c - x/ab - x/bc - x/ac + x/abc`
+
+The main binary search condition is:
+
+`count(mid) >= n`
+
+Instead of checking every positive integer individually, we mathematically calculate how many ugly numbers exist within a given range.
+
+By combining Binary Search with GCD, LCM, and the Inclusion-Exclusion Principle, we can efficiently find the nth ugly number in logarithmic time using O(1) auxiliary space.
