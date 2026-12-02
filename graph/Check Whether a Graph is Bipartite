@@ -1,0 +1,498 @@
+2026-12-02|Check Whether a Graph is Bipartite
+
+Question:
+Given an undirected graph represented by an adjacency list `adj[][]`, check whether the graph is bipartite or not.
+A bipartite graph is a graph whose vertices can be colored using two colors such that no two adjacent vertices have the same color.
+Equivalently, the vertices can be divided into two disjoint sets such that:
+- Every edge connects a vertex from one set to a vertex in the other set.
+- No edge connects two vertices within the same set.
+Return `true` if the graph is bipartite; otherwise, return `false`.
+
+Approach:
+We can solve this problem using Breadth-First Search (BFS) and a Two-Coloring Algorithm.
+
+1. Create a color array.
+
+   Create an integer array of size V and initialize every element to -1.
+
+   `vector<int> color(V, -1)`
+
+   Each value has a specific meaning:
+   - `-1` means the vertex has not been colored yet.
+   - `0` means the vertex belongs to the first group.
+   - `1` means the vertex belongs to the second group.
+
+   The color array also acts as a visited array. Therefore, we do not need a separate visited array.
+2. Traverse every connected component.
+
+   The graph may contain multiple disconnected components.
+
+   Iterate through all vertices from 0 to V - 1.
+
+   Whenever we encounter a vertex whose color is -1, start a new BFS traversal from that vertex.
+3. Initialize the BFS traversal.
+
+   Assign color 0 to the starting vertex.
+
+   `color[start] = 0`
+
+   Insert the starting vertex into the queue.
+
+   `q.push(start)`
+
+   We can also start with color 1 because the initial choice of color does not affect the final result.
+4. Explore neighboring vertices.
+
+   While the queue is not empty, remove the front vertex and traverse all its adjacent vertices.
+
+   For every neighboring vertex, there are three possible cases.
+
+   Case 1: The neighbor has not been colored.
+
+   If `color[neighbor] == -1`, assign the opposite color of the current vertex to the neighbor.
+
+   `color[neighbor] = 1 - color[node]`
+
+   Then insert the neighbor into the queue.
+
+   Case 2: The neighbor already has the opposite color.
+
+   If the neighboring vertex has a different color from the current vertex, there is no conflict.
+
+   Continue checking other neighbors.
+
+   Case 3: The neighbor already has the same color.
+
+   If:
+
+   `color[neighbor] == color[node]`
+
+   Two adjacent vertices have the same color, which violates the bipartite graph condition.
+
+   Immediately return `false`.
+5. Understand how opposite colors are assigned.
+
+   We use the following expression:
+
+   `color[neighbor] = 1 - color[node]`
+
+   If the current vertex has color 0:
+
+   `color[neighbor] = 1 - 0 = 1`
+
+   If the current vertex has color 1:
+
+   `color[neighbor] = 1 - 1 = 0`
+
+   This ensures that neighboring vertices always receive opposite colors when first discovered.
+6. Check all connected components.
+
+   If the current BFS traversal finishes without finding a color conflict, continue checking the remaining uncolored vertices.
+
+   Every connected component must satisfy the bipartite condition.
+7. Return the final answer.
+
+   If any two adjacent vertices have the same color, return `false`.
+
+   If all vertices are successfully colored without any conflict, return `true`.
+
+Solution:
+
+```
+class Solution {
+private:
+    bool bfs(int start, vector<vector<int>>& adj,
+             vector<int>& color) {
+
+        queue<int> q;
+
+        q.push(start);
+        color[start] = 0;
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            for (int neighbor : adj[node]) {
+
+                if (color[neighbor] == -1) {
+                    color[neighbor] = 1 - color[node];
+                    q.push(neighbor);
+                }
+                else if (color[neighbor] == color[node]) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+public:
+    bool isBipartite(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<int> color(V, -1);
+
+        for (int i = 0; i < V; i++) {
+            if (color[i] == -1) {
+                if (!bfs(i, adj, color)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`V = 4`
+
+`adj = [[1, 3], [0, 2], [1, 3], [0, 2]]`
+
+Initially:
+
+`color = [-1, -1, -1, -1]`
+
+Start BFS from vertex 0.
+
+`color[0] = 0`
+
+`queue = [0]`
+
+Step 1: Process vertex 0.
+
+Current vertex = 0
+
+Current color = 0
+
+Neighbors = [1, 3]
+
+Both neighbors are uncolored, so assign them the opposite color.
+
+`color[1] = 1 - 0 = 1`
+
+`color[3] = 1 - 0 = 1`
+
+Updated values:
+
+`color = [0, 1, -1, 1]`
+
+`queue = [1, 3]`
+
+Step 2: Process vertex 1.
+
+Current vertex = 1
+
+Current color = 1
+
+Neighbors = [0, 2]
+
+Vertex 0 already has color 0, which is different from vertex 1. Therefore, there is no conflict.
+
+Vertex 2 is uncolored.
+
+`color[2] = 1 - 1 = 0`
+
+Updated values:
+
+`color = [0, 1, 0, 1]`
+
+`queue = [3, 2]`
+
+Step 3: Process vertex 3.
+
+Current vertex = 3
+
+Current color = 1
+
+Neighbors = [0, 2]
+
+Both neighboring vertices have color 0.
+
+Therefore, no conflict exists.
+
+`color = [0, 1, 0, 1]`
+
+`queue = [2]`
+
+Step 4: Process vertex 2.
+
+Current vertex = 2
+
+Current color = 0
+
+Neighbors = [1, 3]
+
+Both neighboring vertices have color 1.
+
+Therefore, no conflict exists.
+
+`queue = []`
+
+All vertices have been successfully colored.
+
+Final color array:
+
+`color = [0, 1, 0, 1]`
+
+Group 0: [0, 2]
+
+Group 1: [1, 3]
+
+Final Answer: `true`
+
+Interactive Dry Run:
+
+**BFS Two-Coloring**
+
+Step 1 of 6
+
+Uncolored
+
+Color 0
+
+Color 1
+
+Color array
+
+Vertex 0
+
+-1
+
+Vertex 1
+
+-1
+
+Vertex 2
+
+-1
+
+Vertex 3
+
+-1
+
+Queue (front to rear)
+
+Empty
+
+Initially, all vertices are uncolored.
+
+PreviousNext step
+
+Dry Run for a Non-Bipartite Graph:
+
+Consider:
+
+`adj = [[1, 2], [0, 2], [0, 1]]`
+
+Initially:
+
+`color = [-1, -1, -1]`
+
+Start BFS from vertex 0.
+
+`color = [0, -1, -1]`
+
+Process vertex 0 and assign color 1 to vertices 1 and 2.
+
+`color = [0, 1, 1]`
+
+Now process vertex 1.
+
+Its neighbors are vertices 0 and 2.
+
+Vertex 0 has the opposite color, so there is no problem.
+
+However:
+
+`color[1] = 1`
+
+`color[2] = 1`
+
+Both adjacent vertices have the same color.
+
+Therefore, return `false`.
+
+Why Does an Odd-Length Cycle Make a Graph Non-Bipartite?
+
+Even-Length Cycle
+
+0 → 1 → 0 → 1 → 0
+
+Valid coloring
+
+Odd-Length Cycle
+
+0 → 1 → 0 → 1 → 0 → 0
+
+Color conflict
+
+In an even-length cycle, we can alternate between colors 0 and 1 and return to the starting vertex without creating a conflict.
+
+In an odd-length cycle, alternating the colors eventually forces two adjacent vertices to have the same color.
+
+Therefore, the presence of even a single odd-length cycle makes the entire graph non-bipartite.
+
+However, the presence of an even-length cycle does not make a graph non-bipartite.
+
+Why Do We Check Every Connected Component?
+
+Consider a graph containing two disconnected components.
+
+Component 1:
+
+Vertices 0 and 1 are connected by a single edge.
+
+Component 2:
+
+Vertices 2, 3, and 4 form a triangular cycle.
+
+The first component is bipartite, but the second component is not.
+
+If we start BFS only from vertex 0, we will never discover the second component and might incorrectly return true.
+
+Therefore, we must start a new BFS traversal from every uncolored vertex.
+
+Alternative Approach: DFS + Two-Coloring
+
+We can also solve this problem using Depth-First Search (DFS).
+
+Instead of using a queue, we recursively visit neighboring vertices and assign them opposite colors.
+
+Whenever we encounter an already colored neighbor having the same color as the current vertex, return false.
+
+Alternative Solution:
+
+```
+class Solution {
+private:
+    bool dfs(int node, int currentColor,
+             vector<vector<int>>& adj,
+             vector<int>& color) {
+
+        color[node] = currentColor;
+
+        for (int neighbor : adj[node]) {
+
+            if (color[neighbor] == -1) {
+                if (!dfs(neighbor, 1 - currentColor,
+                         adj, color)) {
+                    return false;
+                }
+            }
+            else if (color[neighbor] == currentColor) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+public:
+    bool isBipartite(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<int> color(V, -1);
+
+        for (int i = 0; i < V; i++) {
+            if (color[i] == -1) {
+                if (!dfs(i, 0, adj, color)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+};
+```
+
+Difference Between Cycle Detection and Bipartite Graph Detection:
+
+| Property          | Cycle Detection                         | Bipartite Detection    |
+| ----------------- | --------------------------------------- | ---------------------- |
+| Main purpose      | Detect any cycle                        | Detect color conflicts |
+| Data maintained   | Visited array and parent                | Color array            |
+| Even-length cycle | Cycle detected                          | Allowed                |
+| Odd-length cycle  | Cycle detected                          | Not allowed            |
+| Parent tracking   | Required in standard undirected BFS/DFS | Not required           |
+| Time complexity   | O(V + E)                                | O(V + E)               |
+
+Complexity Analysis:
+
+Let V be the total number of vertices and E be the total number of undirected edges.
+
+1. Time Complexity: O(V + E)
+
+   Initializing the color array takes O(V) time.
+
+   Every vertex is inserted into the BFS queue at most once.
+
+   Every undirected edge is examined at most twice because it appears in the adjacency lists of both connected vertices.
+
+   Therefore:
+
+   `O(V + 2E) = O(V + E)`
+2. Space Complexity: O(V)
+
+   The color array requires O(V) space.
+
+   The BFS queue can contain at most V vertices.
+
+   In the DFS approach, the recursion stack can contain at most V vertices.
+
+   Therefore, the overall auxiliary space complexity is O(V).
+
+Edge Cases:
+
+| Graph Condition                            | Result |
+| ------------------------------------------ | ------ |
+| Single vertex without edges                | true   |
+| Graph contains no edges                    | true   |
+| Graph contains a self-loop                 | false  |
+| Graph is a tree                            | true   |
+| Graph contains only even-length cycles     | true   |
+| Graph contains an odd-length cycle         | false  |
+| All disconnected components are bipartite  | true   |
+| At least one component is not bipartite    | false  |
+| Complete graph with three or more vertices | false  |
+
+Important Points:
+
+1. A bipartite graph can be colored using only two colors.
+2. No two adjacent vertices can have the same color.
+3. The color array acts as both a visited array and a group identifier.
+4. Unvisited vertices are represented using -1.
+5. Opposite colors are assigned using `1 - color[node]`.
+6. Every connected component must be checked.
+7. An undirected graph is bipartite if and only if it contains no odd-length cycle.
+8. Even-length cycles are allowed in bipartite graphs.
+9. Every tree and forest is bipartite.
+10. Parent tracking is not required because we are checking color conflicts rather than detecting every cycle.
+11. Both BFS and DFS solve this problem in O(V + E) time.
+12. BFS avoids recursion stack overflow in very deep graphs.
+13. The solution assumes a valid undirected adjacency list and uses `isBipartite` as the function name because the original function signature was not provided.
+
+Key Concept:
+
+The most important concept used in this problem is Graph Two-Coloring using BFS or DFS.
+
+The main color assignment condition is:
+
+`color[neighbor] = 1 - color[node]`
+
+The main conflict detection condition is:
+
+`color[neighbor] == color[node]`
+
+If any two adjacent vertices have the same color, the graph is not bipartite.
+
+Otherwise, if all connected components can be successfully colored using two colors, the graph is bipartite.
+
+By combining Breadth-First Search with a color array, we can efficiently determine whether an undirected graph is bipartite in O(V + E) time and O(V) auxiliary space.
