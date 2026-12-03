@@ -1,0 +1,864 @@
+2026-12-03|Sort Items by Groups Respecting Dependencies
+
+Question:
+There are `n` items, each belonging to zero or one of `m` groups, where `group[i]` represents the group that the ith item belongs to.
+If `group[i] = -1`, the item does not belong to any group.
+The items and groups are zero-indexed. A group can have no items belonging to it.
+Return a sorted list of items such that:
+- Items belonging to the same group are next to each other in the sorted list.
+- `beforeItems[i]` contains all the items that must appear before the ith item in the sorted array.
+Return any valid solution if multiple solutions exist.
+Return an empty list if no valid arrangement is possible.
+
+Approach:
+We can efficiently solve this problem using two separate directed graphs and two Topological Sorts using Kahn's Algorithm.
+
+1\. Assign unique groups to ungrouped items.
+
+&#x20;  Some items may have a group value of -1.
+
+&#x20;  Instead of handling these items separately, assign every ungrouped item its own unique group ID.
+
+&#x20;  For example:
+
+`n = 6`
+
+`m = 2`
+
+`group = [0, 0, 1, 1, -1, -1]`
+
+&#x20;  The existing group IDs are 0 and 1.
+
+&#x20;  Assign new group IDs to items 4 and 5.
+
+`group[4] = 2`
+
+`group[5] = 3`
+
+&#x20;  Updated group array:
+
+`group = [0, 0, 1, 1, 2, 3]`
+
+&#x20;  Updated number of groups:
+
+`m = 4`
+
+&#x20;  Now every item belongs to exactly one group.
+
+&#x20;  Since each previously ungrouped item belongs to its own separate group, we do not introduce any unnecessary grouping restrictions.
+
+2\. Create two directed graphs.
+
+&#x20;  We need two graphs because ordering individual items is not sufficient to guarantee that items belonging to the same group remain together.
+
+&#x20;  The first graph is the Item Graph.
+
+`vector<vector<int>> itemGraph(n)`
+
+&#x20;  It contains dependencies between individual items.
+
+&#x20;  The second graph is the Group Graph.
+
+`vector<vector<int>> groupGraph(m)`
+
+&#x20;  It contains dependencies between different groups.
+
+3\. Create two indegree arrays.
+
+&#x20;  Indegree represents the number of incoming edges to a vertex.
+
+&#x20;  Create:
+
+`vector<int> itemIndegree(n, 0)`
+
+`vector<int> groupIndegree(m, 0)`
+
+&#x20;  The item indegree represents how many prerequisite dependencies an item has.
+
+&#x20;  The group indegree represents how many incoming dependency edges a group has.
+
+4\. Build the Item Graph.
+
+Traverse every item `i` and all its prerequisites in `beforeItems[i]`.
+
+&#x20;  Suppose:
+
+`beforeItems[2] = [0, 1]`
+
+&#x20;  This means items 0 and 1 must appear before item 2.
+
+&#x20;  Therefore, create directed edges:
+
+`0 -> 2`
+
+`1 -> 2`
+
+&#x20;  Update the graph and indegree:
+
+`itemGraph[prev].push_back(i)`
+
+`itemIndegree[i]++`
+
+&#x20;  We add every item dependency to the Item Graph, regardless of whether the items belong to the same group.
+
+5\. Build the Group Graph.
+
+&#x20;  For every item dependency:
+
+`prev -> i`
+
+&#x20;  Check whether the two items belong to different groups.
+
+&#x20;  If:
+
+`group[prev] != group[i]`
+
+&#x20;  Create a directed edge:
+
+`group[prev] -> group[i]`
+
+&#x20;  Update:
+
+`groupGraph[group[prev]].push_back(group[i])`
+
+`groupIndegree[group[i]]++`
+
+&#x20;  For example, suppose item 1 belongs to group 0 and item 2 belongs to group 1.
+
+&#x20;  If item 1 must appear before item 2, then group 0 must appear before group 1.
+
+An item-level dependency between different groups creates a group-level dependency.
+
+If both items belong to the same group, we do not add an edge to the Group Graph.
+
+Their relative ordering will be handled by the Item Graph.
+
+6. Perform Topological Sorting on the Item Graph.
+
+   Use Kahn's Algorithm to determine a valid ordering of individual items.
+
+   The algorithm works as follows:
+   - Insert all items having indegree 0 into a queue.
+   - Remove an item from the queue and add it to the topological order.
+   - Decrease the indegree of all its neighboring items.
+   - Whenever a neighboring item's indegree becomes 0, insert it into the queue.
+   - Continue until the queue becomes empty.
+
+   If the resulting topological order contains fewer than n items, the Item Graph contains a cycle.
+
+   Therefore, return an empty list.
+7. Perform Topological Sorting on the Group Graph.
+
+   Apply the same Kahn's Algorithm to the Group Graph.
+
+   This gives us a valid ordering of groups.
+
+   If the resulting topological order contains fewer than m groups, the Group Graph contains a cycle.
+
+   Therefore, it is impossible to keep all groups contiguous while satisfying their dependencies.
+
+   Return an empty list.
+8. Collect items according to their groups.
+
+   Create a 2D array:
+
+   `vector<vector<int>> groupedItems(m)`
+
+   Traverse the item topological order.
+
+   For every item, insert it into its corresponding group.
+
+   `groupedItems[group[item]].push_back(item)`
+
+   Since we traverse the items in topological order, the relative ordering of items inside each group automatically respects their dependencies.
+9. Construct the final answer.
+
+   Traverse the group topological order.
+
+   For every group, append all its items from `groupedItems` to the answer.
+
+   This ensures that all items belonging to the same group appear consecutively.
+
+   Since the groups themselves are processed in topological order, dependencies between different groups are also satisfied.
+10. Return the final answer.
+
+If both topological sorts are successful, return the constructed answer.
+
+Otherwise, return an empty list.
+
+Solution:
+
+```
+class Solution {
+private:
+    vector<int> topologicalSort(
+        vector<vector<int>>& adj,
+        vector<int>& indegree) {
+
+        queue<int> q;
+        vector<int> order;
+
+        int n = adj.size();
+
+        for (int i = 0; i < n; i++) {
+            if (indegree[i] == 0) {
+                q.push(i);
+            }
+        }
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            order.push_back(node);
+
+            for (int neighbor : adj[node]) {
+                indegree[neighbor]--;
+
+                if (indegree[neighbor] == 0) {
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        if (order.size() != n) {
+            return {};
+        }
+
+        return order;
+    }
+
+public:
+    vector<int> sortItems(
+        int n, int m,
+        vector<int>& group,
+        vector<vector<int>>& beforeItems) {
+
+        for (int i = 0; i < n; i++) {
+            if (group[i] == -1) {
+                group[i] = m++;
+            }
+        }
+
+        vector<vector<int>> itemGraph(n);
+        vector<vector<int>> groupGraph(m);
+
+        vector<int> itemIndegree(n, 0);
+        vector<int> groupIndegree(m, 0);
+
+        for (int i = 0; i < n; i++) {
+            for (int prev : beforeItems[i]) {
+
+                itemGraph[prev].push_back(i);
+                itemIndegree[i]++;
+
+                if (group[prev] != group[i]) {
+                    groupGraph[group[prev]]
+                        .push_back(group[i]);
+
+                    groupIndegree[group[i]]++;
+                }
+            }
+        }
+
+        vector<int> itemOrder =
+            topologicalSort(itemGraph, itemIndegree);
+
+        vector<int> groupOrder =
+            topologicalSort(groupGraph, groupIndegree);
+
+        if (itemOrder.size() != n ||
+            groupOrder.size() != m) {
+            return {};
+        }
+
+        vector<vector<int>> groupedItems(m);
+
+        for (int item : itemOrder) {
+            groupedItems[group[item]].push_back(item);
+        }
+
+        vector<int> ans;
+
+        for (int g : groupOrder) {
+            for (int item : groupedItems[g]) {
+                ans.push_back(item);
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`n = 6`
+
+`m = 2`
+
+`group = [0, 0, 1, 1, -1, -1]`
+
+`beforeItems = [[1], [], [0], [2], [], [3]]`
+
+Step 1: Understand the dependencies.
+
+- Item 0 depends on item 1.
+- Item 1 has no dependency.
+- Item 2 depends on item 0.
+- Item 3 depends on item 2.
+- Item 4 has no dependency.
+- Item 5 depends on item 3.
+
+Step 2: Assign unique groups to ungrouped items.
+
+Initially:
+
+`group = [0, 0, 1, 1, -1, -1]`
+
+Assign group 2 to item 4.
+
+Assign group 3 to item 5.
+
+Updated values:
+
+`group = [0, 0, 1, 1, 2, 3]`
+
+`m = 4`
+
+The groups are now:
+
+- Group 0: [0, 1]
+- Group 1: [2, 3]
+- Group 2: [4]
+- Group 3: [5]
+
+Step 3: Construct the Item Graph.
+
+The directed edges are:
+
+`1 -> 0`
+
+`0 -> 2`
+
+`2 -> 3`
+
+`3 -> 5`
+
+Item 4 has no dependencies.
+
+Item Graph
+
+Item adjacency list:
+
+`itemGraph = [[2], [0], [3], [5], [], []]`
+
+Item indegree:
+
+`itemIndegree = [1, 0, 1, 1, 0, 1]`
+
+Step 4: Construct the Group Graph.
+
+Check each item dependency.
+
+Dependency 1 -> 0:
+
+Both items belong to group 0.
+
+No group edge is required.
+
+Dependency 0 -> 2:
+
+Item 0 belongs to group 0.
+
+Item 2 belongs to group 1.
+
+Add:
+
+`Group 0 -> Group 1`
+
+Dependency 2 -> 3:
+
+Both items belong to group 1.
+
+No group edge is required.
+
+Dependency 3 -> 5:
+
+Item 3 belongs to group 1.
+
+Item 5 belongs to group 3.
+
+Add:
+
+`Group 1 -> Group 3`
+
+Group Graph
+
+Group adjacency list:
+
+`groupGraph = [[1], [3], [], []]`
+
+Group indegree:
+
+`groupIndegree = [0, 1, 0, 1]`
+
+Step 5: Perform Topological Sorting on the Item Graph.
+
+Initially, items 1 and 4 have indegree 0.
+
+`queue = [1, 4]`
+
+`itemOrder = []`
+
+| Processed item | Queue after processing | Item order         |
+| -------------- | ---------------------- | ------------------ |
+| 1              | [4, 0]                 | [1]                |
+| 4              | [0]                    | [1, 4]             |
+| 0              | [2]                    | [1, 4, 0]          |
+| 2              | [3]                    | [1, 4, 0, 2]       |
+| 3              | [5]                    | [1, 4, 0, 2, 3]    |
+| 5              | []                     | [1, 4, 0, 2, 3, 5] |
+
+Final item topological order:
+
+`itemOrder = [1, 4, 0, 2, 3, 5]`
+
+All six items are present.
+
+Therefore, the Item Graph does not contain a cycle.
+
+However, notice that items 1 and 0 belong to the same group but are separated by item 4.
+
+This is why we cannot directly return the item topological order.
+
+Step 6: Perform Topological Sorting on the Group Graph.
+
+Initially, groups 0 and 2 have indegree 0.
+
+`queue = [0, 2]`
+
+`groupOrder = []`
+
+| Processed group | Queue after processing | Group order  |
+| --------------- | ---------------------- | ------------ |
+| 0               | [2, 1]                 | [0]          |
+| 2               | [1]                    | [0, 2]       |
+| 1               | [3]                    | [0, 2, 1]    |
+| 3               | []                     | [0, 2, 1, 3] |
+
+Final group topological order:
+
+`groupOrder = [0, 2, 1, 3]`
+
+All four groups are present.
+
+Therefore, the Group Graph does not contain a cycle.
+
+Step 7: Collect items according to their groups.
+
+Traverse:
+
+`itemOrder = [1, 4, 0, 2, 3, 5]`
+
+| Item | Group | Updated group contents |
+| ---- | ----- | ---------------------- |
+| 1    | 0     | [1]                    |
+| 4    | 2     | [4]                    |
+| 0    | 0     | [1, 0]                 |
+| 2    | 1     | [2]                    |
+| 3    | 1     | [2, 3]                 |
+| 5    | 3     | [5]                    |
+
+Final grouped items:
+
+`groupedItems[0] = [1, 0]`
+
+`groupedItems[1] = [2, 3]`
+
+`groupedItems[2] = [4]`
+
+`groupedItems[3] = [5]`
+
+Step 8: Construct the final answer using group order.
+
+`groupOrder = [0, 2, 1, 3]`
+
+**Final Answer Construction**
+
+Step 1 of 5
+
+Group topological order
+
+Group 0
+
+[1, 0]
+
+Group 2
+
+[4]
+
+Group 1
+
+[2, 3]
+
+Group 3
+
+[5]
+
+Final answer array
+
+\-
+
+\-
+
+\-
+
+\-
+
+\-
+
+\-
+
+Initially, the answer is empty.
+
+PreviousNext step
+
+Process group 0:
+
+`ans = [1, 0]`
+
+Process group 2:
+
+`ans = [1, 0, 4]`
+
+Process group 1:
+
+`ans = [1, 0, 4, 2, 3]`
+
+Process group 3:
+
+`ans = [1, 0, 4, 2, 3, 5]`
+
+Final Answer:
+
+`[1, 0, 4, 2, 3, 5]`
+
+All item dependencies are satisfied, and all items belonging to the same group appear consecutively.
+
+Why Do We Need Two Topological Sorts?
+
+A single topological sort on the Item Graph guarantees that every item appears after its prerequisites.
+
+However, it does not guarantee that items belonging to the same group appear together.
+
+For example:
+
+`group = [0, 0, 1, 1]`
+
+A valid item topological order could be:
+
+Item topological order
+
+0
+
+Group 0
+
+2
+
+Group 1
+
+1
+
+Group 0
+
+3
+
+Group 1
+
+Invalid grouping: items from both groups are separated.
+
+After grouping according to a valid group order
+
+0
+
+Group 0
+
+1
+
+Group 0
+
+2
+
+Group 1
+
+3
+
+Group 1
+
+Valid grouping: items from each group appear consecutively.
+
+Therefore, we use:
+
+- Item Topological Sort to maintain the correct order of individual items.
+- Group Topological Sort to maintain the correct order of entire groups.
+
+Combining both orders guarantees that both conditions are satisfied.
+
+Why Can the Group Graph Contain a Cycle Even When the Item Graph Does Not?
+
+Consider:
+
+`n = 4`
+
+`m = 2`
+
+`group = [0, 0, 1, 1]`
+
+`beforeItems = [[], [3], [0], []]`
+
+The item dependencies are:
+
+`0 -> 2`
+
+`3 -> 1`
+
+Item Graph
+
+No cycle
+
+Group Graph
+
+Cycle exists
+
+The dependency `0 -> 2` means group 0 must appear before group 1.
+
+The dependency `3 -> 1` means group 1 must appear before group 0.
+
+Both conditions cannot be satisfied simultaneously.
+
+Although the individual items can be arranged without violating their dependencies, we cannot arrange them while keeping both groups together.
+
+Therefore, the final answer is:
+
+`[]`
+
+This demonstrates why cycle detection is necessary in both graphs.
+
+Why Do We Assign Different Groups to Ungrouped Items?
+
+Suppose:
+
+`group = [-1, -1, -1]`
+
+If we assign all three items to the same new group, we would unnecessarily force them to appear together.
+
+However, the original problem does not impose such a restriction.
+
+Instead, we assign:
+
+`group = [0, 1, 2]`
+
+Now every item has its own independent group.
+
+This allows previously ungrouped items to appear wherever their dependencies permit.
+
+Why Are Duplicate Group Edges Allowed?
+
+Suppose group 0 contains items 0 and 1, while group 1 contains items 2 and 3.
+
+The item dependencies are:
+
+`0 -> 2`
+
+`1 -> 3`
+
+Both dependencies create the same group-level edge:
+
+`Group 0 -> Group 1`
+
+Our implementation stores this edge twice.
+
+Therefore:
+
+`groupGraph[0] = [1, 1]`
+
+`groupIndegree[1] = 2`
+
+When group 0 is processed, the indegree of group 1 is decreased twice.
+
+It eventually becomes 0, and group 1 is inserted into the queue.
+
+This works correctly because every inserted edge has a corresponding indegree increment and decrement.
+
+Therefore, we do not need an additional hash set to remove duplicate group edges.
+
+Why Does the Algorithm Guarantee the Correct Answer?
+
+There are three important observations.
+
+1\. Dependencies within the same group are preserved.
+
+&#x20;  Items are inserted into their respective groups according to the item topological order.
+
+&#x20;  Therefore, if item A must appear before item B and both belong to the same group, their relative order remains correct.
+
+2\. Dependencies between different groups are preserved.
+
+&#x20;  Every dependency between items belonging to different groups creates a corresponding group-level dependency.
+
+&#x20;  Since groups are processed in topological order, every prerequisite group appears before its dependent group.
+
+3\. Group contiguity is preserved.
+
+&#x20;  While constructing the final answer, we append all items belonging to one group before moving to another group.
+
+&#x20;  Therefore, items from different groups cannot interrupt one another.
+
+Since all three conditions are satisfied, the constructed arrangement is valid.
+
+Complexity Analysis:
+
+Let:
+
+N = Total number of items.
+
+M = Original number of groups.
+
+G = Total number of groups after assigning unique groups to ungrouped items.
+
+E = Total number of item dependencies across all `beforeItems` lists.
+
+In the worst case:
+
+`G = M + N`
+
+1\. Time Complexity: O(N + M + E)
+
+&#x20;  Assigning unique groups takes O(N) time.
+
+&#x20;  Constructing the Item Graph and Group Graph takes O(N + G + E) time.
+
+&#x20;  Topological Sorting of the Item Graph takes:
+
+`O(N + E)`
+
+&#x20;  Topological Sorting of the Group Graph takes:
+
+`O(G + E)`
+
+&#x20;  The Group Graph contains at most E edges, including duplicate edges.
+
+&#x20;  Grouping the items takes O(N) time.
+
+&#x20;  Constructing the final answer takes O(N + G) time.
+
+&#x20;  Therefore, the overall time complexity is:
+
+`O(N + G + E)`
+
+&#x20;  Since G is at most M + N:
+
+`O(N + M + E)`
+
+2\. Space Complexity: O(N + M + E)
+
+&#x20;  The Item Graph requires O(N + E) space.
+
+&#x20;  The Group Graph requires O(G + E) space.
+
+&#x20;  The indegree arrays require O(N + G) space.
+
+&#x20;  The topological orders require O(N + G) space.
+
+&#x20;  The grouped items array requires O(N + G) space.
+
+&#x20;  Therefore, the overall auxiliary space complexity is:
+
+`O(N + M + E)`
+
+Edge Cases:
+
+| Condition                              | Result                                         |
+| -------------------------------------- | ---------------------------------------------- |
+| No item dependencies                   | Any arrangement keeping groups together        |
+| All items belong to one group          | Item topological order                         |
+| All items have group -1                | Ordinary item dependency ordering              |
+| Item Graph contains a cycle            | Empty list                                     |
+| Group Graph contains a cycle           | Empty list                                     |
+| Graph contains disconnected components | Process all components                         |
+| A group contains no items              | Include it in group sorting but append nothing |
+| Duplicate group dependencies           | Handled correctly                              |
+| Multiple valid arrangements            | Return any valid arrangement                   |
+| Single item without dependencies       | [0]                                            |
+
+Important Points:
+
+1. Every item can be represented as a vertex in a directed graph.
+2. Every group can also be represented as a vertex in another directed graph.
+3. A prerequisite dependency creates an edge from the prerequisite item to the dependent item.
+4. Every ungrouped item receives its own unique group ID.
+5. We maintain separate adjacency lists for items and groups.
+6. We maintain separate indegree arrays for both graphs.
+7. Dependencies within the same group are handled by the Item Graph.
+8. Dependencies between different groups are handled by the Group Graph.
+9. Kahn's Algorithm provides topological ordering and cycle detection.
+10. A cycle in either graph makes a valid arrangement impossible.
+11. Empty groups do not cause any problems.
+12. Duplicate group edges do not need to be removed.
+13. Grouping items according to their item topological order preserves internal dependencies.
+14. Processing groups according to their group topological order preserves external dependencies.
+15. We do not need numerical or lexicographical sorting because the question accepts any valid arrangement.
+16. The implementation modifies the original `group` array when assigning new group IDs. If the input must remain unchanged, create a local copy of the array first.
+
+Key Concept:
+
+The most important concepts used in this problem are Topological Sorting, Directed Acyclic Graphs (DAGs), and Hierarchical Dependency Resolution.
+
+The main item dependency operation is:
+
+`itemGraph[prev].push_back(i)`
+
+The main group dependency condition is:
+
+`group[prev] != group[i]`
+
+The main cycle detection condition is:
+
+`order.size() != adj.size()`
+
+The main grouping operation is:
+
+`groupedItems[group[item]].push_back(item)`
+
+The entire algorithm can be summarized as:
+
+Assign unique groups to ungrouped items
+
+Build Item Graph
+
+Build Group Graph
+
+Item Topological Sort
+
+Group Topological Sort
+
+Check both graphs for cycles
+
+Cycle exists
+
+Return empty list
+
+No cycle
+
+Collect items by group
+
+Append items in group order
+
+Return final answer
+
+Instead of trying every possible permutation of items, we divide the problem into two independent dependency-ordering problems.
+
+By combining two Topological Sorts with group-based reconstruction, we can efficiently arrange all items while satisfying both dependency constraints and group contiguity in O(N + M + E) time and O(N + M + E) auxiliary space.
