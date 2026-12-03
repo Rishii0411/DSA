@@ -1,0 +1,544 @@
+2026-12-03|M-Coloring Problem
+
+Question:
+Given an undirected graph consisting of V vertices numbered from 0 to V - 1, represented by an adjacency list adj[][], and an integer m, check whether the graph can be colored using at most m different colors such that no two adjacent vertices have the same color.
+Return true if a valid coloring is possible; otherwise, return false.
+Note: The graph may be connected or disconnected.
+
+Approach:
+We can solve this problem using Backtracking by trying every possible valid color for each vertex.
+
+1. Create a color array.
+
+   Create an integer array of size V and initialize every element to 0.
+
+   `vector<int> color(V, 0)`
+
+   Here:
+   - 0 represents an uncolored vertex.
+   - 1 represents the first color.
+   - 2 represents the second color.
+   - m represents the last available color.
+
+   For example, if V = 4:
+
+   `color = [0, 0, 0, 0]`
+2. Create a function to check whether a color is safe.
+
+   Before assigning a color to a vertex, check all its adjacent vertices.
+
+   Suppose we want to assign color c to vertex node.
+
+   Traverse all neighbors of node using its adjacency list.
+
+   If any neighboring vertex already has color c, assigning this color would violate the graph coloring condition.
+
+   Therefore, return false.
+
+   Otherwise, return true.
+
+   The main conflict detection condition is:
+
+   `color[neighbor] == c`
+3. Start coloring from vertex 0.
+
+   Create a recursive function that takes the current vertex, adjacency list, color array, and maximum number of colors.
+
+   Initially, call the recursive function for vertex 0.
+
+   We will process vertices sequentially from 0 to V - 1.
+4. Define the base case.
+
+   If the current vertex becomes equal to V, it means all vertices have been successfully colored.
+
+   Therefore, return true.
+
+   `if (node == V) return true;`
+5. Try all available colors.
+
+   For the current vertex, try every color from 1 to m.
+
+   Before assigning a color, call the isSafe() function.
+
+   If the color is not safe, skip it and try the next color.
+
+   If the color is safe, assign it to the current vertex.
+
+   `color[node] = c`
+6. Recursively color the next vertex.
+
+   After assigning a valid color to the current vertex, recursively attempt to color the next vertex.
+
+   `solve(node + 1, adj, color, m)`
+
+   If the recursive call returns true, it means all remaining vertices can be successfully colored.
+
+   Therefore, immediately return true.
+7. Perform backtracking if necessary.
+
+   If the recursive call returns false, it means the current color assignment prevents some remaining vertices from being colored.
+
+   Undo the current color assignment.
+
+   `color[node] = 0`
+
+   Now try another available color for the current vertex.
+
+   This process of making a choice, exploring its consequences, and undoing the choice if it fails is called Backtracking.
+8. Handle disconnected graphs.
+
+   Unlike traditional BFS or DFS traversal, we are processing vertices sequentially using their indices.
+
+   Therefore, every vertex will be processed regardless of which connected component it belongs to.
+
+   We do not need a separate visited array or an additional loop to discover disconnected components.
+9. Return the final answer.
+
+   If all vertices are successfully colored, return true.
+
+   If every possible color assignment fails, return false.
+
+Solution:
+
+```
+class Solution {
+private:
+    bool isSafe(int node, int c,
+                vector<vector<int>>& adj,
+                vector<int>& color) {
+
+        for (int neighbor : adj[node]) {
+            if (neighbor == node || color[neighbor] == c) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    bool solve(int node, vector<vector<int>>& adj,
+               vector<int>& color, int m) {
+
+        if (node == adj.size()) {
+            return true;
+        }
+
+        for (int c = 1; c <= m; c++) {
+
+            if (isSafe(node, c, adj, color)) {
+
+                color[node] = c;
+
+                if (solve(node + 1, adj, color, m)) {
+                    return true;
+                }
+
+                color[node] = 0;
+            }
+        }
+
+        return false;
+    }
+
+public:
+    bool graphColoring(vector<vector<int>>& adj, int m) {
+
+        int V = adj.size();
+
+        vector<int> color(V, 0);
+
+        return solve(0, adj, color, m);
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+V = 4
+
+m = 3
+
+adj = [[1, 2, 3], [0, 2], [0, 1, 3], [0, 2]]
+
+The graph contains the following edges:
+
+- 0 - 1
+- 0 - 2
+- 0 - 3
+- 1 - 2
+- 2 - 3
+
+Initially:
+
+`color = [0, 0, 0, 0]`
+
+Step 1: Color vertex 0.
+
+Try color 1.
+
+Neighbors = [1, 2, 3]
+
+All neighboring vertices are uncolored.
+
+Therefore, color 1 is safe.
+
+`color = [1, 0, 0, 0]`
+
+Move to vertex 1.
+
+Step 2: Color vertex 1.
+
+Try color 1.
+
+Vertex 0 already has color 1.
+
+Therefore, color 1 is not safe.
+
+Try color 2.
+
+No neighboring vertex has color 2.
+
+Therefore, assign color 2.
+
+`color = [1, 2, 0, 0]`
+
+Move to vertex 2.
+
+Step 3: Color vertex 2.
+
+Try color 1.
+
+Vertex 0 already has color 1.
+
+Therefore, color 1 is not safe.
+
+Try color 2.
+
+Vertex 1 already has color 2.
+
+Therefore, color 2 is not safe.
+
+Try color 3.
+
+No neighboring vertex has color 3.
+
+Therefore, assign color 3.
+
+`color = [1, 2, 3, 0]`
+
+Move to vertex 3.
+
+Step 4: Color vertex 3.
+
+Neighbors = [0, 2]
+
+Try color 1.
+
+Vertex 0 already has color 1.
+
+Therefore, color 1 is not safe.
+
+Try color 2.
+
+Neither vertex 0 nor vertex 2 has color 2.
+
+Therefore, assign color 2.
+
+`color = [1, 2, 3, 2]`
+
+Step 5: Reach the base case.
+
+`node = 4`
+
+`V = 4`
+
+Since node == V, all vertices have been successfully colored.
+
+Return true.
+
+Final color array:
+
+`[1, 2, 3, 2]`
+
+Final Answer: true
+
+Understanding Backtracking With an Example:
+
+Consider:
+
+V = 4
+
+m = 2
+
+adj = [[2], [3], [0, 3], [1, 2]]
+
+The graph forms the following path:
+
+`0 - 2 - 3 - 1`
+
+This graph is bipartite, so it can be colored using two colors.
+
+However, assigning the first available color to every vertex without backtracking can fail.
+
+Step 1: Assign color 1 to vertex 0.
+
+`color = [1, 0, 0, 0]`
+
+Step 2: Assign color 1 to vertex 1.
+
+Vertex 1 is not directly connected to vertex 0.
+
+Therefore, this assignment is currently valid.
+
+`color = [1, 1, 0, 0]`
+
+Step 3: Color vertex 2.
+
+Vertex 2 is connected to vertex 0, which has color 1.
+
+Therefore, assign color 2.
+
+`color = [1, 1, 2, 0]`
+
+Step 4: Color vertex 3.
+
+Vertex 3 is connected to vertices 1 and 2.
+
+Vertex 1 has color 1.
+
+Vertex 2 has color 2.
+
+Therefore, neither available color can be assigned to vertex 3.
+
+We have reached a dead end.
+
+Step 5: Backtrack to vertex 2.
+
+Remove its assigned color.
+
+`color = [1, 1, 0, 0]`
+
+Vertex 2 has no other valid color.
+
+Therefore, backtrack further to vertex 1.
+
+Step 6: Change the color of vertex 1.
+
+Remove color 1 and try color 2.
+
+`color = [1, 2, 0, 0]`
+
+Step 7: Color vertex 2 again.
+
+Assign color 2 because its already colored neighbor, vertex 0, has color 1.
+
+`color = [1, 2, 2, 0]`
+
+Step 8: Color vertex 3 again.
+
+Both its neighboring vertices now have color 2.
+
+Therefore, color 1 is safe.
+
+`color = [1, 2, 2, 1]`
+
+All vertices have been successfully colored.
+
+Final Answer: true
+
+This example demonstrates why backtracking is necessary when using this general vertex-by-vertex coloring approach.
+
+Why Not Use a Simple Greedy Algorithm?
+
+A greedy algorithm assigns the first available valid color to each vertex without reconsidering previous decisions.
+
+However, a color that is valid at the current moment may create a conflict for a future vertex.
+
+A greedy algorithm might incorrectly conclude that the graph cannot be colored using m colors.
+
+Backtracking solves this problem by reconsidering previous choices and exploring alternative color assignments.
+
+Why Does Backtracking Guarantee the Correct Answer?
+
+Backtracking systematically explores every possible valid color assignment.
+
+Whenever a color conflicts with an already colored neighbor, that assignment cannot be part of a valid solution extending the current choices. Therefore, we safely skip it.
+
+Whenever a color is valid, we explore the remaining vertices recursively.
+
+If the remaining vertices cannot be colored, we undo the current assignment and try another color.
+
+Because every possible valid choice is explored, we will eventually find a valid coloring if one exists.
+
+If all possibilities are exhausted, no valid coloring exists.
+
+This guarantees both correctness and completeness.
+
+Understanding the Recursive Function:
+
+The recursive function performs three main operations.
+
+1. Choose:
+
+   `color[node] = c`
+
+   Assign a valid color to the current vertex.
+2. Explore:
+
+   `solve(node + 1, adj, color, m)`
+
+   Attempt to color the remaining vertices.
+3. Undo:
+
+   `color[node] = 0`
+
+   Remove the assigned color if it does not lead to a valid solution.
+
+These three operations form the fundamental structure of most backtracking algorithms.
+
+Relationship Between Graph Coloring and Bipartite Graphs:
+
+The M-Coloring Problem is a generalized version of the Bipartite Graph Problem.
+
+When m = 1:
+
+The graph can be colored successfully only if it contains no edges.
+
+When m = 2:
+
+The problem becomes the Bipartite Graph Problem.
+
+We can solve this special case efficiently using BFS or DFS with two-coloring in O(V + E) time.
+
+When m >= 3:
+
+The general graph coloring decision problem is NP-complete.
+
+There is no known polynomial-time algorithm that solves every instance of the general problem.
+
+When m >= V:
+
+Every vertex can be assigned a unique color, so the answer is always true, provided the graph does not contain a self-loop.
+
+Why Do We Check for Self-Loops?
+
+A self-loop is an edge connecting a vertex to itself.
+
+For example:
+
+`adj[0] = [0]`
+
+In this situation, vertex 0 is adjacent to itself.
+
+Regardless of which color we assign to vertex 0, it will always have the same color as itself.
+
+Therefore, no valid coloring is possible.
+
+This is why the isSafe() function includes:
+
+`neighbor == node`
+
+If the problem guarantees that self-loops do not exist, this additional condition can be omitted.
+
+Complexity Analysis:
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of undirected edges.
+
+m = Maximum number of available colors.
+
+1. Time Complexity: O(V × m^V)
+
+   For every vertex, we can try at most m different colors.
+
+   In the worst case, the number of complete color assignments is:
+
+   `m × m × m × ... × m`
+
+   There are V vertices.
+
+   Therefore, the number of possible assignments is:
+
+   `m^V`
+
+   For every attempted color assignment, the isSafe() function may check up to V neighboring vertices in a simple graph.
+
+   Therefore, for m >= 2, the worst-case time complexity is:
+
+   `O(V × m^V)`
+
+   For m = 1, the algorithm takes at most O(V + E) time.
+
+   The general algorithm has exponential time complexity because it may need to explore a very large number of possible color assignments.
+2. Space Complexity: O(V)
+
+   The color array requires O(V) space.
+
+   The recursive function can reach a maximum depth of V, requiring O(V) recursion stack space.
+
+   Therefore:
+
+   `O(V) + O(V) = O(V)`
+
+   The overall auxiliary space complexity is O(V), excluding the given adjacency list.
+
+Edge Cases:
+
+- Graph contains no edges and m >= 1: true.
+- Graph contains a single vertex without edges and m >= 1: true.
+- Graph contains a self-loop: false.
+- Graph is a tree and m >= 2: true.
+- Graph contains an odd-length cycle and m = 2: false.
+- Graph contains an even-length cycle and m = 2: true, if no other edges create an odd cycle.
+- Complete graph with V vertices and m < V: false.
+- Complete graph with V vertices and m >= V: true.
+- All disconnected components can be colored using m colors: true.
+- At least one disconnected component cannot be colored using m colors: false.
+- Nonempty graph with m = 0: false.
+
+Important Points:
+
+1. Every vertex must be assigned exactly one color.
+2. We can use at most m different colors.
+3. Non-adjacent vertices can have the same color.
+4. Adjacent vertices must always have different colors.
+5. The color array stores the current color assignment.
+6. A color value of 0 represents an uncolored vertex.
+7. The isSafe() function prevents invalid color assignments.
+8. Backtracking allows us to reconsider previously assigned colors.
+9. Resetting `color[node] = 0` is essential before exploring another choice.
+10. We do not need a separate visited array.
+11. Processing vertices sequentially automatically handles disconnected graphs.
+12. Graph coloring with two colors is equivalent to checking whether a graph is bipartite.
+13. The general M-Coloring Problem cannot always be solved correctly using a simple greedy algorithm.
+14. Backtracking can be further optimized by prioritizing vertices with higher degrees or using heuristics such as DSATUR.
+15. The solution assumes a valid undirected adjacency list and uses `graphColoring(vector<vector<int>>& adj, int m)` as the function signature because the original function signature was not provided.
+
+Key Concept:
+
+The most important concepts used in this problem are Backtracking, Constraint Satisfaction, and Graph Coloring.
+
+The main safety condition is:
+
+`color[neighbor] != c`
+
+The main recursive choice is:
+
+`color[node] = c`
+
+The main backtracking operation is:
+
+`color[node] = 0`
+
+The main base case is:
+
+`node == V`
+
+Instead of permanently assigning colors to vertices, we temporarily assign a valid color, recursively check whether the remaining vertices can be colored, and undo the assignment whenever it leads to a dead end.
+
+By combining recursion with backtracking, we can determine whether the entire graph can be colored using at most m colors in O(V × m^V) worst-case time for m >= 2 and O(V) auxiliary space.
