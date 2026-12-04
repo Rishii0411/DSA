@@ -1,0 +1,407 @@
+2026-12-04|Smallest Index With Equal Mirrored Characters
+
+Question:
+You are given a string s of length n consisting of lowercase English letters.
+
+Return the smallest index i such that:
+
+`s[i] == s[n - i - 1]`
+
+If no such index exists, return -1.
+
+Approach:
+We can solve this problem using two pointers starting from opposite ends of the string.
+
+1. Calculate the length of the string.
+
+   Store the length of the string in a variable n.
+
+   `int n = s.size();`
+2. Initialize two pointers.
+
+   Create two integer variables named left and right.
+
+   `left = 0`
+
+   `right = n - 1`
+
+   The left pointer starts at the beginning of the string.
+
+   The right pointer starts at the end of the string.
+
+   At every iteration, the following relationship is maintained:
+
+   `right = n - left - 1`
+3. Compare the characters at both pointers.
+
+   Check whether:
+
+   `s[left] == s[right]`
+
+   If both characters are equal, the current left index satisfies the required condition.
+
+   Immediately return left.
+4. Move both pointers toward the center.
+
+   If the characters are different, move the left pointer one position forward and the right pointer one position backward.
+
+   `left++`
+
+   `right--`
+
+   This allows us to compare the next pair of mirrored characters.
+5. Continue until the pointers cross each other.
+
+   Continue comparing characters while:
+
+   `left <= right`
+
+   We use the less-than-or-equal condition because a string of odd length contains a middle character that is its own mirrored character.
+
+   Therefore, the middle character must also be checked.
+6. Return the smallest valid index.
+
+   Since the left pointer moves from index 0 toward the center in increasing order, the first matching pair automatically provides the smallest valid index.
+
+   We do not need to store all matching indices or calculate their minimum.
+7. Handle the case where no matching characters exist.
+
+   If both pointers cross each other without finding any matching characters, return -1.
+
+Solution:
+
+```
+class Solution {
+public:
+    int smallestIndex(string s) {
+        int n = s.size();
+
+        int left = 0;
+        int right = n - 1;
+
+        while (left <= right) {
+            if (s[left] == s[right]) {
+                return left;
+            }
+
+            left++;
+            right--;
+        }
+
+        return -1;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`s = "abcdba"`
+
+`n = 6`
+
+Index: 0, 1, 2, 3, 4, 5
+
+Character: a, b, c, d, b, a
+
+Initially:
+
+`left = 0`
+
+`right = 5`
+
+Iteration 1:
+
+`s[left] = 'a'`
+
+`s[right] = 'a'`
+
+Both characters are equal.
+
+Therefore, immediately return left.
+
+Final Answer: 0
+
+Dry Run With Multiple Comparisons:
+
+Consider:
+
+`s = "abccbe"`
+
+`n = 6`
+
+Index: 0, 1, 2, 3, 4, 5
+
+Character: a, b, c, c, b, e
+
+Initially:
+
+`left = 0`
+
+`right = 5`
+
+Iteration 1:
+
+`s[0] = 'a'`
+
+`s[5] = 'e'`
+
+Both characters are different.
+
+Move both pointers.
+
+`left = 1`
+
+`right = 4`
+
+Iteration 2:
+
+`s[1] = 'b'`
+
+`s[4] = 'b'`
+
+Both characters are equal.
+
+Return left.
+
+Final Answer: 1
+
+Notice that indices 2 and 3 also contain matching mirrored characters. However, we return 1 because it is the smallest valid index.
+
+Dry Run When No Matching Index Exists:
+
+Consider:
+
+`s = "abcd"`
+
+`n = 4`
+
+Initially:
+
+`left = 0`
+
+`right = 3`
+
+Iteration 1:
+
+Compare 'a' with 'd'.
+
+Both characters are different.
+
+Update:
+
+`left = 1`
+
+`right = 2`
+
+Iteration 2:
+
+Compare 'b' with 'c'.
+
+Both characters are different.
+
+Update:
+
+`left = 2`
+
+`right = 1`
+
+Now the left pointer has crossed the right pointer.
+
+The loop terminates without finding any matching characters.
+
+Final Answer: -1
+
+Understanding Odd-Length Strings:
+
+An important observation is that every string having an odd length is guaranteed to contain at least one valid index.
+
+Consider:
+
+`s = "abcde"`
+
+`n = 5`
+
+The middle index is:
+
+`n / 2 = 2`
+
+For index 2, its mirrored index is:
+
+`n - i - 1 = 5 - 2 - 1 = 2`
+
+Therefore:
+
+`s[2] == s[2]`
+
+A character is always equal to itself.
+
+The comparisons are:
+
+- Index 0: 'a' and 'e' are different.
+- Index 1: 'b' and 'd' are different.
+- Index 2: 'c' and 'c' are equal.
+
+Final Answer: 2
+
+Therefore, for any nonempty odd-length string, the answer can never be -1.
+
+This is also why we use:
+
+`while (left <= right)`
+
+Instead of:
+
+`while (left < right)`
+
+Using a strictly less-than condition would skip the middle character and could produce an incorrect answer.
+
+Why Do We Only Need to Traverse Half of the String?
+
+Consider:
+
+`s = "abcdef"`
+
+The mirrored index pairs are:
+
+- Index 0 and index 5.
+- Index 1 and index 4.
+- Index 2 and index 3.
+- Index 3 and index 2.
+- Index 4 and index 1.
+- Index 5 and index 0.
+
+Notice that the last three comparisons are simply repetitions of the first three comparisons in reverse order.
+
+If the characters at indices 0 and 5 are different, comparing indices 5 and 0 again cannot produce a different result.
+
+Similarly, if a matching pair exists, its smaller index will always be encountered first.
+
+Therefore, checking beyond the middle of the string is unnecessary.
+
+Alternative Approach: Single Loop
+
+We can further simplify the implementation by using a single loop instead of explicitly maintaining two pointers.
+
+For every index i, directly calculate its mirrored index using:
+
+`n - i - 1`
+
+We only need to check the first `(n + 1) / 2` characters.
+
+Adding 1 before integer division ensures that the middle character is included for odd-length strings.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int smallestIndex(string s) {
+        int n = s.size();
+
+        for (int i = 0; i < (n + 1) / 2; i++) {
+            if (s[i] == s[n - i - 1]) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+};
+```
+
+This implementation is shorter and achieves the same time and space complexity as the Two-Pointer Algorithm.
+
+Why Does Returning the First Matching Index Work?
+
+We traverse the string in increasing order of indices, starting from index 0.
+
+Suppose the first matching mirrored pair is found at index i.
+
+This means that every index smaller than i has already been checked and does not satisfy the given condition.
+
+Therefore, no smaller valid index exists.
+
+Hence, returning i immediately guarantees the correct answer.
+
+Complexity Analysis:
+
+Let N be the length of the string.
+
+1. Time Complexity: O(N)
+
+   In the worst case, we compare approximately half of the characters in the string.
+
+   The maximum number of comparisons is:
+
+   `ceil(N / 2)`
+
+   Every character comparison takes O(1) time.
+
+   Therefore, the overall worst-case time complexity is:
+
+   `O(N / 2) = O(N)`
+
+   Best-case time complexity: O(1)
+
+   If the first and last characters are equal, the algorithm immediately returns 0.
+2. Space Complexity: O(1)
+
+   We only use a few integer variables to store the string length and pointer positions.
+
+   No additional arrays, hash maps, or other data structures are required.
+
+   Therefore, the auxiliary space complexity is O(1), excluding the input string and any copy caused by passing it by value.
+
+Edge Cases:
+
+| Input String | Output | Explanation                           |
+| ------------ | ------ | ------------------------------------- |
+| "a"          | 0      | Character matches itself              |
+| "aa"         | 0      | First and last characters match       |
+| "ab"         | -1     | No matching mirrored characters       |
+| "abc"        | 1      | Middle character matches itself       |
+| "abcd"       | -1     | No matching mirrored characters       |
+| "abcde"      | 2      | Middle character matches itself       |
+| "abccbe"     | 1      | First matching pair occurs at index 1 |
+| "racecar"    | 0      | First and last characters match       |
+| "aaaaaa"     | 0      | Every mirrored pair matches           |
+| "abcc"       | -1     | No matching mirrored characters       |
+
+Important Points:
+
+1. The mirrored index of i is `n - i - 1`.
+2. We must return the smallest matching index, not the matching character.
+3. Traversing from left to right guarantees that the first valid index is the smallest.
+4. The Two-Pointer Algorithm avoids unnecessary repeated comparisons.
+5. We only need to examine the first half of the string, including the middle character when the length is odd.
+6. Every nonempty odd-length string has at least one valid index.
+7. An even-length string may or may not contain a valid index.
+8. If the string is a palindrome, the answer is always 0, provided the string is nonempty.
+9. The string does not need to be a palindrome to contain a valid index.
+10. No string modification, sorting, or reversal is required.
+11. Both approaches achieve O(N) worst-case time and O(1) auxiliary space.
+12. The solution uses `smallestIndex(string s)` as the function signature because the original function signature was not provided.
+
+Key Concept:
+
+The most important concepts used in this problem are the Two-Pointer Algorithm, String Symmetry, and Early Termination.
+
+The main mirrored index formula is:
+
+`right = n - left - 1`
+
+The main comparison condition is:
+
+`s[left] == s[right]`
+
+The main pointer movement operations are:
+
+`left++`
+
+`right--`
+
+The central observation is that mirrored character comparisons are symmetric. Once we compare two corresponding characters, there is no need to compare the same pair again in reverse order.
+
+By traversing from both ends toward the center and returning immediately when the first matching pair is found, we can efficiently determine the smallest valid index in O(N) time and O(1) auxiliary space.
