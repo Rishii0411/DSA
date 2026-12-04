@@ -1,0 +1,725 @@
+2026-12-04|Detect Cycle in a Directed Graph
+
+Question:
+Given a directed graph with V vertices, numbered from 0 to V - 1, represented by an adjacency list adj[][], where adj[u] contains all vertices reachable from vertex u through a directed edge, check whether the graph contains a cycle.
+Return true if a cycle exists; otherwise, return false.
+Note: The graph may have multiple connected components. Self-loops are allowed, but repeated edges are not allowed.
+
+Approach:
+We can solve this problem using Kahn's Algorithm, which performs Topological Sorting using Breadth-First Search and an indegree array.
+
+1. Understand the concept of indegree.
+
+   Indegree represents the total number of incoming edges to a vertex.
+
+   Consider the following directed graph:
+
+   0 -> 1 -> 2
+
+   0 -> 2
+
+   The indegree of each vertex is:
+   - Vertex 0: 0 incoming edges.
+   - Vertex 1: 1 incoming edge.
+   - Vertex 2: 2 incoming edges.
+
+   Therefore:
+
+   `indegree = [0, 1, 2]`
+2. Create an indegree array.
+
+   Create an integer array of size V and initialize every element to 0.
+
+   `vector<int> indegree(V, 0)`
+
+   Traverse the adjacency list of every vertex.
+
+   For every directed edge from vertex u to vertex v, increase the indegree of vertex v.
+
+   `indegree[v]++`
+
+   After processing all edges, the indegree array contains the number of incoming edges for every vertex.
+3. Insert all vertices having indegree 0 into a queue.
+
+   A vertex having indegree 0 does not depend on any other remaining vertex.
+
+   Therefore, it can be safely processed.
+
+   Traverse all vertices and insert every vertex having indegree 0 into the queue.
+
+   This also ensures that disconnected components are handled automatically.
+4. Maintain a counter.
+
+   Initialize a variable count to 0.
+
+   `int count = 0`
+
+   This variable stores the total number of vertices successfully processed by Kahn's Algorithm.
+
+   We do not need to store the actual topological ordering because the question only asks whether a cycle exists.
+5. Perform Breadth-First Search.
+
+   While the queue is not empty, remove the front vertex.
+
+   Increase the processed vertex counter.
+
+   `count++`
+
+   Traverse all adjacent vertices of the current vertex.
+
+   For every neighbor, decrease its indegree by 1.
+
+   `indegree[neighbor]--`
+
+   This represents removing the directed edge from the current vertex to its neighbor.
+6. Insert newly available vertices into the queue.
+
+   After decreasing the indegree of a neighboring vertex, check whether its indegree has become 0.
+
+   If it becomes 0, all its incoming dependencies from remaining vertices have been removed.
+
+   Therefore, insert it into the queue.
+
+   `if (indegree[neighbor] == 0) q.push(neighbor);`
+7. Detect whether a cycle exists.
+
+   After the BFS traversal finishes, compare the number of processed vertices with the total number of vertices.
+
+   There are two possible cases.
+
+   Case 1: count == V
+
+   All vertices have been successfully processed.
+
+   A valid topological ordering exists.
+
+   Therefore, the graph does not contain a cycle.
+
+   Return false.
+
+   Case 2: count != V
+
+   Some vertices could not be processed because their incoming dependencies could not be completely removed.
+
+   This indicates that the graph contains at least one directed cycle.
+
+   Return true.
+8. Return the final answer.
+
+   We can directly return:
+
+   `return count != V;`
+
+Solution:
+
+```
+class Solution {
+public:
+    bool isCyclic(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<int> indegree(V, 0);
+
+        for (int i = 0; i < V; i++) {
+            for (int neighbor : adj[i]) {
+                indegree[neighbor]++;
+            }
+        }
+
+        queue<int> q;
+
+        for (int i = 0; i < V; i++) {
+            if (indegree[i] == 0) {
+                q.push(i);
+            }
+        }
+
+        int count = 0;
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            count++;
+
+            for (int neighbor : adj[node]) {
+                indegree[neighbor]--;
+
+                if (indegree[neighbor] == 0) {
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        return count != V;
+    }
+};
+```
+
+Dry Run for a Graph Without a Cycle:
+
+Consider:
+
+V = 4
+
+adj = [[1, 2], [3], [3], []]
+
+The directed edges are:
+
+- 0 -> 1
+- 0 -> 2
+- 1 -> 3
+- 2 -> 3
+
+Step 1: Calculate the indegree of every vertex.
+
+Vertex 0 has no incoming edges.
+
+Vertex 1 has one incoming edge from vertex 0.
+
+Vertex 2 has one incoming edge from vertex 0.
+
+Vertex 3 has two incoming edges from vertices 1 and 2.
+
+Therefore:
+
+`indegree = [0, 1, 1, 2]`
+
+Step 2: Initialize the queue.
+
+Only vertex 0 has indegree 0.
+
+`queue = [0]`
+
+`count = 0`
+
+Step 3: Process vertex 0.
+
+Remove vertex 0 from the queue.
+
+`count = 1`
+
+Neighbors = [1, 2]
+
+Decrease the indegree of vertex 1:
+
+`indegree[1] = 1 - 1 = 0`
+
+Insert vertex 1 into the queue.
+
+Decrease the indegree of vertex 2:
+
+`indegree[2] = 1 - 1 = 0`
+
+Insert vertex 2 into the queue.
+
+Updated values:
+
+`indegree = [0, 0, 0, 2]`
+
+`queue = [1, 2]`
+
+Step 4: Process vertex 1.
+
+Remove vertex 1 from the queue.
+
+`count = 2`
+
+Neighbors = [3]
+
+Decrease the indegree of vertex 3:
+
+`indegree[3] = 2 - 1 = 1`
+
+Since its indegree is not 0, do not insert it into the queue.
+
+Updated values:
+
+`indegree = [0, 0, 0, 1]`
+
+`queue = [2]`
+
+Step 5: Process vertex 2.
+
+Remove vertex 2 from the queue.
+
+`count = 3`
+
+Neighbors = [3]
+
+Decrease the indegree of vertex 3:
+
+`indegree[3] = 1 - 1 = 0`
+
+Insert vertex 3 into the queue.
+
+Updated values:
+
+`indegree = [0, 0, 0, 0]`
+
+`queue = [3]`
+
+Step 6: Process vertex 3.
+
+Remove vertex 3 from the queue.
+
+`count = 4`
+
+Vertex 3 has no outgoing edges.
+
+`queue = []`
+
+Step 7: Check the final condition.
+
+`count = 4`
+
+`V = 4`
+
+`count != V = false`
+
+All vertices have been successfully processed.
+
+Final Answer: false
+
+Dry Run for a Graph Containing a Cycle:
+
+Consider:
+
+V = 4
+
+adj = [[1], [2], [3], [1]]
+
+The directed edges are:
+
+0 -> 1 -> 2 -> 3 -> 1
+
+Here, vertices 1, 2, and 3 form a cycle.
+
+Step 1: Calculate the indegree array.
+
+`indegree = [0, 2, 1, 1]`
+
+Vertex 1 has two incoming edges from vertices 0 and 3.
+
+Step 2: Initialize the queue.
+
+Only vertex 0 has indegree 0.
+
+`queue = [0]`
+
+`count = 0`
+
+Step 3: Process vertex 0.
+
+Remove vertex 0 from the queue.
+
+`count = 1`
+
+Decrease the indegree of vertex 1:
+
+`indegree[1] = 2 - 1 = 1`
+
+Since its indegree is still greater than 0, we cannot insert vertex 1 into the queue.
+
+Updated values:
+
+`indegree = [0, 1, 1, 1]`
+
+`queue = []`
+
+Step 4: Check the final condition.
+
+The queue is empty, but only one vertex has been processed.
+
+`count = 1`
+
+`V = 4`
+
+`count != V = true`
+
+Therefore, the graph contains a cycle.
+
+Final Answer: true
+
+Why Does Kahn's Algorithm Detect a Cycle?
+
+Consider the following directed cycle:
+
+1 -> 2 -> 3 -> 1
+
+Every vertex in this cycle has at least one incoming edge from another vertex belonging to the same cycle.
+
+The indegree values are:
+
+`indegree[1] = 1`
+
+`indegree[2] = 1`
+
+`indegree[3] = 1`
+
+Kahn's Algorithm can only process vertices having indegree 0.
+
+However, none of these vertices can reach indegree 0 because removing an incoming edge requires processing another vertex from the same cycle first.
+
+Vertex 1 depends on vertex 3.
+
+Vertex 3 depends on vertex 2.
+
+Vertex 2 depends on vertex 1.
+
+This creates a circular dependency.
+
+Therefore, the vertices belonging to the cycle cannot be processed, and the final count remains smaller than V.
+
+Some vertices outside the cycle may also remain unprocessed if they depend on vertices inside the cycle.
+
+On the other hand, every nonempty directed acyclic graph contains at least one vertex having indegree 0.
+
+By repeatedly removing such vertices, Kahn's Algorithm can successfully process the entire graph if no cycle exists.
+
+Why Do We Not Need a Separate Visited Array?
+
+A vertex is inserted into the queue only when its indegree becomes 0.
+
+Since each incoming edge is removed exactly once, the indegree of a vertex reaches 0 only once during the algorithm.
+
+Therefore, every vertex is inserted into the queue at most once.
+
+The indegree array itself controls which vertices can be processed, eliminating the need for a separate visited array.
+
+How Are Disconnected Components Handled?
+
+Consider a graph containing two separate components.
+
+Component 1:
+
+0 -> 1
+
+Component 2:
+
+2 -> 3 -> 4 -> 2
+
+The first component does not contain a cycle.
+
+The second component contains a cycle.
+
+The initial indegree array is:
+
+`indegree = [0, 1, 1, 1, 1]`
+
+Kahn's Algorithm processes vertices 0 and 1.
+
+However, vertices 2, 3, and 4 cannot be processed because they form a cycle.
+
+Final values:
+
+`count = 2`
+
+`V = 5`
+
+Since count != V, the algorithm returns true.
+
+We do not need to manually start BFS from every connected component because all vertices having indegree 0 are inserted into the queue initially.
+
+How Are Self-Loops Handled?
+
+Consider:
+
+`adj = [[0]]`
+
+Vertex 0 has a directed edge connecting it to itself.
+
+Therefore:
+
+`indegree = [1]`
+
+No vertex has indegree 0.
+
+`queue = []`
+
+`count = 0`
+
+`V = 1`
+
+Since count != V, the algorithm returns true.
+
+Therefore, Kahn's Algorithm automatically detects self-loops without requiring any additional conditions.
+
+Alternative Approach: DFS + Recursion Stack
+
+We can also detect cycles in a directed graph using Depth-First Search.
+
+However, unlike cycle detection in an undirected graph, simply encountering an already visited vertex does not necessarily indicate a cycle.
+
+Consider:
+
+0 -> 1 -> 3
+
+0 -> 2 -> 3
+
+Vertex 3 can be reached through two different paths, but the graph does not contain a cycle.
+
+Therefore, we must distinguish between a vertex that has already been completely processed and a vertex that belongs to the current DFS traversal path.
+
+We can achieve this using a state array containing three possible values.
+
+- State 0: The vertex has not been visited.
+- State 1: The vertex is currently present in the DFS recursion path.
+- State 2: The vertex has been completely processed.
+
+Approach Using DFS:
+
+1. Initialize every vertex with state 0.
+2. Start DFS from every unvisited vertex.
+3. Whenever we enter a vertex, mark its state as 1.
+4. Traverse all its neighboring vertices.
+5. If a neighboring vertex has state 0, recursively visit it.
+6. If a neighboring vertex has state 1, we have encountered a vertex already present in the current recursion path. Therefore, a cycle exists.
+7. If a neighboring vertex has state 2, it has already been completely processed, so continue checking other neighbors.
+8. After processing all neighbors, mark the current vertex as state 2.
+9. If any DFS traversal detects a cycle, return true. Otherwise, return false.
+
+Alternative Solution:
+
+```
+class Solution {
+private:
+    bool dfs(int node, vector<vector<int>>& adj,
+             vector<int>& state) {
+
+        state[node] = 1;
+
+        for (int neighbor : adj[node]) {
+            if (state[neighbor] == 1) {
+                return true;
+            }
+
+            if (state[neighbor] == 0) {
+                if (dfs(neighbor, adj, state)) {
+                    return true;
+                }
+            }
+        }
+
+        state[node] = 2;
+
+        return false;
+    }
+
+public:
+    bool isCyclic(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<int> state(V, 0);
+
+        for (int i = 0; i < V; i++) {
+            if (state[i] == 0) {
+                if (dfs(i, adj, state)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+};
+```
+
+Dry Run Using DFS:
+
+Consider:
+
+`adj = [[1], [2], [3], [1]]`
+
+Initially:
+
+`state = [0, 0, 0, 0]`
+
+Start DFS from vertex 0.
+
+Visit vertex 0:
+
+`state = [1, 0, 0, 0]`
+
+Visit vertex 1:
+
+`state = [1, 1, 0, 0]`
+
+Visit vertex 2:
+
+`state = [1, 1, 1, 0]`
+
+Visit vertex 3:
+
+`state = [1, 1, 1, 1]`
+
+Vertex 3 has a directed edge towards vertex 1.
+
+However:
+
+`state[1] == 1`
+
+This means vertex 1 is already present in the current DFS recursion path.
+
+Therefore, we have discovered the cycle:
+
+1 -> 2 -> 3 -> 1
+
+Return true.
+
+Why Do We Need Three States in DFS?
+
+A normal visited array only tells us whether a vertex has been visited previously.
+
+It does not tell us whether that vertex is still present in the current recursion path.
+
+For directed cycle detection, this distinction is essential.
+
+State 1 indicates that returning to this vertex creates a cycle because we are already following a directed path starting from it.
+
+State 2 indicates that the vertex and all its reachable neighbors have already been explored without detecting a cycle.
+
+Therefore, encountering a vertex having state 2 does not indicate a cycle.
+
+Difference Between Directed and Undirected Cycle Detection:
+
+| Property                      | Directed Graph                   | Undirected Graph                          |
+| ----------------------------- | -------------------------------- | ----------------------------------------- |
+| Edge direction                | One direction                    | Both directions                           |
+| Standard DFS technique        | Recursion path tracking          | Parent tracking                           |
+| Standard BFS technique        | Kahn's Algorithm                 | BFS with parent tracking                  |
+| Encountering a visited vertex | Does not always indicate a cycle | Indicates a cycle if it is not the parent |
+| Topological sorting           | Applicable to DAGs               | Not applicable directly                   |
+| Time complexity               | O(V + E)                         | O(V + E)                                  |
+| Auxiliary space               | O(V)                             | O(V)                                      |
+
+Comparison Between BFS and DFS Approaches:
+
+| Property                    | Kahn's Algorithm | DFS Approach         |
+| --------------------------- | ---------------- | -------------------- |
+| Main data structure         | Queue            | Recursion stack      |
+| Additional array            | Indegree array   | State array          |
+| Cycle detection condition   | count != V       | Neighbor has state 1 |
+| Detects self-loops          | Yes              | Yes                  |
+| Handles disconnected graphs | Yes              | Yes                  |
+| Recursion required          | No               | Yes                  |
+| Time complexity             | O(V + E)         | O(V + E)             |
+| Space complexity            | O(V)             | O(V)                 |
+
+Both approaches are equally efficient in terms of asymptotic complexity.
+
+However, Kahn's Algorithm avoids recursion stack overflow when the graph contains very long directed paths.
+
+The DFS approach can terminate immediately when it discovers a cycle.
+
+Complexity Analysis:
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of directed edges.
+
+1. Time Complexity: O(V + E)
+
+   For Kahn's Algorithm:
+
+   Initializing the indegree array takes O(V) time.
+
+   Traversing the adjacency list to calculate indegrees takes O(V + E) time.
+
+   Finding all vertices having indegree 0 takes O(V) time.
+
+   Every vertex is inserted into and removed from the queue at most once.
+
+   Every directed edge is examined at most once during the BFS traversal.
+
+   Therefore:
+
+   `O(V + E) + O(V + E) = O(V + E)`
+
+   For the DFS approach:
+
+   Every vertex is visited at most once, and every directed edge is examined at most once.
+
+   Therefore, its time complexity is also O(V + E).
+2. Space Complexity: O(V)
+
+   For Kahn's Algorithm:
+
+   The indegree array requires O(V) space.
+
+   The BFS queue can contain at most V vertices.
+
+   Therefore:
+
+   `O(V) + O(V) = O(V)`
+
+   For the DFS approach:
+
+   The state array requires O(V) space.
+
+   The recursion stack can reach a maximum depth of V.
+
+   Therefore, the auxiliary space complexity is also O(V).
+
+   The given adjacency list is excluded from the auxiliary space calculation.
+
+Edge Cases:
+
+| Graph Condition                                               | Result |
+| ------------------------------------------------------------- | ------ |
+| Single vertex without edges                                   | false  |
+| Single vertex with a self-loop                                | true   |
+| Graph contains no edges                                       | false  |
+| Graph forms a directed chain                                  | false  |
+| Two vertices connected in both directions                     | true   |
+| Graph contains an odd-length directed cycle                   | true   |
+| Graph contains an even-length directed cycle                  | true   |
+| All disconnected components are acyclic                       | false  |
+| At least one component contains a cycle                       | true   |
+| Multiple directed paths reach the same vertex without a cycle | false  |
+| Every vertex has positive indegree in a nonempty graph        | true   |
+
+Important Points:
+
+1. A directed cycle exists when a vertex can reach itself by following one or more directed edges.
+2. Topological Sorting is possible only for Directed Acyclic Graphs.
+3. Kahn's Algorithm processes vertices having indegree 0.
+4. Processing a vertex removes its outgoing edges conceptually.
+5. Removing an outgoing edge decreases the indegree of its destination vertex.
+6. If all vertices are successfully processed, the graph does not contain a cycle.
+7. If some vertices remain unprocessed, the graph contains a cycle.
+8. We do not need to store the actual topological ordering for cycle detection.
+9. Self-loops are automatically detected by both approaches.
+10. Both approaches correctly handle disconnected graphs.
+11. Unlike undirected cycle detection, parent tracking alone is insufficient for directed graphs.
+12. In DFS, encountering a vertex already present in the current recursion path indicates a cycle.
+13. Encountering a completely processed vertex does not indicate a cycle.
+14. Both odd-length and even-length directed cycles are considered cycles.
+15. Both Kahn's Algorithm and DFS achieve O(V + E) time complexity.
+16. The solution uses `isCyclic(vector<vector<int>>& adj)` as the function signature because the original function signature was not provided.
+
+Key Concept:
+
+The most important concepts used in this problem are Topological Sorting, Indegree-Based Processing, and DFS Recursion Path Tracking.
+
+The main indegree calculation operation is:
+
+`indegree[neighbor]++`
+
+The main edge removal operation is:
+
+`indegree[neighbor]--`
+
+The main BFS cycle detection condition is:
+
+`count != V`
+
+The main DFS cycle detection condition is:
+
+`state[neighbor] == 1`
+
+The central observation is that a directed graph containing a cycle cannot have a complete topological ordering because the vertices belonging to the cycle have circular dependencies.
+
+By combining Breadth-First Search with Kahn's Algorithm, we can efficiently determine whether a directed graph contains a cycle in O(V + E) time and O(V) auxiliary space.
