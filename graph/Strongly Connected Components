@@ -1,0 +1,521 @@
+2026-12-05|Strongly Connected Components
+
+Question:
+
+Given a directed graph with V vertices labeled from 0 to V - 1, represented by an adjacency list adj[][], find the number of strongly connected components (SCCs) in the graph.
+
+A strongly connected component is a maximal set of vertices in which every vertex is reachable from every other vertex in the same set.
+
+Return the total number of strongly connected components.
+
+Approach:
+
+We can solve this problem using Kosaraju's Algorithm, which consists of three major operations.
+
+1. Perform DFS and store vertices according to their finishing times.
+
+   Create a visited array of size V and initialize every element to false.
+
+   `vector<bool> visited(V, false)`
+
+   Create a stack to store vertices.
+
+   `stack<int> st`
+
+   Traverse every vertex of the graph.
+
+   Whenever an unvisited vertex is encountered, perform DFS from that vertex.
+
+   During DFS, first visit all its unvisited neighboring vertices.
+
+   After completely exploring all its neighbors, push the current vertex into the stack.
+
+   `st.push(node)`
+
+   It is important to push the vertex after completing its DFS traversal, not before exploring its neighbors.
+
+   This ensures that vertices are stored according to their finishing times.
+
+   The vertex that finishes last will be present at the top of the stack.
+2. Handle disconnected graphs.
+
+   The graph may contain vertices that cannot be reached from the first starting vertex.
+
+   Therefore, iterate through all vertices from 0 to V - 1.
+
+   If a vertex has not been visited, start another DFS traversal from that vertex.
+
+   This ensures that every vertex is eventually inserted into the stack.
+3. Reverse all edges of the graph.
+
+   Create another adjacency list called transpose.
+
+   `vector<vector<int>> transpose(V)`
+
+   Traverse every edge of the original graph.
+
+   If the original graph contains an edge:
+
+   `u -> v`
+
+   Reverse its direction:
+
+   `v -> u`
+
+   The corresponding implementation is:
+
+   `transpose[v].push_back(u)`
+
+   For example:
+
+   Original Graph:
+
+   0 -> 1
+
+   1 -> 2
+
+   2 -> 0
+
+   Transposed Graph:
+
+   1 -> 0
+
+   2 -> 1
+
+   0 -> 2
+
+   Reversing all edges does not change which vertices belong to the same strongly connected component.
+
+   If two vertices can reach each other in the original graph, they can also reach each other in the transposed graph.
+
+   However, the directions of edges between different strongly connected components are reversed.
+
+   This property helps us explore each strongly connected component separately.
+4. Reset the visited array.
+
+   Since all vertices were visited during the first DFS traversal, reset the visited array before starting the second DFS traversal.
+
+   `fill(visited.begin(), visited.end(), false)`
+
+   Now every vertex is again marked as unvisited.
+5. Initialize the SCC counter.
+
+   Create an integer variable count and initialize it to 0.
+
+   `int count = 0`
+
+   This variable stores the total number of strongly connected components discovered.
+6. Process vertices according to their finishing times.
+
+   While the stack is not empty, remove its top vertex.
+
+   `int node = st.top()`
+
+   `st.pop()`
+
+   Check whether the current vertex has already been visited during the second DFS traversal.
+
+   If it has already been visited, skip it.
+
+   Otherwise, it belongs to a strongly connected component that has not yet been discovered.
+7. Perform DFS on the transposed graph.
+
+   Whenever an unvisited vertex is removed from the stack, increase the SCC counter.
+
+   `count++`
+
+   Then perform DFS from that vertex using the transposed graph.
+
+   This DFS traversal visits all vertices belonging to its strongly connected component without entering another unvisited component.
+
+   Mark every reachable vertex as visited.
+
+   All these vertices belong to the same strongly connected component.
+8. Continue until the stack becomes empty.
+
+   Repeat the process for every remaining vertex in the stack.
+
+   Every new DFS traversal on the transposed graph represents exactly one new strongly connected component.
+9. Return the final answer.
+
+   After processing all vertices, return count.
+
+   The count represents the total number of strongly connected components in the original graph.
+
+Solution:
+
+```
+class Solution {
+private:
+    void dfs1(int node, vector<vector<int>>& adj,
+              vector<bool>& visited, stack<int>& st) {
+
+        visited[node] = true;
+
+        for (int neighbor : adj[node]) {
+            if (!visited[neighbor]) {
+                dfs1(neighbor, adj, visited, st);
+            }
+        }
+
+        st.push(node);
+    }
+
+    void dfs2(int node, vector<vector<int>>& transpose,
+              vector<bool>& visited) {
+
+        visited[node] = true;
+
+        for (int neighbor : transpose[node]) {
+            if (!visited[neighbor]) {
+                dfs2(neighbor, transpose, visited);
+            }
+        }
+    }
+
+public:
+    int kosaraju(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<bool> visited(V, false);
+        stack<int> st;
+
+        for (int i = 0; i < V; i++) {
+            if (!visited[i]) {
+                dfs1(i, adj, visited, st);
+            }
+        }
+
+        vector<vector<int>> transpose(V);
+
+        for (int i = 0; i < V; i++) {
+            for (int neighbor : adj[i]) {
+                transpose[neighbor].push_back(i);
+            }
+        }
+
+        fill(visited.begin(), visited.end(), false);
+
+        int count = 0;
+
+        while (!st.empty()) {
+            int node = st.top();
+            st.pop();
+
+            if (!visited[node]) {
+                count++;
+                dfs2(node, transpose, visited);
+            }
+        }
+
+        return count;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+V = 5
+
+adj = [[1], [2], [0, 3], [4], [3]]
+
+The directed edges are:
+
+0 -> 1
+
+1 -> 2
+
+2 -> 0
+
+2 -> 3
+
+3 -> 4
+
+4 -> 3
+
+Step 1: Initialize the visited array and stack.
+
+`visited = [false, false, false, false, false]`
+
+`stack = []`
+
+Step 2: Perform the first DFS traversal.
+
+Start DFS from vertex 0.
+
+Visit vertex 0:
+
+`visited = [true, false, false, false, false]`
+
+Vertex 0 has an edge toward vertex 1.
+
+Visit vertex 1:
+
+`visited = [true, true, false, false, false]`
+
+Vertex 1 has an edge toward vertex 2.
+
+Visit vertex 2:
+
+`visited = [true, true, true, false, false]`
+
+Vertex 2 has two neighbors, vertices 0 and 3.
+
+Vertex 0 has already been visited, so skip it.
+
+Visit vertex 3:
+
+`visited = [true, true, true, true, false]`
+
+Vertex 3 has an edge toward vertex 4.
+
+Visit vertex 4:
+
+`visited = [true, true, true, true, true]`
+
+Vertex 4 has an edge toward vertex 3, which has already been visited.
+
+Therefore, DFS for vertex 4 finishes.
+
+Push vertex 4 into the stack.
+
+`stack = [4]`
+
+Return to vertex 3.
+
+All its neighbors have been explored.
+
+Push vertex 3 into the stack.
+
+`stack = [4, 3]`
+
+Return to vertex 2.
+
+Push vertex 2 into the stack.
+
+`stack = [4, 3, 2]`
+
+Return to vertex 1.
+
+Push vertex 1 into the stack.
+
+`stack = [4, 3, 2, 1]`
+
+Return to vertex 0.
+
+Push vertex 0 into the stack.
+
+`stack = [4, 3, 2, 1, 0]`
+
+The stack is represented from bottom to top.
+
+Vertex 0 is present at the top of the stack.
+
+Step 3: Reverse all edges.
+
+Original edges and their corresponding reversed edges:
+
+| Original Edge | Reversed Edge |
+| ------------- | ------------- |
+| 0 -> 1        | 1 -> 0        |
+| 1 -> 2        | 2 -> 1        |
+| 2 -> 0        | 0 -> 2        |
+| 2 -> 3        | 3 -> 2        |
+| 3 -> 4        | 4 -> 3        |
+| 4 -> 3        | 3 -> 4        |
+
+The transposed adjacency list becomes:
+
+`transpose = [[2], [0], [1], [2, 4], [3]]`
+
+Notice that the edge connecting the two strongly connected components has changed from:
+
+`2 -> 3`
+
+To:
+
+`3 -> 2`
+
+However, the vertices within each strongly connected component can still reach one another.
+
+Step 4: Reset the visited array.
+
+`visited = [false, false, false, false, false]`
+
+Initialize:
+
+`count = 0`
+
+Step 5: Remove vertex 0 from the stack.
+
+`stack = [4, 3, 2, 1]`
+
+Vertex 0 has not been visited.
+
+Increase the SCC counter.
+
+`count = 1`
+
+Perform DFS on the transposed graph starting from vertex 0.
+
+The DFS traversal follows:
+
+0 -> 2 -> 1 -> 0
+
+The visited array becomes:
+
+`visited = [true, true, true, false, false]`
+
+The first strongly connected component is:
+
+SCC 1 = [0, 2, 1]
+
+Step 6: Remove vertex 1 from the stack.
+
+Vertex 1 has already been visited.
+
+Therefore, skip it.
+
+`count = 1`
+
+Step 7: Remove vertex 2 from the stack.
+
+Vertex 2 has already been visited.
+
+Therefore, skip it.
+
+`count = 1`
+
+Step 8: Remove vertex 3 from the stack.
+
+Vertex 3 has not been visited.
+
+Increase the SCC counter.
+
+`count = 2`
+
+Perform DFS on the transposed graph starting from vertex 3.
+
+Vertex 3 has neighbors 2 and 4.
+
+Vertex 2 has already been visited, so skip it.
+
+Visit vertex 4.
+
+Vertex 4 connects back to vertex 3, which has already been visited.
+
+The visited array becomes:
+
+`visited = [true, true, true, true, true]`
+
+The second strongly connected component is:
+
+SCC 2 = [3, 4]
+
+Step 9: Remove vertex 4 from the stack.
+
+Vertex 4 has already been visited.
+
+Therefore, skip it.
+
+The stack is now empty.
+
+Complete Execution:
+
+| Popped Vertex | Already Visited | Discovered SCC | Count |
+| ------------- | --------------- | -------------- | ----- |
+| 0             | No              | [0, 2, 1]      | 1     |
+| 1             | Yes             | None           | 1     |
+| 2             | Yes             | None           | 1     |
+| 3             | No              | [3, 4]         | 2     |
+| 4             | Yes             | None           | 2     |
+
+Final Answer: 2
+
+Understanding the Three Major Steps of Kosaraju's Algorithm:
+
+Step 1: DFS on the original graph.
+
+Find the finishing order of all vertices.
+
+Step 2: Reverse the graph.
+
+Reverse every directed edge while preserving the internal connectivity of strongly connected components.
+
+Step 3: DFS on the transposed graph.
+
+Process vertices in decreasing order of their original finishing times and count the number of new DFS traversals.
+
+Why Do We Need to Reverse the Graph?
+
+Consider two strongly connected components:
+
+SCC A = [0, 1, 2]
+
+SCC B = [3, 4]
+
+Suppose there is a directed edge from SCC A to SCC B.
+
+Original graph:
+
+SCC A -> SCC B
+
+If we perform DFS from a vertex belonging to SCC A, we may visit all vertices belonging to both SCC A and SCC B.
+
+However, these are two different strongly connected components because SCC B cannot reach SCC A.
+
+Therefore, a normal DFS traversal cannot correctly distinguish them.
+
+After reversing all edges:
+
+SCC A >& adj)\` as the function signature because the original function signature was not provided.
+
+Key Concept:
+
+The most important concepts used in this problem are Kosaraju's Algorithm, DFS Finishing Time, Graph Transposition, and Mutual Reachability.
+
+The main finishing-time operation is:
+
+`st.push(node)`
+
+The main graph reversal operation is:
+
+`transpose[neighbor].push_back(i)`
+
+The main visited array reset operation is:
+
+`fill(visited.begin(), visited.end(), false)`
+
+The main SCC counting condition is:
+
+`if (!visited[node])`
+
+The main SCC discovery operations are:
+
+`count++`
+
+`dfs2(node, transpose, visited)`
+
+The entire algorithm can be summarized as:
+
+First DFS on Original Graph
+
+Store Vertices According to Finishing Times
+
+Reverse All Directed Edges
+
+Reset the Visited Array
+
+Process Vertices in Decreasing Finishing Order
+
+Perform DFS on the Transposed Graph
+
+Count Every New DFS Traversal
+
+Return the Total Number of SCCs
+
+The central observation is that reversing a directed graph preserves its strongly connected components but reverses the connections between those components.
+
+By combining DFS finishing order with graph transposition, Kosaraju's Algorithm efficiently separates all strongly connected components in O(V + E) time and O(V + E) auxiliary space.
