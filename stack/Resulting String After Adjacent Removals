@@ -1,0 +1,577 @@
+2026-12-05|Resulting String After Adjacent Removals
+
+Question:
+You are given a string s consisting of lowercase English letters.
+
+You must repeatedly perform the following operation while the string contains a removable adjacent pair:
+
+- Remove the leftmost pair of adjacent characters that are consecutive in the alphabet, in either order.
+- Shift the remaining characters to the left to fill the gap.
+
+Return the resulting string after no more operations can be performed.
+
+Note: Consider the alphabet as circular. Therefore, 'a' and 'z' are consecutive.
+
+Approach:
+We can efficiently solve this problem using a Stack-Based Simulation.
+
+Instead of using an explicit stack data structure, we can use a string as a stack because a string supports `push_back()`, `pop_back()`, and `back()` operations.
+
+1. Understand how to identify consecutive characters.
+
+   Suppose we have two characters c1 and c2.
+
+   Calculate their absolute difference:
+
+   `int diff = abs(c1 - c2);`
+
+   If the difference is 1, the characters are consecutive in the normal alphabet.
+
+   For example:
+
+   `abs('a' - 'b') = 1`
+
+   `abs('d' - 'c') = 1`
+
+   Since the alphabet is circular, we must also handle 'a' and 'z'.
+
+   `abs('a' - 'z') = 25`
+
+   Therefore, the complete condition is:
+
+   `diff == 1 || diff == 25`
+2. Create an empty string to act as a stack.
+
+   Initialize:
+
+   `string result = "";`
+
+   This string stores all characters that have not been removed yet.
+
+   The last character of result represents the top of the stack.
+3. Traverse the original string from left to right.
+
+   Process every character of s sequentially.
+
+   This traversal order is important because the problem specifically requires removing the leftmost valid pair first.
+4. Check whether the stack is empty.
+
+   If result is empty, there is no previous character available for comparison.
+
+   Therefore, simply insert the current character.
+
+   `result.push_back(ch);`
+5. Compare the current character with the top of the stack.
+
+   If result is not empty, retrieve its last character.
+
+   `result.back()`
+
+   Calculate the absolute difference between the current character and the last character.
+
+   `int diff = abs(result.back() - ch);`
+
+   There are two possible cases.
+
+   Case 1: The characters are consecutive.
+
+   If:
+
+   `diff == 1 || diff == 25`
+
+   Remove the last character from result.
+
+   `result.pop_back();`
+
+   Do not insert the current character because both characters must be removed.
+
+   Case 2: The characters are not consecutive.
+
+   Insert the current character into result.
+
+   `result.push_back(ch);`
+6. Automatically handle newly formed adjacent pairs.
+
+   Whenever we remove the last character from result, the previous character becomes the new top of the stack.
+
+   Future characters will be compared with this new top.
+
+   This automatically handles newly formed adjacent pairs without restarting the traversal.
+7. Return the resulting string.
+
+   After processing every character, result contains only the characters that cannot be removed according to the given conditions.
+
+   Therefore, return result.
+
+Solution:
+
+```
+class Solution {
+public:
+    string resultingString(string s) {
+        string result;
+
+        for (char ch : s) {
+            if (!result.empty()) {
+                int diff = abs(result.back() - ch);
+
+                if (diff == 1 || diff == 25) {
+                    result.pop_back();
+                    continue;
+                }
+            }
+
+            result.push_back(ch);
+        }
+
+        return result;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`s = "acdb"`
+
+Initially:
+
+`result = ""`
+
+Step 1: Process character 'a'.
+
+The result string is empty.
+
+Insert 'a'.
+
+`result = "a"`
+
+Step 2: Process character 'c'.
+
+The last character of result is 'a'.
+
+Calculate:
+
+`abs('a' - 'c') = 2`
+
+Since the difference is neither 1 nor 25, the characters cannot be removed.
+
+Insert 'c'.
+
+`result = "ac"`
+
+Step 3: Process character 'd'.
+
+The last character of result is 'c'.
+
+Calculate:
+
+`abs('c' - 'd') = 1`
+
+The characters are consecutive.
+
+Remove 'c' from result and discard 'd'.
+
+`result = "a"`
+
+Step 4: Process character 'b'.
+
+The last character of result is 'a'.
+
+Calculate:
+
+`abs('a' - 'b') = 1`
+
+The characters are consecutive.
+
+Remove 'a' from result and discard 'b'.
+
+`result = ""`
+
+All characters have been processed.
+
+Final Answer: ""
+
+Complete Execution:
+
+| Current Character | Stack Before | Difference | Operation   | Stack After |
+| ----------------- | ------------ | ---------- | ----------- | ----------- |
+| a                 | ""           | -          | Push        | "a"         |
+| c                 | "a"          | 2          | Push        | "ac"        |
+| d                 | "ac"         | 1          | Remove pair | "a"         |
+| b                 | "a"          | 1          | Remove pair | ""          |
+
+Dry Run With Circular Alphabet:
+
+Consider:
+
+`s = "azcx"`
+
+Initially:
+
+`result = ""`
+
+Step 1: Process 'a'.
+
+The stack is empty.
+
+`result = "a"`
+
+Step 2: Process 'z'.
+
+Calculate:
+
+`abs('a' - 'z') = 25`
+
+Since the alphabet is circular, 'a' and 'z' are consecutive.
+
+Remove both characters.
+
+`result = ""`
+
+Step 3: Process 'c'.
+
+The stack is empty.
+
+Insert 'c'.
+
+`result = "c"`
+
+Step 4: Process 'x'.
+
+Calculate:
+
+`abs('c' - 'x') = 21`
+
+The characters are not consecutive.
+
+Insert 'x'.
+
+`result = "cx"`
+
+Final Answer: "cx"
+
+Dry Run With Multiple Removals:
+
+Consider:
+
+`s = "abdcxz"`
+
+| Current Character | Stack Before | Difference | Operation   | Stack After |
+| ----------------- | ------------ | ---------- | ----------- | ----------- |
+| a                 | ""           | -          | Push        | "a"         |
+| b                 | "a"          | 1          | Remove pair | ""          |
+| d                 | ""           | -          | Push        | "d"         |
+| c                 | "d"          | 1          | Remove pair | ""          |
+| x                 | ""           | -          | Push        | "x"         |
+| z                 | "x"          | 2          | Push        | "xz"        |
+
+Final Answer: "xz"
+
+Why Is Removing the Leftmost Pair Important?
+
+The order in which we remove characters can affect the final result.
+
+Consider:
+
+`s = "abc"`
+
+There are two possible removable pairs:
+
+- 'a' and 'b'
+- 'b' and 'c'
+
+If we remove the leftmost pair, 'a' and 'b':
+
+`s = "c"`
+
+However, if we remove 'b' and 'c' first:
+
+`s = "a"`
+
+Both resulting strings contain no removable pairs, but only "c" is correct because the problem requires removing the leftmost pair.
+
+Our stack-based approach processes characters from left to right.
+
+First, it inserts 'a'.
+
+When it encounters 'b', it immediately removes the pair 'a' and 'b'.
+
+Finally, it inserts 'c'.
+
+Therefore, the answer is "c", which correctly follows the required removal order.
+
+Why Does the Stack Approach Guarantee the Correct Removal Order?
+
+Suppose we have already processed the first few characters of the string.
+
+The result string contains those characters after performing every possible leftmost removal within that processed portion.
+
+Therefore, result does not contain any removable adjacent pair.
+
+When we process a new character, only one new adjacent pair can be formed:
+
+The last character of result and the current character.
+
+If these two characters are consecutive, they must be removed.
+
+If they are not consecutive, the current character can safely be appended.
+
+After either operation, result again contains no removable adjacent pair.
+
+By maintaining this property throughout the traversal, we simulate the required leftmost removal process correctly.
+
+Why Do We Use the Absolute Difference?
+
+Consecutive characters can appear in either order.
+
+For example:
+
+`'a' - 'b' = -1`
+
+`'b' - 'a' = 1`
+
+Both pairs must be removed.
+
+Using the absolute difference converts both values into 1.
+
+Similarly:
+
+`abs('a' - 'z') = 25`
+
+`abs('z' - 'a') = 25`
+
+Therefore, using `abs()` allows us to handle both directions with a single condition.
+
+| Character Pair | Absolute Difference | Removable |
+| -------------- | ------------------- | --------- |
+| a, b           | 1                   | Yes       |
+| b, a           | 1                   | Yes       |
+| a, z           | 25                  | Yes       |
+| z, a           | 25                  | Yes       |
+| c, d           | 1                   | Yes       |
+| a, c           | 2                   | No        |
+| a, a           | 0                   | No        |
+| b, z           | 24                  | No        |
+| x, z           | 2                   | No        |
+
+Why Do We Use a String Instead of an Explicit Stack?
+
+A string provides all the operations required to simulate a stack.
+
+| Stack Operation        | Equivalent String Operation |
+| ---------------------- | --------------------------- |
+| Push an element        | push_back()                 |
+| Remove the top element | pop_back()                  |
+| Access the top element | back()                      |
+| Check whether empty    | empty()                     |
+| Get number of elements | size()                      |
+
+If we use `stack<char>`, the remaining characters must be extracted and reversed before returning the final answer.
+
+However, using a string as a stack maintains the characters in their correct order.
+
+Therefore, we can directly return the result string without performing any additional reversal.
+
+Alternative Approach: In-Place Stack Simulation
+
+We can further optimize the implementation by using the original string itself as a stack.
+
+Instead of creating a separate result string, maintain a variable named top that represents the number of remaining characters.
+
+For every character:
+
+- If it forms a removable pair with the last remaining character, decrease top.
+- Otherwise, place the current character at index top and increase top.
+
+After processing the entire string, resize it to top.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    string resultingString(string s) {
+        int top = 0;
+        int n = s.size();
+
+        for (int i = 0; i < n; i++) {
+            char ch = s[i];
+
+            if (top > 0) {
+                int diff = abs(s[top - 1] - ch);
+
+                if (diff == 1 || diff == 25) {
+                    top--;
+                    continue;
+                }
+            }
+
+            s[top] = ch;
+            top++;
+        }
+
+        s.resize(top);
+
+        return s;
+    }
+};
+```
+
+Understanding the In-Place Approach:
+
+Consider:
+
+`s = "acdb"`
+
+Initially:
+
+`top = 0`
+
+| Index | Current Character | Operation      | Top | Active String |
+| ----- | ----------------- | -------------- | --- | ------------- |
+| 0     | a                 | Insert         | 1   | "a"           |
+| 1     | c                 | Insert         | 2   | "ac"          |
+| 2     | d                 | Remove c and d | 1   | "a"           |
+| 3     | b                 | Remove a and b | 0   | ""            |
+
+Finally:
+
+`s.resize(0)`
+
+Final Answer: ""
+
+This approach is safe because top never becomes greater than the current reading index before an insertion. Therefore, writing a character into an earlier position does not overwrite any unprocessed character.
+
+Why Not Use a Brute Force Approach?
+
+A brute force approach would repeatedly traverse the string from the beginning.
+
+Whenever it finds a removable pair, it would remove both characters using the `erase()` function and restart the traversal.
+
+However, removing characters from the middle of a string requires shifting the remaining characters.
+
+A single removal can take O(N) time.
+
+Since we can perform up to N/2 removals, the worst-case time complexity becomes O(N²).
+
+The stack-based approach avoids repeated traversal and shifting.
+
+Every character is processed exactly once and can be inserted or removed at most once.
+
+Comparison Between Approaches:
+
+| Property                   | Brute Force | Stack Simulation | In-Place Simulation |
+| -------------------------- | ----------- | ---------------- | ------------------- |
+| Time Complexity            | O(N²)       | O(N)             | O(N)                |
+| Auxiliary Space            | O(1)        | O(N)             | O(1)                |
+| Repeated traversal         | Yes         | No               | No                  |
+| Character shifting         | Required    | Not required     | Not required        |
+| Separate result string     | No          | Yes              | No                  |
+| Handles circular alphabet  | Yes         | Yes              | Yes                 |
+| Preserves leftmost removal | Yes         | Yes              | Yes                 |
+
+Complexity Analysis:
+
+Let N be the length of the string.
+
+1. Time Complexity: O(N)
+
+   We traverse the entire string exactly once.
+
+   Every character is compared with the last remaining character at most once when it is processed.
+
+   Every character can be inserted into the stack at most once.
+
+   Every inserted character can be removed from the stack at most once.
+
+   The `back()` and `pop_back()` operations take O(1) time.
+
+   The `push_back()` operation takes amortized O(1) time.
+
+   Therefore, the overall time complexity is:
+
+   `O(N)`
+2. Space Complexity: O(N)
+
+   In the worst case, no adjacent characters are consecutive.
+
+   For example:
+
+   `s = "aaaaaa"`
+
+   No characters can be removed, so the result string stores all N characters.
+
+   Therefore, the stack-based approach requires O(N) space.
+3. Space Complexity of the In-Place Approach: O(1)
+
+   The in-place approach uses the existing string to store the remaining characters.
+
+   It only requires a few additional integer and character variables.
+
+   Therefore, it requires O(1) auxiliary space, excluding the input string and any copy caused by passing the string by value.
+
+Edge Cases:
+
+| Input String | Output | Explanation                              |
+| ------------ | ------ | ---------------------------------------- |
+| "a"          | "a"    | Only one character                       |
+| "ab"         | ""     | Consecutive characters                   |
+| "ba"         | ""     | Consecutive in reverse order             |
+| "az"         | ""     | Circular alphabet                        |
+| "za"         | ""     | Circular alphabet in reverse order       |
+| "aa"         | "aa"   | Identical characters are not consecutive |
+| "abc"        | "c"    | Remove the leftmost pair                 |
+| "abcd"       | ""     | Remove ab and then cd                    |
+| "acdb"       | ""     | Removal creates a new removable pair     |
+| "azby"       | "by"   | Only az can be removed                   |
+| "aceg"       | "aceg" | No removable pairs                       |
+| "aaaa"       | "aaaa" | All characters are identical             |
+| "azaz"       | ""     | Multiple circular removals               |
+| "abz"        | "z"    | Remove ab before considering bz          |
+
+Important Points:
+
+1. Two characters are consecutive if their absolute difference is 1.
+2. Since the alphabet is circular, an absolute difference of 25 is also valid.
+3. Identical characters are not consecutive.
+4. Only adjacent characters can be removed.
+5. The leftmost valid pair must always be removed first.
+6. Removing characters may create new removable adjacent pairs.
+7. A stack efficiently handles newly formed adjacent pairs.
+8. A string can be used as a stack without creating an explicit `stack<char>`.
+9. Always check whether the stack is empty before accessing its last character.
+10. When a valid pair is found, remove the previous character and discard the current character.
+11. The `continue` statement prevents the removed current character from being inserted again.
+12. We do not need to restart the traversal after every removal.
+13. We do not need a nested loop to handle cascading removals.
+14. The stack-based approach achieves O(N) time complexity.
+15. The in-place approach reduces auxiliary space to O(1), excluding the input string and parameter copying.
+16. The solution uses `resultingString(string s)` as the function signature because the original function signature was not provided.
+
+Key Concept:
+
+The most important concepts used in this problem are Stack-Based Simulation, Greedy Removal, and Circular Alphabet Comparison.
+
+The main difference calculation is:
+
+`int diff = abs(result.back() - ch);`
+
+The main removal condition is:
+
+`diff == 1 || diff == 25`
+
+The main stack removal operation is:
+
+`result.pop_back();`
+
+The main stack insertion operation is:
+
+`result.push_back(ch);`
+
+The central observation is that whenever a new character is processed, the only possible newly formed removable pair consists of that character and the last remaining character.
+
+Instead of repeatedly searching the entire string for removable pairs, we maintain the remaining characters using a stack and immediately remove consecutive characters whenever they become adjacent.
+
+By combining stack-based simulation with a circular alphabet comparison, we can efficiently obtain the resulting string in O(N) time and O(N) space, or O(1) auxiliary space using the in-place approach.
