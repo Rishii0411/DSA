@@ -1,0 +1,869 @@
+All Ancestors of a Node in a Directed Acyclic Graph
+
+Question:
+
+Given a Directed Acyclic Graph (DAG) with V vertices numbered from 0 to V - 1, represented as an adjacency list adj[][], where adj[u] contains all vertices directly reachable from vertex u.
+
+Return a 2D array containing all ancestors of each vertex, sorted in ascending order.
+
+A vertex u is considered an ancestor of vertex v if there exists a directed path from u to v in the graph.
+
+Approach:
+
+We can solve this problem by performing Breadth-First Search from every vertex and recording that vertex as an ancestor of all other vertices reachable from it.
+
+1. Calculate the total number of vertices.
+
+   Since the graph is represented using an adjacency list, the number of vertices is equal to the size of the adjacency list.
+
+   `int V = adj.size();`
+2. Create a 2D answer array.
+
+   Create a 2D vector containing V empty vectors.
+
+   `vector<vector<int>> ans(V);`
+
+   Here, `ans[i]` stores all the ancestors of vertex i.
+
+   Initially, if V = 5:
+
+   `ans = [[], [], [], [], []]`
+3. Traverse every vertex in ascending order.
+
+   Iterate through all vertices from 0 to V - 1.
+
+   Treat each vertex as the starting vertex of a BFS traversal.
+
+   Suppose the current starting vertex is source.
+
+   Every other vertex reachable from source will have source as one of its ancestors.
+
+   Processing source vertices in ascending order is important because it automatically maintains the sorted order of ancestors.
+4. Create a visited array for each BFS traversal.
+
+   Initialize a new visited array of size V.
+
+   `vector<bool> visited(V, false);`
+
+   A vertex may be reachable through multiple directed paths from the same source.
+
+   Therefore, we need a visited array to ensure that the same ancestor is not inserted multiple times.
+
+   For example:
+
+   0 -> 1 -> 3
+
+   0 -> 2 -> 3
+
+   Vertex 3 can be reached from vertex 0 through two different paths.
+
+   However, vertex 0 should appear only once in the ancestor list of vertex 3.
+5. Initialize the BFS queue.
+
+   Create a queue and insert the current source vertex.
+
+   `queue<int> q;`
+
+   `q.push(source);`
+
+   Mark the source vertex as visited.
+
+   `visited[source] = true;`
+
+   We do not add the source vertex to its own ancestor list.
+6. Perform Breadth-First Search.
+
+   While the queue is not empty, remove the front vertex.
+
+   Traverse all its neighboring vertices using the adjacency list.
+
+   For every unvisited neighbor, perform the following operations:
+   - Mark the neighbor as visited.
+   - Add the original source vertex to the ancestor list of the neighbor.
+   - Insert the neighbor into the BFS queue.
+
+   The main ancestor insertion operation is:
+
+   `ans[neighbor].push_back(source);`
+
+   Notice that we insert source, not the current node.
+
+   This is because the original source vertex is an ancestor of every vertex discovered during its BFS traversal.
+7. Continue exploring all reachable vertices.
+
+   BFS will explore both directly and indirectly reachable vertices.
+
+   Therefore, it automatically discovers ancestors connected through multiple intermediate vertices.
+8. Repeat BFS for every source vertex.
+
+   Once the BFS traversal for the current source finishes, move to the next vertex.
+
+   Create a fresh visited array and repeat the same process.
+
+   This ensures that every possible ancestor is considered.
+9. Maintain ascending order automatically.
+
+   Since we process source vertices in the following order:
+
+   0, 1, 2, 3, ..., V - 1
+
+   Every ancestor is inserted into its corresponding answer list in ascending order.
+
+   Therefore, we do not need to explicitly sort any ancestor list.
+10. Return the final answer.
+
+    After performing BFS from every vertex, return the 2D answer array.
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<vector<int>> getAncestors(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<vector<int>> ans(V);
+
+        for (int source = 0; source < V; source++) {
+
+            vector<bool> visited(V, false);
+            queue<int> q;
+
+            q.push(source);
+            visited[source] = true;
+
+            while (!q.empty()) {
+                int node = q.front();
+                q.pop();
+
+                for (int neighbor : adj[node]) {
+                    if (!visited[neighbor]) {
+
+                        visited[neighbor] = true;
+
+                        ans[neighbor].push_back(source);
+
+                        q.push(neighbor);
+                    }
+                }
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`V = 6`
+
+`adj = [[1, 2], [3], [3], [4], [], []]`
+
+The directed edges are:
+
+- 0 -> 1
+- 0 -> 2
+- 1 -> 3
+- 2 -> 3
+- 3 -> 4
+
+Vertex 5 is an isolated vertex.
+
+The graph structure can be represented as:
+
+0\
+/ \
+1   2\
+\ /\
+3\
+|\
+45 (Isolated)
+
+Initially:
+
+`ans = [[], [], [], [], [], []]`
+
+Step 1: Perform BFS from source vertex 0.
+
+Initialize:
+
+`visited = [true, false, false, false, false, false]`
+
+`queue = [0]`
+
+Remove vertex 0 from the queue.
+
+Neighbors = [1, 2]
+
+Vertex 1 is unvisited.
+
+Since vertex 0 can reach vertex 1, add 0 to its ancestor list.
+
+`ans[1] = [0]`
+
+Vertex 2 is also unvisited.
+
+Add 0 to its ancestor list.
+
+`ans[2] = [0]`
+
+Updated queue:
+
+`queue = [1, 2]`
+
+Remove vertex 1 from the queue.
+
+Neighbors = [3]
+
+Vertex 3 is unvisited.
+
+Since vertex 0 can reach vertex 3 through vertex 1, add 0 to its ancestor list.
+
+`ans[3] = [0]`
+
+Updated queue:
+
+`queue = [2, 3]`
+
+Remove vertex 2 from the queue.
+
+Neighbors = [3]
+
+Vertex 3 has already been visited during the current BFS traversal.
+
+Therefore, skip it.
+
+This prevents ancestor 0 from being inserted twice.
+
+Updated queue:
+
+`queue = [3]`
+
+Remove vertex 3 from the queue.
+
+Neighbors = [4]
+
+Vertex 4 is unvisited.
+
+Add source vertex 0 to its ancestor list.
+
+`ans[4] = [0]`
+
+Updated queue:
+
+`queue = [4]`
+
+Remove vertex 4.
+
+Vertex 4 has no outgoing edges.
+
+The BFS traversal finishes.
+
+Updated answer:
+
+`ans = [[], [0], [0], [0], [0], []]`
+
+Step 2: Perform BFS from source vertex 1.
+
+Reset the visited array.
+
+Start BFS from vertex 1.
+
+The reachable vertices are:
+
+1 -> 3 -> 4
+
+Therefore, vertex 1 is an ancestor of vertices 3 and 4.
+
+Update:
+
+`ans[3] = [0, 1]`
+
+`ans[4] = [0, 1]`
+
+Updated answer:
+
+`ans = [[], [0], [0], [0, 1], [0, 1], []]`
+
+Step 3: Perform BFS from source vertex 2.
+
+The reachable vertices are:
+
+2 -> 3 -> 4
+
+Therefore, vertex 2 is an ancestor of vertices 3 and 4.
+
+Update:
+
+`ans[3] = [0, 1, 2]`
+
+`ans[4] = [0, 1, 2]`
+
+Updated answer:
+
+`ans = [[], [0], [0], [0, 1, 2], [0, 1, 2], []]`
+
+Step 4: Perform BFS from source vertex 3.
+
+The reachable vertex is:
+
+3 -> 4
+
+Therefore, vertex 3 is an ancestor of vertex 4.
+
+Update:
+
+`ans[4] = [0, 1, 2, 3]`
+
+Updated answer:
+
+`ans = [[], [0], [0], [0, 1, 2], [0, 1, 2, 3], []]`
+
+Step 5: Perform BFS from source vertex 4.
+
+Vertex 4 has no outgoing edges.
+
+Therefore, no ancestor lists are updated.
+
+Step 6: Perform BFS from source vertex 5.
+
+Vertex 5 is isolated and has no outgoing edges.
+
+Therefore, no ancestor lists are updated.
+
+Complete Execution:
+
+| Source Vertex | Other Reachable Vertices | Ancestor Added |
+| ------------- | ------------------------ | -------------- |
+| 0             | 1, 2, 3, 4               | 0              |
+| 1             | 3, 4                     | 1              |
+| 2             | 3, 4                     | 2              |
+| 3             | 4                        | 3              |
+| 4             | None                     | None           |
+| 5             | None                     | None           |
+
+Final Ancestor Lists:
+
+| Vertex | Ancestors    |
+| ------ | ------------ |
+| 0      | []           |
+| 1      | [0]          |
+| 2      | [0]          |
+| 3      | [0, 1, 2]    |
+| 4      | [0, 1, 2, 3] |
+| 5      | []           |
+
+Final Answer:
+
+`[[], [0], [0], [0, 1, 2], [0, 1, 2, 3], []]`
+
+Why Do We Insert Source Instead of the Current Node?
+
+Consider the following graph:
+
+0 -> 1 -> 2 -> 3
+
+Suppose we start BFS from vertex 0.
+
+Initially:
+
+`source = 0`
+
+When processing vertex 0, we discover vertex 1.
+
+Therefore:
+
+`ans[1].push_back(0)`
+
+When processing vertex 1, we discover vertex 2.
+
+Even though the current node is 1, the original source is still 0.
+
+Therefore:
+
+`ans[2].push_back(0)`
+
+Similarly, when processing vertex 2, we discover vertex 3.
+
+`ans[3].push_back(0)`
+
+After completing BFS from vertex 0:
+
+`ans = [[], [0], [0], [0]]`
+
+If we inserted the current node instead of the source, we would only record direct predecessors and miss indirect ancestors.
+
+Therefore, the correct operation is:
+
+`ans[neighbor].push_back(source);`
+
+Why Do We Need a Separate Visited Array for Every BFS?
+
+Consider:
+
+0 -> 1 -> 3
+
+0 -> 2 -> 3
+
+Vertex 3 can be reached from vertex 0 through two different paths.
+
+Path 1:
+
+0 -> 1 -> 3
+
+Path 2:
+
+0 -> 2 -> 3
+
+Without a visited array, we might insert ancestor 0 twice.
+
+Incorrect result:
+
+`ans[3] = [0, 0]`
+
+Using a visited array ensures that vertex 3 is processed only once during BFS from vertex 0.
+
+Correct result after BFS from vertex 0:
+
+`ans[3] = [0]`
+
+However, when we start BFS from vertex 1, vertex 3 must be visited again because vertex 1 is also its ancestor.
+
+This is why we reset the visited array for every source vertex.
+
+After processing all source vertices:
+
+`ans[3] = [0, 1, 2]`
+
+Why Do We Not Need to Sort the Ancestor Lists?
+
+The problem requires every ancestor list to be sorted in ascending order.
+
+Our outer loop processes vertices in ascending order.
+
+`for (int source = 0; source < V; source++)`
+
+During BFS from vertex 0, only ancestor 0 is inserted.
+
+During BFS from vertex 1, only ancestor 1 is inserted.
+
+During BFS from vertex 2, only ancestor 2 is inserted.
+
+Therefore, the ancestor lists are constructed in ascending order automatically.
+
+For example:
+
+`ans[4] = []`
+
+After BFS from vertex 0:
+
+`ans[4] = [0]`
+
+After BFS from vertex 1:
+
+`ans[4] = [0, 1]`
+
+After BFS from vertex 2:
+
+`ans[4] = [0, 1, 2]`
+
+After BFS from vertex 3:
+
+`ans[4] = [0, 1, 2, 3]`
+
+Even if the adjacency lists themselves are unsorted, the final ancestor lists remain sorted because their insertion order depends on the source vertex, not the order of BFS traversal.
+
+Understanding Direct and Indirect Ancestors:
+
+Consider:
+
+0 -> 1 -> 2 -> 3
+
+For vertex 3:
+
+Vertex 2 is a direct ancestor because there is a direct edge:
+
+2 -> 3
+
+Vertex 1 is an indirect ancestor because there is a directed path:
+
+1 -> 2 -> 3
+
+Vertex 0 is also an indirect ancestor because there is a directed path:
+
+0 -> 1 -> 2 -> 3
+
+Therefore:
+
+`ans[3] = [0, 1, 2]`
+
+The problem requires both direct and indirect ancestors.
+
+Simply checking incoming edges would only identify direct ancestors and would not produce the complete answer.
+
+Alternative Approach: Depth-First Search (DFS)
+
+We can also solve this problem using DFS instead of BFS.
+
+The main idea remains exactly the same.
+
+For every source vertex, perform DFS and add the source vertex to the ancestor list of every other reachable vertex.
+
+Approach Using DFS:
+
+1. Create a 2D answer array.
+2. Traverse every source vertex in ascending order.
+3. Create a fresh visited array for every source.
+4. Start DFS from the source vertex.
+5. Mark the current vertex as visited.
+6. For every unvisited neighbor, add the source vertex to its ancestor list.
+7. Recursively perform DFS on that neighbor.
+8. Return the answer after processing all source vertices.
+
+Alternative Solution:
+
+```
+class Solution {
+private:
+    void dfs(int node, int source,
+             vector<vector<int>>& adj,
+             vector<bool>& visited,
+             vector<vector<int>>& ans) {
+
+        visited[node] = true;
+
+        for (int neighbor : adj[node]) {
+            if (!visited[neighbor]) {
+
+                ans[neighbor].push_back(source);
+
+                dfs(neighbor, source, adj, visited, ans);
+            }
+        }
+    }
+
+public:
+    vector<vector<int>> getAncestors(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<vector<int>> ans(V);
+
+        for (int source = 0; source < V; source++) {
+
+            vector<bool> visited(V, false);
+
+            dfs(source, source, adj, visited, ans);
+        }
+
+        return ans;
+    }
+};
+```
+
+Both BFS and DFS correctly identify all reachable vertices.
+
+The difference is that BFS explores vertices level by level using a queue, whereas DFS explores one directed path as deeply as possible before returning to explore other paths.
+
+Alternative Approach: Topological Sorting + Ancestor Propagation
+
+Since the given graph is a Directed Acyclic Graph, we can also use Topological Sorting to solve this problem.
+
+The main observation is that if there is a directed edge:
+
+u -> v
+
+Then:
+
+- Vertex u is an ancestor of vertex v.
+- Every ancestor of vertex u is also an ancestor of vertex v.
+
+Therefore:
+
+`ancestors[v] = ancestors[v] ∪ ancestors[u] ∪ {u}`
+
+For example:
+
+0 -> 1 -> 2 -> 3
+
+Initially:
+
+`ancestors[0] = []`
+
+Process edge 0 -> 1:
+
+`ancestors[1] = [0]`
+
+Process edge 1 -> 2:
+
+Vertex 1 and all ancestors of vertex 1 become ancestors of vertex 2.
+
+`ancestors[2] = [0, 1]`
+
+Process edge 2 -> 3:
+
+Vertex 2 and all ancestors of vertex 2 become ancestors of vertex 3.
+
+`ancestors[3] = [0, 1, 2]`
+
+We can use Kahn's Algorithm to process vertices in topological order and use a set to store unique ancestors in ascending order.
+
+Alternative Solution Using Topological Sorting:
+
+```
+class Solution {
+public:
+    vector<vector<int>> getAncestors(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<int> indegree(V, 0);
+        vector<set<int>> ancestors(V);
+
+        for (int u = 0; u < V; u++) {
+            for (int v : adj[u]) {
+                indegree[v]++;
+            }
+        }
+
+        queue<int> q;
+
+        for (int i = 0; i < V; i++) {
+            if (indegree[i] == 0) {
+                q.push(i);
+            }
+        }
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            for (int neighbor : adj[node]) {
+
+                ancestors[neighbor].insert(node);
+
+                ancestors[neighbor].insert(
+                    ancestors[node].begin(),
+                    ancestors[node].end()
+                );
+
+                indegree[neighbor]--;
+
+                if (indegree[neighbor] == 0) {
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        vector<vector<int>> ans(V);
+
+        for (int i = 0; i < V; i++) {
+            ans[i] = vector<int>(
+                ancestors[i].begin(),
+                ancestors[i].end()
+            );
+        }
+
+        return ans;
+    }
+};
+```
+
+Why Does Topological Sorting Work?
+
+Topological Sorting guarantees that for every directed edge u -> v, vertex u is processed before vertex v.
+
+Therefore, when a vertex is processed, all its incoming predecessors have already propagated their ancestors to it.
+
+Its complete ancestor list is then available to propagate to its outgoing neighbors.
+
+The set automatically handles duplicate ancestors and maintains ascending order.
+
+However, inserting elements into a set requires logarithmic time in the general case. Repeatedly merging large ancestor sets can make this implementation slower than the BFS or DFS approach.
+
+For dense graphs, ancestor propagation using bitsets can be a more efficient alternative.
+
+Why Does the BFS Algorithm Guarantee the Correct Answer?
+
+There are three important observations.
+
+1. Every inserted ancestor is valid.
+
+   We insert source into the ancestor list of a vertex only when that vertex is reachable through a directed path from source.
+
+   Therefore, every inserted ancestor satisfies the definition.
+2. Every valid ancestor is discovered.
+
+   BFS explores every vertex reachable from the starting vertex.
+
+   Since we perform BFS from every vertex, every possible ancestor relationship is discovered.
+3. Every ancestor is unique and sorted.
+
+   The visited array prevents duplicate insertions during the same BFS traversal.
+
+   Processing source vertices in ascending order guarantees that every ancestor list is sorted.
+
+Therefore, the algorithm returns every valid ancestor exactly once and in the required order.
+
+Complexity Analysis:
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of directed edges.
+
+A = Total number of ancestor relationships stored in the final answer.
+
+1. Time Complexity of BFS: O(V × (V + E))
+
+   A single BFS traversal takes:
+
+   `O(V + E)`
+
+   Since we perform BFS from every vertex, the total time complexity becomes:
+
+   `O(V × (V + E))`
+
+   Expanding the expression:
+
+   `O(V² + V × E)`
+
+   For a dense DAG, E can be O(V²).
+
+   Therefore, the worst-case time complexity can reach O(V³).
+
+   No additional sorting is required.
+2. Space Complexity of BFS: O(V) auxiliary space.
+
+   The visited array requires O(V) space.
+
+   The BFS queue can contain at most V vertices.
+
+   Therefore, the auxiliary space complexity, excluding the input graph and returned answer, is:
+
+   `O(V)`
+3. Output Space Complexity: O(V²) in the worst case.
+
+   Consider a directed chain:
+
+   0 -> 1 -> 2 -> ... -> V - 1
+
+   Vertex 0 has zero ancestors.
+
+   Vertex 1 has one ancestor.
+
+   Vertex 2 has two ancestors.
+
+   Vertex V - 1 has V - 1 ancestors.
+
+   The total number of ancestor relationships is:
+
+   `0 + 1 + 2 + ... + (V - 1)`
+
+   Using the arithmetic progression formula:
+
+   `V × (V - 1) / 2`
+
+   Therefore, the answer itself may require O(V²) space.
+
+   Including the returned answer, the total additional space is O(V + A), which becomes O(V²) in the worst case.
+4. Complexity of DFS.
+
+   Time Complexity:
+
+   `O(V × (V + E))`
+
+   Auxiliary Space Complexity:
+
+   `O(V)`
+
+   The visited array and recursion stack both require O(V) space.
+5. Complexity of Topological Sorting with Sets.
+
+   For every directed edge, we may need to insert up to V ancestors into a set.
+
+   Each insertion takes at most O(log V) time.
+
+   Therefore, the worst-case time complexity is:
+
+   `O(V + E × V × log V)`
+
+   The auxiliary space complexity is O(V + A), which becomes O(V²) in the worst case.
+
+Comparison Between Approaches:
+
+| Property             | BFS               | DFS               | Topological Sort + Set    |
+| -------------------- | ----------------- | ----------------- | ------------------------- |
+| Main data structure  | Queue             | Recursion stack   | Queue + Set               |
+| Traversal            | From every vertex | From every vertex | One topological traversal |
+| Duplicate handling   | Visited array     | Visited array     | Set                       |
+| Sorted automatically | Yes               | Yes               | Yes                       |
+| Time complexity      | O(V(V + E))       | O(V(V + E))       | O(V + EV log V)           |
+| Auxiliary space      | O(V)              | O(V)              | O(V²) worst case          |
+| Recursion required   | No                | Yes               | No                        |
+| Requires DAG         | No                | No                | Yes                       |
+
+The BFS approach is a good choice for this problem because it is simple, avoids recursion stack overflow, does not require sorting, and uses only O(V) auxiliary space excluding the answer.
+
+Edge Cases:
+
+| Graph Condition                     | Result                                |
+| ----------------------------------- | ------------------------------------- |
+| Single vertex                       | [[]]                                  |
+| No directed edges                   | Every ancestor list is empty          |
+| Isolated vertex                     | Empty ancestor list                   |
+| Directed chain                      | Every preceding vertex is an ancestor |
+| Multiple paths between two vertices | Ancestor appears only once            |
+| Disconnected graph                  | All components are processed          |
+| Vertex with no incoming edges       | Empty ancestor list                   |
+| Vertex with no outgoing edges       | May still have multiple ancestors     |
+| Adjacency lists are unsorted        | Ancestor lists remain sorted          |
+| Empty graph                         | []                                    |
+
+Important Points:
+
+1. An ancestor must have a directed path to another vertex.
+2. Ancestors can be directly or indirectly connected.
+3. A vertex is not considered its own ancestor in a DAG.
+4. Every vertex must be considered as a potential ancestor.
+5. BFS discovers all vertices reachable from a particular source.
+6. The original source must be inserted into the ancestor lists, not the current BFS node.
+7. The visited array prevents duplicate ancestor insertions.
+8. The visited array must be reset for every source vertex.
+9. Mark vertices as visited before inserting them into the queue.
+10. Processing source vertices in ascending order automatically produces sorted ancestor lists.
+11. No additional sorting or hash set is required in the BFS approach.
+12. Both BFS and DFS automatically handle disconnected graphs.
+13. Topological Sorting provides another solution through ancestor propagation.
+14. A single topological ordering alone is insufficient because appearing earlier in that ordering does not necessarily make a vertex an ancestor.
+15. The output itself can require O(V²) space.
+16. The recursive DFS implementation may encounter stack overflow for extremely deep graphs.
+17. The solution uses `getAncestors(vector<vector<int>>& adj)` as the function signature because the original function signature and input constraints were not provided.
+
+Key Concept:
+
+The most important concepts used in this problem are Graph Reachability, Breadth-First Search, Depth-First Search, and Ancestor Propagation.
+
+The main source traversal operation is:
+
+`for (int source = 0; source < V; source++)`
+
+The main duplicate prevention condition is:
+
+`if (!visited[neighbor])`
+
+The main ancestor insertion operation is:
+
+`ans[neighbor].push_back(source);`
+
+The main topological propagation relationship is:
+
+`ancestors[v] = ancestors[v] ∪ ancestors[u] ∪ {u}`
+
+The central observation is that if vertex u can reach vertex v through any directed path, then u must be an ancestor of v.
+
+Instead of searching backward from every vertex to find its ancestors, we search forward from every potential ancestor and update the ancestor lists of all reachable vertices.
+
+By combining BFS with ascending source traversal, we can efficiently find all unique ancestors of every vertex in sorted order using O(V × (V + E)) time and O(V) auxiliary space, excluding the returned answer.
