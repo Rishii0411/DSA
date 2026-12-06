@@ -1,0 +1,1014 @@
+2026-12-06|Valid Arrangement of Pairs
+
+Question:
+
+You are given a 0-indexed 2D integer array pairs, where:
+
+`pairs[i] = [starti, endi]`
+
+An arrangement of pairs is valid if, for every index i from 1 to pairs.length - 1:
+
+`pairs[i - 1][1] == pairs[i][0]`
+
+Return any valid arrangement of pairs.
+
+Note: The inputs are generated such that there always exists a valid arrangement of pairs.
+
+Approach:
+
+We can solve this problem using Hierholzer's Algorithm, which finds an Eulerian Path or Eulerian Circuit in a graph by traversing every edge exactly once.
+
+1. Convert the pairs into a directed graph.
+
+   Every pair [u, v] represents a directed edge:
+
+   u -> v
+
+   For example:
+
+   `pairs = [[5, 1], [4, 5], [11, 9], [9, 4]]`
+
+   The directed edges are:
+   - 5 -> 1
+   - 4 -> 5
+   - 11 -> 9
+   - 9 -> 4
+
+   We can store these edges using an adjacency list.
+
+   `unordered_map<int, vector<int>> adj;`
+
+   We use a hash map instead of a normal 2D vector because the vertex values may be large and may not be continuous.
+
+   For every pair, insert its ending value into the adjacency list of its starting value.
+
+   `adj[u].push_back(v);`
+2. Calculate the indegree and outdegree of every vertex.
+
+   Indegree represents the number of incoming edges to a vertex.
+
+   Outdegree represents the number of outgoing edges from a vertex.
+
+   For every directed edge:
+
+   u -> v
+
+   Increase the outdegree of u and the indegree of v.
+
+   `outdegree[u]++;`
+
+   `indegree[v]++;`
+
+   We can simplify this by maintaining a single hash map that stores the difference between outdegree and indegree.
+
+   `unordered_map<int, int> degree;`
+
+   For every edge:
+
+   `degree[u]++;`
+
+   `degree[v]--;`
+
+   Therefore:
+
+   `degree[node] = outdegree[node] - indegree[node]`
+3. Find the starting vertex of the Eulerian Path.
+
+   There are two possible situations.
+
+   Case 1: Eulerian Path with different starting and ending vertices.
+
+   The starting vertex must have exactly one more outgoing edge than incoming edges.
+
+   `outdegree[start] - indegree[start] == 1`
+
+   The ending vertex must have exactly one more incoming edge than outgoing edges.
+
+   `outdegree[end] - indegree[end] == -1`
+
+   Every other vertex must have equal indegree and outdegree.
+
+   Case 2: Eulerian Circuit.
+
+   Every vertex has equal indegree and outdegree.
+
+   In this situation, the path starts and ends at the same vertex.
+
+   We can start from any vertex having at least one outgoing edge.
+
+   Initially, select the starting value of the first pair.
+
+   `int start = pairs[0][0];`
+
+   Then search the degree map for a vertex whose degree difference is 1.
+
+   If such a vertex exists, use it as the starting vertex.
+4. Create a stack and a path array.
+
+   Create a stack to perform iterative DFS.
+
+   `stack<int> st;`
+
+   Create a vector to store the Eulerian Path.
+
+   `vector<int> path;`
+
+   Insert the starting vertex into the stack.
+
+   `st.push(start);`
+5. Traverse the graph using Hierholzer's Algorithm.
+
+   While the stack is not empty, retrieve its top vertex.
+
+   `int node = st.top();`
+
+   There are two possible cases.
+
+   Case 1: The current vertex has unused outgoing edges.
+
+   Select one of its outgoing neighbors.
+
+   `int next = adj[node].back();`
+
+   Remove that edge from the adjacency list.
+
+   `adj[node].pop_back();`
+
+   Push the neighboring vertex into the stack.
+
+   `st.push(next);`
+
+   Removing the edge ensures that the same pair cannot be used again.
+
+   Case 2: The current vertex has no unused outgoing edges.
+
+   This means we cannot continue traveling from the current vertex.
+
+   Add it to the path array.
+
+   `path.push_back(node);`
+
+   Remove it from the stack.
+
+   `st.pop();`
+
+   This allows us to backtrack and explore any remaining unused edges.
+6. Continue until the stack becomes empty.
+
+   Every directed edge is removed exactly once during the traversal.
+
+   Whenever a vertex has no remaining outgoing edges, it is added to the path.
+
+   This process ensures that all edges are included in the final Eulerian Path.
+7. Reverse the path.
+
+   Hierholzer's Algorithm adds vertices to the path during backtracking.
+
+   Therefore, the generated path is stored in reverse order.
+
+   Reverse it using:
+
+   `reverse(path.begin(), path.end());`
+
+   For example:
+
+   Before reversing:
+
+   `path = [1, 5, 4, 9, 11]`
+
+   After reversing:
+
+   `path = [11, 9, 4, 5, 1]`
+8. Convert the vertex path back into pairs.
+
+   Suppose the final Eulerian Path is:
+
+   `path = [11, 9, 4, 5, 1]`
+
+   Create pairs using every two consecutive vertices.
+   - [11, 9]
+   - [9, 4]
+   - [4, 5]
+   - [5, 1]
+
+   The corresponding operation is:
+
+   `ans.push_back({path[i - 1], path[i]});`
+9. Return the final arrangement.
+
+   Since every edge has been used exactly once and every consecutive pair shares a common connecting vertex, the resulting arrangement satisfies all the given conditions.
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<vector<int>> validArrangement(
+        vector<vector<int>>& pairs) {
+
+        unordered_map<int, vector<int>> adj;
+        unordered_map<int, int> degree;
+
+        for (auto& p : pairs) {
+            int u = p[0];
+            int v = p[1];
+
+            adj[u].push_back(v);
+
+            degree[u]++;
+            degree[v]--;
+        }
+
+        int start = pairs[0][0];
+
+        for (auto& [node, diff] : degree) {
+            if (diff == 1) {
+                start = node;
+                break;
+            }
+        }
+
+        stack<int> st;
+        vector<int> path;
+
+        st.push(start);
+
+        while (!st.empty()) {
+            int node = st.top();
+
+            if (!adj[node].empty()) {
+                int next = adj[node].back();
+
+                adj[node].pop_back();
+
+                st.push(next);
+            } else {
+                path.push_back(node);
+                st.pop();
+            }
+        }
+
+        reverse(path.begin(), path.end());
+
+        vector<vector<int>> ans;
+
+        for (int i = 1; i < path.size(); i++) {
+            ans.push_back({path[i - 1], path[i]});
+        }
+
+        return ans;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`pairs = [[5, 1], [4, 5], [11, 9], [9, 4]]`
+
+Step 1: Construct the directed graph.
+
+The adjacency list becomes:
+
+`adj[5] = [1]`
+
+`adj[4] = [5]`
+
+`adj[11] = [9]`
+
+`adj[9] = [4]`
+
+The graph forms the following directed path:
+
+11 -> 9 -> 4 -> 5 -> 1
+
+Step 2: Calculate the indegree and outdegree.
+
+| Vertex | Indegree | Outdegree | Outdegree - Indegree |
+| ------ | -------- | --------- | -------------------- |
+| 1      | 1        | 0         | -1                   |
+| 4      | 1        | 1         | 0                    |
+| 5      | 1        | 1         | 0                    |
+| 9      | 1        | 1         | 0                    |
+| 11     | 0        | 1         | 1                    |
+
+Vertex 11 has exactly one more outgoing edge than incoming edges.
+
+Therefore:
+
+`start = 11`
+
+Vertex 1 has exactly one more incoming edge than outgoing edges.
+
+Therefore, vertex 1 will be the ending vertex.
+
+Step 3: Initialize the stack and path.
+
+`stack = [11]`
+
+`path = []`
+
+Step 4: Process vertex 11.
+
+Vertex 11 has an outgoing edge toward vertex 9.
+
+Remove the edge 11 -> 9.
+
+Push vertex 9 into the stack.
+
+`stack = [11, 9]`
+
+`path = []`
+
+Step 5: Process vertex 9.
+
+Vertex 9 has an outgoing edge toward vertex 4.
+
+Remove the edge 9 -> 4.
+
+Push vertex 4 into the stack.
+
+`stack = [11, 9, 4]`
+
+Step 6: Process vertex 4.
+
+Remove the edge 4 -> 5.
+
+Push vertex 5 into the stack.
+
+`stack = [11, 9, 4, 5]`
+
+Step 7: Process vertex 5.
+
+Remove the edge 5 -> 1.
+
+Push vertex 1 into the stack.
+
+`stack = [11, 9, 4, 5, 1]`
+
+Step 8: Process vertex 1.
+
+Vertex 1 has no outgoing edges.
+
+Therefore, add vertex 1 to the path and remove it from the stack.
+
+`path = [1]`
+
+`stack = [11, 9, 4, 5]`
+
+Step 9: Start backtracking.
+
+Vertex 5 has no remaining outgoing edges.
+
+Add it to the path.
+
+`path = [1, 5]`
+
+Vertex 4 has no remaining outgoing edges.
+
+`path = [1, 5, 4]`
+
+Vertex 9 has no remaining outgoing edges.
+
+`path = [1, 5, 4, 9]`
+
+Vertex 11 has no remaining outgoing edges.
+
+`path = [1, 5, 4, 9, 11]`
+
+The stack is now empty.
+
+Complete Execution:
+
+The stack is represented from bottom to top.
+
+| Current Vertex | Operation        | Stack            | Path             |
+| -------------- | ---------------- | ---------------- | ---------------- |
+| 11             | Traverse 11 -> 9 | [11, 9]          | []               |
+| 9              | Traverse 9 -> 4  | [11, 9, 4]       | []               |
+| 4              | Traverse 4 -> 5  | [11, 9, 4, 5]    | []               |
+| 5              | Traverse 5 -> 1  | [11, 9, 4, 5, 1] | []               |
+| 1              | Backtrack        | [11, 9, 4, 5]    | [1]              |
+| 5              | Backtrack        | [11, 9, 4]       | [1, 5]           |
+| 4              | Backtrack        | [11, 9]          | [1, 5, 4]        |
+| 9              | Backtrack        | [11]             | [1, 5, 4, 9]     |
+| 11             | Backtrack        | []               | [1, 5, 4, 9, 11] |
+
+Step 10: Reverse the path.
+
+Before reversing:
+
+`path = [1, 5, 4, 9, 11]`
+
+After reversing:
+
+`path = [11, 9, 4, 5, 1]`
+
+Step 11: Construct the final arrangement.
+
+`ans = [[11, 9], [9, 4], [4, 5], [5, 1]]`
+
+Final Answer:
+
+`[[11, 9], [9, 4], [4, 5], [5, 1]]`
+
+Understanding Eulerian Path and Eulerian Circuit:
+
+An Eulerian Path is a path or trail in a graph that uses every edge exactly once.
+
+Vertices may be visited multiple times, but edges cannot be reused.
+
+For example:
+
+1 -> 2 -> 3 -> 1 -> 4
+
+Here, vertex 1 is visited twice, but every directed edge is used exactly once.
+
+An Eulerian Circuit is a special type of Eulerian Path that starts and ends at the same vertex.
+
+For example:
+
+1 -> 2 -> 3 -> 1
+
+The starting and ending vertices are both 1.
+
+Difference Between Eulerian Path and Eulerian Circuit:
+
+| Property                          | Eulerian Path (Open) | Eulerian Circuit |
+| --------------------------------- | -------------------- | ---------------- |
+| Uses every edge exactly once      | Yes                  | Yes              |
+| Can revisit vertices              | Yes                  | Yes              |
+| Starting and ending vertices      | Different            | Same             |
+| Starting vertex degree difference | +1                   | 0                |
+| Ending vertex degree difference   | -1                   | 0                |
+| Other vertices' degree difference | 0                    | 0                |
+
+For either to exist, all vertices having edges must also belong to a single connected component when edge directions are ignored.
+
+In this problem, the existence of a valid arrangement is already guaranteed. Therefore, we do not need to verify these conditions separately.
+
+Why Does the Starting Vertex Have Outdegree - Indegree = 1?
+
+Consider the following Eulerian Path:
+
+1 -> 2 -> 3 -> 2 -> 4
+
+For every intermediate vertex, whenever we enter that vertex through an incoming edge, we must eventually leave it through an outgoing edge.
+
+Therefore, its indegree and outdegree must be equal.
+
+However, the starting vertex is different.
+
+We initially leave the starting vertex without entering it through an edge.
+
+Therefore, it must have one additional outgoing edge.
+
+`outdegree[start] = indegree[start] + 1`
+
+Similarly, the ending vertex is entered one more time than it is exited.
+
+Therefore:
+
+`indegree[end] = outdegree[end] + 1`
+
+This explains why the degree difference identifies the correct starting and ending vertices.
+
+Why Can't We Use a Simple Greedy Traversal?
+
+Consider:
+
+`pairs = [[1, 2], [1, 3], [2, 1]]`
+
+The directed edges are:
+
+1 -> 2
+
+1 -> 3
+
+2 -> 1
+
+The correct starting vertex is 1.
+
+Suppose we greedily select the edge:
+
+1 -> 3
+
+Vertex 3 has no outgoing edges.
+
+We have reached a dead end even though two edges remain unused.
+
+The incomplete arrangement is:
+
+`[[1, 3]]`
+
+However, a valid arrangement exists:
+
+`[[1, 2], [2, 1], [1, 3]]`
+
+This is why simply selecting an available edge and permanently adding it to the answer does not always work.
+
+Hierholzer's Algorithm solves this problem by constructing the path during backtracking rather than immediately finalizing every traversed edge.
+
+Understanding How Hierholzer's Algorithm Handles Dead Ends:
+
+Consider the same example:
+
+`pairs = [[1, 2], [1, 3], [2, 1]]`
+
+Adjacency list:
+
+`adj[1] = [2, 3]`
+
+`adj[2] = [1]`
+
+Starting vertex:
+
+`start = 1`
+
+Initially:
+
+`stack = [1]`
+
+`path = []`
+
+Step 1: Select the last outgoing edge of vertex 1.
+
+Since we use `back()`, the selected edge is:
+
+1 -> 3
+
+`stack = [1, 3]`
+
+`adj[1] = [2]`
+
+Step 2: Vertex 3 has no outgoing edges.
+
+Add it to the path and backtrack.
+
+`path = [3]`
+
+`stack = [1]`
+
+Step 3: Vertex 1 still has an unused outgoing edge.
+
+Traverse:
+
+1 -> 2
+
+`stack = [1, 2]`
+
+`adj[1] = []`
+
+Step 4: Traverse the outgoing edge of vertex 2.
+
+2 -> 1
+
+`stack = [1, 2, 1]`
+
+`adj[2] = []`
+
+Step 5: Vertex 1 has no remaining outgoing edges.
+
+Add it to the path.
+
+`path = [3, 1]`
+
+`stack = [1, 2]`
+
+Step 6: Vertex 2 has no remaining outgoing edges.
+
+`path = [3, 1, 2]`
+
+`stack = [1]`
+
+Step 7: The remaining vertex 1 also has no outgoing edges.
+
+`path = [3, 1, 2, 1]`
+
+`stack = []`
+
+Step 8: Reverse the path.
+
+`path = [1, 2, 1, 3]`
+
+Final Answer:
+
+`[[1, 2], [2, 1], [1, 3]]`
+
+Notice that even though we initially selected the edge leading to a dead end, the final arrangement is correct.
+
+The algorithm effectively places that dead-end edge at the end of the final path.
+
+This is the fundamental idea behind Hierholzer's Algorithm.
+
+Why Do We Remove Edges Instead of Marking Vertices as Visited?
+
+In traditional BFS or DFS, we generally maintain a visited array to prevent visiting the same vertex multiple times.
+
+However, this problem requires us to use every edge exactly once, not every vertex exactly once.
+
+Consider:
+
+`pairs = [[1, 2], [2, 1], [1, 3]]`
+
+The valid path is:
+
+1 -> 2 -> 1 -> 3
+
+Vertex 1 must be visited twice.
+
+If we mark vertex 1 as permanently visited, we cannot return to it from vertex 2.
+
+This would prevent us from using all the edges.
+
+Therefore, instead of marking vertices as visited, we remove each edge immediately after traversing it.
+
+`adj[node].pop_back();`
+
+This ensures:
+
+- Every edge is used at most once.
+- A vertex can be visited multiple times.
+- Cycles can be explored correctly.
+- Repeated edges, if present, can be handled as separate edges.
+
+Why Do We Add Vertices to the Path During Backtracking?
+
+When we reach a vertex with no remaining outgoing edges, we know that there are no more unused edges to explore from that vertex.
+
+Therefore, its position can be finalized in the reverse Eulerian Path.
+
+If we added vertices to the answer immediately upon visiting them, we could incorrectly finalize a path that reaches a dead end before all edges are used.
+
+Adding vertices during backtracking allows the algorithm to incorporate additional paths and cycles into the final arrangement.
+
+This is similar to DFS postorder traversal, where a vertex is processed after exploring its available outgoing edges.
+
+Since the vertices are finalized in reverse order, we reverse the path at the end.
+
+Why Does the Path Contain N + 1 Vertices?
+
+Suppose there are N pairs.
+
+Every pair represents one directed edge.
+
+A path containing N edges must contain N + 1 vertex occurrences.
+
+For example:
+
+`pairs = [[1, 2], [2, 3], [3, 4]]`
+
+Number of edges = 3
+
+The Eulerian Path is:
+
+`path = [1, 2, 3, 4]`
+
+Number of vertex occurrences = 4
+
+Therefore:
+
+`path.size() = pairs.size() + 1`
+
+When we convert consecutive vertices back into pairs, we obtain exactly N pairs.
+
+Why Do We Use an Unordered Map?
+
+The starting and ending values in the given pairs represent vertex labels.
+
+These labels may be very large or non-contiguous.
+
+For example:
+
+`pairs = [[1000000000, 5], [5, 900000000]]`
+
+Creating a normal adjacency list indexed by these values would require an unnecessarily large amount of memory.
+
+Instead, we use:
+
+`unordered_map<int, vector<int>> adj;`
+
+This stores adjacency lists only for the vertex labels that actually occur.
+
+Similarly:
+
+`unordered_map<int, int> degree;`
+
+Stores the degree differences only for relevant vertices.
+
+Hash maps provide average O(1) insertion and lookup operations, making them suitable for this problem.
+
+Alternative Approach: Recursive Hierholzer's Algorithm
+
+We can also implement Hierholzer's Algorithm using recursive DFS instead of an explicit stack.
+
+The main idea remains the same.
+
+1. Start DFS from the correct starting vertex.
+2. While the current vertex has unused outgoing edges, remove one edge.
+3. Recursively visit the destination vertex.
+4. After all outgoing edges have been explored, add the current vertex to the path.
+5. Reverse the path.
+6. Convert consecutive vertices into pairs.
+
+Alternative Solution:
+
+```
+class Solution {
+private:
+    void dfs(int node,
+             unordered_map<int, vector<int>>& adj,
+             vector<int>& path) {
+
+        while (!adj[node].empty()) {
+            int next = adj[node].back();
+
+            adj[node].pop_back();
+
+            dfs(next, adj, path);
+        }
+
+        path.push_back(node);
+    }
+
+public:
+    vector<vector<int>> validArrangement(
+        vector<vector<int>>& pairs) {
+
+        unordered_map<int, vector<int>> adj;
+        unordered_map<int, int> degree;
+
+        for (auto& p : pairs) {
+            int u = p[0];
+            int v = p[1];
+
+            adj[u].push_back(v);
+
+            degree[u]++;
+            degree[v]--;
+        }
+
+        int start = pairs[0][0];
+
+        for (auto& [node, diff] : degree) {
+            if (diff == 1) {
+                start = node;
+                break;
+            }
+        }
+
+        vector<int> path;
+
+        dfs(start, adj, path);
+
+        reverse(path.begin(), path.end());
+
+        vector<vector<int>> ans;
+
+        for (int i = 1; i < path.size(); i++) {
+            ans.push_back({path[i - 1], path[i]});
+        }
+
+        return ans;
+    }
+};
+```
+
+The recursive implementation is shorter and easier to understand.
+
+However, the recursion depth can reach O(N), which may cause stack overflow for very large inputs.
+
+Therefore, the iterative implementation is generally preferable when the number of pairs is large.
+
+Why Does Hierholzer's Algorithm Guarantee the Correct Answer?
+
+There are four important observations.
+
+1. The correct starting vertex is selected.
+
+   If the Eulerian Path has different starting and ending vertices, the starting vertex must have a degree difference of 1.
+
+   Otherwise, the graph contains an Eulerian Circuit, and any vertex with an outgoing edge can be selected.
+2. Every edge is used exactly once.
+
+   Whenever we traverse an edge, we immediately remove it from the adjacency list.
+
+   Therefore, that edge cannot be traversed again.
+
+   Since a valid Eulerian arrangement exists and we start from the correct vertex, Hierholzer's traversal eventually consumes every edge.
+3. Backtracking correctly combines paths and cycles.
+
+   Whenever we reach a vertex with no remaining outgoing edges, we add it to the reverse path.
+
+   If an earlier vertex still has unused outgoing edges, we explore them before finalizing that vertex.
+
+   The degree conditions ensure that these remaining edges form compatible detours that can be incorporated into the Eulerian Path.
+4. Consecutive vertices form valid pairs.
+
+   After reversing the path, every two consecutive vertices correspond to one of the original directed edges.
+
+   Therefore, the ending value of every generated pair automatically matches the starting value of the next pair.
+
+Since every original edge is included exactly once and all consecutive pairs are correctly connected, the final arrangement is valid.
+
+Difference Between Eulerian Path and Hamiltonian Path:
+
+These two graph concepts are commonly confused.
+
+| Property                         | Eulerian Path                 | Hamiltonian Path                |
+| -------------------------------- | ----------------------------- | ------------------------------- |
+| Main objective                   | Visit every edge exactly once | Visit every vertex exactly once |
+| Repeated vertices allowed        | Yes                           | No                              |
+| Repeated edges allowed           | No                            | No                              |
+| Standard algorithm               | Hierholzer's Algorithm        | Backtracking or Bitmask DP      |
+| General computational complexity | Linear time                   | NP-complete decision problem    |
+| Applicable to this problem       | Yes                           | No                              |
+
+This problem is an Eulerian Path problem because every pair represents an edge that must be used exactly once.
+
+We are not required to visit every integer value exactly once.
+
+Comparison Between Approaches:
+
+| Property                  | Brute Force  | Recursive Hierholzer       | Iterative Hierholzer  |
+| ------------------------- | ------------ | -------------------------- | --------------------- |
+| Main technique            | Permutations | DFS + Edge Removal         | Stack + Edge Removal  |
+| Time complexity           | O(N × N!)    | O(N) expected              | O(N) expected         |
+| Auxiliary space           | O(N)         | O(N)                       | O(N)                  |
+| Recursion required        | Usually      | Yes                        | No                    |
+| Risk of stack overflow    | Yes          | Yes                        | No recursion overflow |
+| Suitable for large inputs | No           | Depends on recursion depth | Yes                   |
+
+Complexity Analysis:
+
+Let:
+
+N = Total number of pairs.
+
+V = Total number of distinct integer values.
+
+E = Total number of directed edges.
+
+Since every pair represents one edge:
+
+`E = N`
+
+Every pair contains two vertex labels, so:
+
+`V <= 2N`
+
+1. Time Complexity: O(N) expected.
+
+   Constructing the adjacency list requires traversing all N pairs.
+
+   Time required:
+
+   `O(N)`
+
+   Calculating degree differences also takes O(N) expected time.
+
+   Finding the starting vertex takes O(V) time.
+
+   Hierholzer's Algorithm traverses and removes every directed edge exactly once.
+
+   Time required:
+
+   `O(V + E)`
+
+   Reversing the path takes O(N) time.
+
+   Constructing the final arrangement takes O(N) time.
+
+   Therefore:
+
+   `O(N + V + E + N + N)`
+
+   Since E = N and V is at most 2N:
+
+   `O(N)`
+
+   This is the expected time complexity because unordered_map provides average O(1) operations.
+
+   In the theoretical worst case of severe hash collisions, the time complexity can become O(N²).
+2. Space Complexity: O(N).
+
+   The adjacency list stores all N directed edges.
+
+   Space required:
+
+   `O(V + E)`
+
+   The degree hash map requires O(V) space.
+
+   The DFS stack can contain at most N + 1 vertex occurrences.
+
+   Space required:
+
+   `O(N)`
+
+   The path vector contains N + 1 vertex occurrences.
+
+   Space required:
+
+   `O(N)`
+
+   Therefore:
+
+   `O(V + E) + O(V) + O(N) + O(N)`
+
+   Overall auxiliary space complexity:
+
+   `O(N)`
+
+   The returned answer also requires O(N) space.
+
+Edge Cases:
+
+| Input Pairs                      | Possible Output                  |
+| -------------------------------- | -------------------------------- |
+| [[1, 2]]                         | [[1, 2]]                         |
+| [[2, 3], [1, 2]]                 | [[1, 2], [2, 3]]                 |
+| [[1, 2], [2, 1]]                 | [[1, 2], [2, 1]]                 |
+| [[1, 2], [1, 3], [2, 1]]         | [[1, 2], [2, 1], [1, 3]]         |
+| [[1, 2], [2, 3], [3, 1]]         | [[1, 2], [2, 3], [3, 1]]         |
+| [[1000000000, 5], [5, 7]]        | [[1000000000, 5], [5, 7]]        |
+| [[1, 2], [2, 1], [1, 3], [3, 1]] | [[1, 3], [3, 1], [1, 2], [2, 1]] |
+
+Important Points:
+
+1. Every pair represents a directed edge.
+2. The problem requires using every edge exactly once.
+3. The same vertex can appear multiple times in the final path.
+4. The problem is equivalent to finding an Eulerian Path.
+5. Hierholzer's Algorithm efficiently finds Eulerian Paths and Eulerian Circuits.
+6. We use an unordered map because vertex labels may be large and non-contiguous.
+7. The degree difference is calculated as outdegree minus indegree.
+8. A vertex having a degree difference of 1 must be the starting vertex of an open Eulerian Path.
+9. If every vertex has a degree difference of 0, the graph contains an Eulerian Circuit, given the guaranteed valid arrangement.
+10. We remove edges instead of marking vertices as visited.
+11. Removing an edge prevents it from being used again.
+12. Vertices are added to the path only when they have no remaining outgoing edges.
+13. The generated path must be reversed.
+14. A graph containing N edges produces an Eulerian Path containing N + 1 vertex occurrences.
+15. Every two consecutive vertices in the final path form one original pair.
+16. No numerical or lexicographical sorting is required because any valid arrangement is accepted.
+17. The iterative implementation avoids recursion stack overflow.
+18. We do not need to check whether an Eulerian Path exists because the question guarantees a valid arrangement.
+19. The implementation assumes a nonempty pairs array and uses C++17 structured bindings.
+
+Key Concept:
+
+The most important concepts used in this problem are Eulerian Path, Eulerian Circuit, Hierholzer's Algorithm, Edge-Based Traversal, and DFS Postorder Processing.
+
+The main graph construction operation is:
+
+`adj[u].push_back(v);`
+
+The main degree calculation operations are:
+
+`degree[u]++;`
+
+`degree[v]--;`
+
+The main starting vertex condition is:
+
+`degree[node] == 1`
+
+The main edge removal operation is:
+
+`adj[node].pop_back();`
+
+The main path construction operation is:
+
+`path.push_back(node);`
+
+The main path reversal operation is:
+
+`reverse(path.begin(), path.end());`
+
+The main answer construction operation is:
+
+`ans.push_back({path[i - 1], path[i]});`
+
+The entire algorithm can be summarized as:
+
+Convert Pairs Into a Directed Graph
+
+Calculate Outdegree - Indegree
+
+Find the Correct Starting Vertex
+
+Traverse and Remove Unused Edges
+
+Add Vertices to the Path During Backtracking
+
+Reverse the Eulerian Path
+
+Convert Consecutive Vertices Into Pairs
+
+Return the Valid Arrangement
+
+The central observation is that arranging all pairs so that the ending value of one pair matches the starting value of the next pair is exactly equivalent to traversing every directed edge of a graph exactly once.
+
+Instead of trying every possible permutation of pairs, we use Hierholzer's Algorithm to construct an Eulerian Path efficiently in O(N) expected time and O(N) auxiliary space.
