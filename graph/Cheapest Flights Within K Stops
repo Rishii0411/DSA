@@ -1,0 +1,922 @@
+2026-12-07|Cheapest Flights Within K Stops
+
+
+Question:
+
+Given a weighted directed graph of V vertices numbered from 0 to V - 1, represented by a 2D array edges[][], where each element edges[i] = {u, v, w} denotes a directed edge from vertex u to vertex v with cost w, along with three integers src, dst, and k.
+
+Find the minimum cost to travel from src to dst using at most k intermediate nodes. If no such path exists, return -1.
+
+Note: Since the graph is directed, the cost from vertex u to vertex v may differ from the cost from vertex v to vertex u.
+
+Approach:
+
+We can solve this problem using the Modified Bellman-Ford Algorithm.
+
+1. Understand the relationship between intermediate nodes and edges.
+
+   An intermediate node is a vertex that appears between the source and destination.
+
+   Consider the following paths:
+
+   \| Path | Intermediate Nodes | Edges Used |\
+   \|---|---:|---:|\
+   \| 0 -> 1 | 0 | 1 |\
+   \| 0 -> 1 -> 2 | 1 | 2 |\
+   \| 0 -> 1 -> 2 -> 3 | 2 | 3 |\
+   \| 0 -> 1 -> 2 -> 3 -> 4 | 3 | 4 |
+
+   Therefore:
+
+   `Number of edges = Number of intermediate nodes + 1`
+
+   Since we are allowed at most k intermediate nodes, we can use at most k + 1 edges.
+2. Understand the Bellman-Ford Algorithm.
+
+   The Bellman-Ford Algorithm finds shortest paths by repeatedly relaxing all the edges of a graph.
+
+   Edge relaxation means checking whether traveling through another vertex provides a cheaper path to the destination vertex.
+
+   Suppose we have an edge:
+
+   u -> v with cost w
+
+   If the minimum known cost to reach vertex u is dist[u], then the cost of reaching vertex v through u becomes:
+
+   `dist[u] + w`
+
+   If this new cost is smaller than the existing cost of reaching vertex v, update its distance.
+
+   The standard relaxation formula is:
+
+   `dist[v] = min(dist[v], dist[u] + w);`
+3. Create a distance array.
+
+   Create a distance array of size V and initialize every vertex with infinity.
+
+   `vector<long long> dist(V, INF);`
+
+   Here, dist[i] represents the minimum cost required to reach vertex i from the source using the currently permitted number of edges.
+
+   Initially, every vertex is considered unreachable.
+4. Initialize the source vertex.
+
+   The cost of reaching the source vertex from itself is zero.
+
+   `dist[src] = 0;`
+
+   For example, if V = 4 and src = 0:
+
+   `dist = [0, INF, INF, INF]`
+5. Perform exactly k + 1 rounds of edge relaxation.
+
+   The standard Bellman-Ford Algorithm performs up to V - 1 rounds of relaxation to find unrestricted shortest paths under the usual no-negative-cycle condition.
+
+   However, we are only allowed to use k + 1 edges.
+
+   Therefore, perform at most k + 1 rounds.
+
+   `for (int i = 0; i <= k; i++)`
+
+   After each round, we calculate the minimum cost of reaching every vertex using at most one additional edge.
+6. Create a temporary distance array.
+
+   At the beginning of every iteration, create a copy of the current distance array.
+
+   `vector<long long> temp = dist;`
+
+   This is the most important modification to the standard Bellman-Ford Algorithm.
+
+   We must ensure that every iteration allows only one additional edge.
+
+   Therefore, all calculations must use distances from the previous iteration, while all updated distances must be stored in the temporary array.
+7. Traverse every directed edge.
+
+   For every edge in edges, extract its three values.
+
+   `int u = edge[0];`
+
+   `int v = edge[1];`
+
+   `int w = edge[2];`
+
+   These represent a directed edge from u to v with cost w.
+8. Check whether the starting vertex is reachable.
+
+   If dist[u] is infinity, vertex u cannot currently be reached using the permitted number of edges.
+
+   Therefore, we cannot use this edge to reach vertex v.
+
+   Skip the edge.
+
+   `if (dist[u] == INF) continue;`
+9. Perform edge relaxation using the temporary array.
+
+   Calculate the new cost of reaching vertex v through vertex u.
+
+   `temp[v] = min(temp[v], dist[u] + w);`
+
+   Notice that we read the previous distance from dist[u], but update temp[v].
+
+   This prevents a newly updated distance from being reused within the same iteration.
+
+   As a result, every iteration allows at most one additional edge.
+10. Update the original distance array.
+
+    After processing all edges, replace the original distance array with the temporary distance array.
+
+    `dist = temp;`
+
+    The distance array now contains the minimum cost of reaching every vertex using at most the current number of allowed edges.
+11. Repeat until k + 1 rounds are completed.
+
+    The distance array represents the following information after each iteration:
+
+    \| Iteration | Maximum Edges | Maximum Intermediate Nodes |\
+    \|---:|---:|---:|\
+    \| Initially | 0 | No travel |\
+    \| 1 | 1 | 0 |\
+    \| 2 | 2 | 1 |\
+    \| 3 | 3 | 2 |\
+    \| k + 1 | k + 1 | k |
+12. Return the final answer.
+
+    After completing all iterations, check the distance of the destination vertex.
+
+    If dist[dst] is still infinity, no valid path exists within the allowed number of intermediate nodes.
+
+    Return -1.
+
+    Otherwise, return dist[dst].
+
+Solution:
+
+```
+class Solution {
+public:
+    int cheapestFlight(int V, vector<vector<int>>& edges,
+                       int src, int dst, int k) {
+
+        const long long INF = LLONG_MAX / 4;
+
+        vector<long long> dist(V, INF);
+
+        dist[src] = 0;
+
+        for (int i = 0; i <= k; i++) {
+
+            vector<long long> temp = dist;
+
+            for (auto& edge : edges) {
+
+                int u = edge[0];
+                int v = edge[1];
+                int w = edge[2];
+
+                if (dist[u] == INF) {
+                    continue;
+                }
+
+                temp[v] = min(temp[v], dist[u] + w);
+            }
+
+            dist = temp;
+        }
+
+        return dist[dst] == INF ? -1 : dist[dst];
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`V = 4`
+
+`edges = [[0,1,100], [1,2,100], [2,3,100], [0,2,500], [0,3,1000], [1,3,600]]`
+
+`src = 0`
+
+`dst = 3`
+
+`k = 1`
+
+The weighted directed graph contains the following edges:
+
+- 0 -> 1, Cost = 100
+- 1 -> 2, Cost = 100
+- 2 -> 3, Cost = 100
+- 0 -> 2, Cost = 500
+- 0 -> 3, Cost = 1000
+- 1 -> 3, Cost = 600
+
+Cheapest valid path for k = 1
+
+Since k = 1, we can use at most:
+
+`k + 1 = 2 edges`
+
+Therefore, we will perform two rounds of edge relaxation.
+
+Step 1: Initialize the distance array.
+
+`dist = [0, INF, INF, INF]`
+
+Only the source vertex is initially reachable.
+
+Step 2: Perform the first iteration.
+
+Create a temporary copy.
+
+`temp = [0, INF, INF, INF]`
+
+Process edge 0 -> 1 with cost 100.
+
+`temp[1] = min(INF, 0 + 100)`
+
+`temp[1] = 100`
+
+Process edge 1 -> 2 with cost 100.
+
+However:
+
+`dist[1] = INF`
+
+Therefore, skip this edge.
+
+Notice that temp[1] has already become 100, but we cannot use it because that would allow two edges in the first iteration.
+
+Process edge 2 -> 3 with cost 100.
+
+`dist[2] = INF`
+
+Skip this edge.
+
+Process edge 0 -> 2 with cost 500.
+
+`temp[2] = min(INF, 0 + 500)`
+
+`temp[2] = 500`
+
+Process edge 0 -> 3 with cost 1000.
+
+`temp[3] = min(INF, 0 + 1000)`
+
+`temp[3] = 1000`
+
+Process edge 1 -> 3 with cost 600.
+
+`dist[1] = INF`
+
+Skip this edge.
+
+After completing the first iteration:
+
+`temp = [0, 100, 500, 1000]`
+
+Update:
+
+`dist = [0, 100, 500, 1000]`
+
+These are the minimum costs of reaching every vertex using at most one edge.
+
+Step 3: Perform the second iteration.
+
+Create a temporary copy.
+
+`temp = [0, 100, 500, 1000]`
+
+Process edge 0 -> 1 with cost 100.
+
+`temp[1] = min(100, 0 + 100)`
+
+`temp[1] = 100`
+
+Process edge 1 -> 2 with cost 100.
+
+`temp[2] = min(500, 100 + 100)`
+
+`temp[2] = 200`
+
+Process edge 2 -> 3 with cost 100.
+
+`temp[3] = min(1000, 500 + 100)`
+
+`temp[3] = 600`
+
+Notice that we use dist[2] = 500 instead of temp[2] = 200.
+
+Using temp[2] would incorrectly allow three edges.
+
+Process edge 0 -> 2 with cost 500.
+
+`temp[2] = min(200, 0 + 500)`
+
+`temp[2] = 200`
+
+Process edge 0 -> 3 with cost 1000.
+
+`temp[3] = min(600, 0 + 1000)`
+
+`temp[3] = 600`
+
+Process edge 1 -> 3 with cost 600.
+
+`temp[3] = min(600, 100 + 600)`
+
+`temp[3] = 600`
+
+After completing the second iteration:
+
+`dist = [0, 100, 200, 600]`
+
+Step 4: Return the destination cost.
+
+`dist[3] = 600`
+
+The cheapest valid path is:
+
+0 -> 2 -> 3
+
+Total cost:
+
+`500 + 100 = 600`
+
+Final Answer: 600
+
+Complete Execution:
+
+Understand how the stop limit affects the answer
+
+k = 0k = 1k = 2
+
+Maximum edges
+
+# **2**
+
+Minimum cost
+
+# **600**
+
+| Iteration | dist[0] | dist[1] | dist[2] | dist[3] |
+| --------- | ------- | ------- | ------- | ------- |
+| Initial   | 0       | INF     | INF     | INF     |
+| 1         | 0       | 100     | 500     | 1000    |
+| 2         | 0       | 100     | 200     | **600** |
+
+Cheapest valid path
+
+## **0**
+
+## **2**
+
+## **3**
+
+500 + 100 = 600
+
+Why Do We Need a Temporary Distance Array?
+
+This is the most important concept in the entire problem.
+
+Consider:
+
+`edges = [[0,1,100], [1,2,100], [2,3,100]]`
+
+`src = 0`
+
+`dst = 3`
+
+`k = 0`
+
+Since k = 0, we cannot use any intermediate nodes.
+
+Therefore, we can use only one edge.
+
+The correct answer is -1 because there is no direct edge from vertex 0 to vertex 3.
+
+Suppose we use the standard Bellman-Ford relaxation directly on the original distance array.
+
+`dist[v] = min(dist[v], dist[u] + w);`
+
+Initially:
+
+`dist = [0, INF, INF, INF]`
+
+Process edge 0 -> 1.
+
+`dist = [0, 100, INF, INF]`
+
+Process edge 1 -> 2.
+
+Since dist[1] has already been updated, we can immediately use it.
+
+`dist = [0, 100, 200, INF]`
+
+Process edge 2 -> 3.
+
+`dist = [0, 100, 200, 300]`
+
+After just one iteration, we have traveled through three edges.
+
+This violates the given restriction.
+
+Incorrect Answer: 300
+
+Now consider the modified approach using a temporary distance array.
+
+Without temporary array
+
+One iteration
+
+3 edges used
+
+Incorrect result: 300
+
+With temporary array
+
+One iteration
+
+1 edge used
+
+Correct result: -1
+
+Initially:
+
+`dist = [0, INF, INF, INF]`
+
+`temp = [0, INF, INF, INF]`
+
+Process edge 0 -> 1.
+
+`temp[1] = 100`
+
+Process edge 1 -> 2.
+
+Since dist[1] is still infinity, skip this edge.
+
+Process edge 2 -> 3.
+
+Since dist[2] is still infinity, skip this edge.
+
+After completing the iteration:
+
+`dist = [0, 100, INF, INF]`
+
+The destination remains unreachable.
+
+Correct Answer: -1
+
+Therefore, using a temporary distance array ensures that every iteration permits only one additional edge, regardless of the order in which the edges are processed.
+
+Why Do We Initialize temp With dist Instead of Infinity?
+
+Consider:
+
+`edges = [[0,1,100], [1,2,100], [0,2,50]]`
+
+`src = 0`
+
+`dst = 2`
+
+`k = 1`
+
+We are allowed to use at most two edges.
+
+There are two possible paths.
+
+Path 1:
+
+0 -> 2
+
+Cost = 50
+
+Edges = 1
+
+Path 2:
+
+0 -> 1 -> 2
+
+Cost = 200
+
+Edges = 2
+
+The correct answer is 50 because the problem allows at most two edges, not exactly two edges.
+
+If we initialize the temporary array with infinity during every iteration, we would calculate paths using exactly the current number of edges and could lose cheaper paths using fewer edges.
+
+However, by using:
+
+`vector<long long> temp = dist;`
+
+We preserve all previously discovered cheaper paths.
+
+Therefore, the algorithm correctly considers paths using any number of edges from zero to k + 1.
+
+Understanding the Dynamic Programming Concept:
+
+We can also understand this problem as a Dynamic Programming problem.
+
+Define:
+
+`dp[i][v]`
+
+This represents the minimum cost of reaching vertex v from src using at most i edges.
+
+Base Case:
+
+`dp[0][src] = 0`
+
+For every other vertex:
+
+`dp[0][v] = INF`
+
+For every directed edge u -> v with cost w, we have two choices.
+
+1\. Do not use an additional edge.
+
+&#x20;  Preserve the previous minimum cost.
+
+`dp[i][v] = dp[i - 1][v]`
+
+2\. Use the directed edge u -> v.
+
+&#x20;  Reach vertex u using at most i - 1 edges and then travel from u to v.
+
+`dp[i][v] = min(dp[i][v], dp[i - 1][u] + w)`
+
+The recurrence relation is:
+
+\\[ dp[i][v]=\min\left(dp[i-1][v],\min\_{(u,v,w)\in E}(dp[i-1][u]+w)\right) \\]
+
+The final answer is:
+
+`dp[k + 1][dst]`
+
+However, we do not need to store the entire 2D DP array.
+
+Every current DP state depends only on the previous iteration.
+
+Therefore, we can optimize the space using two one-dimensional arrays.
+
+- dist represents the previous DP row.
+- temp represents the current DP row.
+
+This technique is called Space-Optimized Dynamic Programming.
+
+Why Can't We Directly Use Standard Dijkstra's Algorithm?
+
+Dijkstra's Algorithm normally finds the minimum cost of reaching every vertex without considering the number of edges used.
+
+However, the cheapest path to an intermediate vertex may use too many stops.
+
+Consider:
+
+`edges = [[0,1,1], [1,2,1], [0,2,5], [2,3,1]]`
+
+`src = 0`
+
+`dst = 3`
+
+`k = 1`
+
+There are two ways to reach vertex 2.
+
+Path 1:
+
+0 -> 1 -> 2
+
+Cost = 2
+
+Edges used = 2
+
+Path 2:
+
+0 -> 2
+
+Cost = 5
+
+Edges used = 1
+
+Standard Dijkstra's Algorithm prefers Path 1 because its cost is smaller.
+
+However, after reaching vertex 2 through Path 1, we cannot travel to vertex 3 because that would require three edges.
+
+The valid path is:
+
+0 -> 2 -> 3
+
+Total cost:
+
+`5 + 1 = 6`
+
+Therefore, we cannot simply discard a more expensive path to an intermediate vertex if it uses fewer edges.
+
+A modified Dijkstra's Algorithm can solve this problem by maintaining both cost and the number of edges used as part of its state, assuming nonnegative edge weights.
+
+However, the Modified Bellman-Ford Algorithm provides a simpler solution because each iteration automatically controls the number of edges.
+
+Alternative Approach: Modified Dijkstra's Algorithm
+
+We can use a minimum priority queue that stores three values:
+
+- Total traveling cost.
+- Current vertex.
+- Number of edges used.
+
+Instead of maintaining a one-dimensional distance array, maintain a 2D distance array.
+
+`dist[node][usedEdges]`
+
+This represents the minimum cost of reaching a particular vertex using exactly usedEdges edges.
+
+We must keep separate distance values for different numbers of edges because reaching a vertex with fewer edges may provide more opportunities to reach the destination.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int cheapestFlight(int V, vector<vector<int>>& edges,
+                       int src, int dst, int k) {
+
+        vector<vector<pair<int, int>>> adj(V);
+
+        for (auto& edge : edges) {
+            adj[edge[0]].push_back({edge[1], edge[2]});
+        }
+
+        const long long INF = LLONG_MAX / 4;
+
+        vector<vector<long long>> dist(
+            V, vector<long long>(k + 2, INF)
+        );
+
+        using State = tuple<long long, int, int>;
+
+        priority_queue<State, vector<State>,
+                       greater<State>> pq;
+
+        dist[src][0] = 0;
+
+        pq.push({0, src, 0});
+
+        while (!pq.empty()) {
+
+            auto [cost, node, usedEdges] = pq.top();
+            pq.pop();
+
+            if (cost > dist[node][usedEdges]) {
+                continue;
+            }
+
+            if (node == dst) {
+                return cost;
+            }
+
+            if (usedEdges == k + 1) {
+                continue;
+            }
+
+            for (auto& [neighbor, weight] : adj[node]) {
+
+                long long newCost = cost + weight;
+
+                if (newCost < dist[neighbor][usedEdges + 1]) {
+
+                    dist[neighbor][usedEdges + 1] = newCost;
+
+                    pq.push({
+                        newCost,
+                        neighbor,
+                        usedEdges + 1
+                    });
+                }
+            }
+        }
+
+        return -1;
+    }
+};
+```
+
+This approach can terminate immediately when the cheapest valid destination state is removed from the priority queue.
+
+However, this early termination is correct only when all edge weights are nonnegative.
+
+Why Does the Modified Bellman-Ford Algorithm Guarantee the Correct Answer?
+
+We can prove its correctness using the number of relaxation rounds.
+
+Initially:
+
+Before performing any iteration, only the source vertex is reachable with zero cost.
+
+Therefore, the distance array correctly represents all paths using zero edges.
+
+After the first iteration:
+
+We use only the distances from the initial array.
+
+Therefore, we can travel through at most one edge.
+
+After the second iteration:
+
+We use distances calculated during the first iteration.
+
+Therefore, we can travel through at most two edges.
+
+After the third iteration:
+
+We use distances calculated during the second iteration.
+
+Therefore, we can travel through at most three edges.
+
+In general, after i iterations, dist[v] represents the minimum cost of reaching vertex v using at most i edges.
+
+Every valid path using at most i edges either:
+
+- Already uses at most i - 1 edges.
+- Reaches some vertex u using at most i - 1 edges and then uses one final edge from u to v.
+
+Our relaxation formula considers both possibilities.
+
+Therefore, after k + 1 iterations, dist[dst] represents the minimum cost of reaching the destination using at most k + 1 edges.
+
+Since k + 1 edges correspond to at most k intermediate nodes, the algorithm satisfies the given restriction.
+
+Complexity Analysis:
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of directed edges.
+
+K = Maximum number of allowed intermediate nodes.
+
+1. Time Complexity: O((K + 1) × (V + E))
+
+   Initializing the distance array requires O(V) time.
+
+   We perform K + 1 rounds of relaxation.
+
+   During every round:
+
+   Creating a temporary copy of the distance array requires O(V) time.
+
+   Traversing all edges requires O(E) time.
+
+   Updating the distance array requires O(V) time.
+
+   Therefore, the time complexity of one iteration is:
+
+   `O(V + E)`
+
+   Since there are K + 1 iterations:
+
+   `O((K + 1) × (V + E))`
+
+   When the number of edges dominates the number of vertices, this is commonly simplified to O((K + 1) × E).
+2. Space Complexity: O(V)
+
+   The original distance array requires O(V) space.
+
+   The temporary distance array also requires O(V) space.
+
+   Therefore:
+
+   `O(V) + O(V) = O(V)`
+
+   The given edge list is excluded from the auxiliary space calculation.
+3. Complexity of Modified Dijkstra's Algorithm.
+
+   The algorithm maintains up to V × (K + 2) different states.
+
+   Every state represents a vertex combined with the number of edges used.
+
+   Up to E × (K + 1) edge transitions may be examined.
+
+   With the lazy priority queue implementation shown above:
+
+   Time Complexity:
+
+   `O(V(K + 2) + E(K + 1) log(E(K + 1) + 2))`
+
+   Auxiliary Space Complexity:
+
+   `O(V(K + 2) + E(K + 1))`
+
+   This includes the adjacency list, 2D distance array, and priority queue.
+
+Comparison Between Approaches:
+
+| Property                      | Modified Bellman-Ford             | Modified Dijkstra                |
+| ----------------------------- | --------------------------------- | -------------------------------- |
+| Main technique                | Edge relaxation                   | Priority queue                   |
+| Dynamic programming           | Yes                               | State-based                      |
+| Stop restriction              | Number of iterations              | Edges used in state              |
+| Negative edge weights         | Supported for bounded walks       | Not supported                    |
+| Additional graph construction | Not required                      | Required                         |
+| Auxiliary space               | O(V)                              | Higher                           |
+| Early termination             | Possible when no distances change | When destination state is popped |
+| Implementation                | Simple                            | More complex                     |
+
+The Modified Bellman-Ford Algorithm is a particularly suitable choice because the input is already represented as an edge list, and we can enforce the stop restriction directly through the number of iterations.
+
+Edge Cases:
+
+| Condition                                        | Result                              |
+| ------------------------------------------------ | ----------------------------------- |
+| k = 0                                            | Only direct travel is allowed       |
+| Source equals destination with nonnegative costs | 0                                   |
+| No path exists                                   | -1                                  |
+| Path exists but requires too many stops          | -1                                  |
+| Multiple valid paths exist                       | Minimum valid cost                  |
+| Direct path is cheaper than indirect paths       | Direct path cost                    |
+| Graph contains disconnected components           | Unreachable vertices remain INF     |
+| Multiple edges between two vertices              | Cheapest valid option is considered |
+| Graph contains cycles                            | Number of edges remains restricted  |
+| Graph contains zero-cost edges                   | Handled correctly                   |
+| Edge list is empty and src != dst                | -1                                  |
+
+Important Points:
+
+1. The problem is a constrained shortest-path problem.
+2. Intermediate nodes do not include the source and destination.
+3. At most k intermediate nodes means at most k + 1 edges.
+4. Standard Dijkstra's Algorithm using only one distance per vertex is insufficient.
+5. The Modified Bellman-Ford Algorithm performs k + 1 rounds of edge relaxation.
+6. Every iteration allows at most one additional edge.
+7. Always create a temporary copy of the distance array before relaxing edges.
+8. Read distances from the original array and write updated distances into the temporary array.
+9. Updating the original distance array directly can violate the stop restriction.
+10. Copying the previous distances preserves cheaper paths using fewer edges.
+11. We must skip edges whose starting vertices are currently unreachable.
+12. The graph is directed, so we must not automatically insert reverse edges.
+13. We do not need a visited array in the Modified Bellman-Ford Algorithm.
+14. Using long long for distance calculations helps prevent integer overflow.
+15. The problem does not require exactly k intermediate nodes.
+16. The Modified Bellman-Ford Algorithm is a space-optimized Dynamic Programming solution.
+17. The solution uses `cheapestFlight()` as the function name because the original function signature was not provided.
+18. The implementation assumes the final answer fits within an integer. If larger answers are permitted, change the return type to long long.
+19. The Modified Dijkstra approach assumes nonnegative edge weights and uses C++17 structured bindings.
+20. If negative weights are allowed, the Bellman-Ford solution finds the cheapest bounded walk, which may revisit vertices. Standard travel-cost problems generally use nonnegative weights.
+
+Key Concept:
+
+The most important concepts used in this problem are the Modified Bellman-Ford Algorithm, Edge Relaxation, Constrained Shortest Paths, and Space-Optimized Dynamic Programming.
+
+The main relationship between stops and edges is:
+
+`Maximum edges = k + 1`
+
+The main source initialization operation is:
+
+`dist[src] = 0;`
+
+The main iteration condition is:
+
+`for (int i = 0; i <= k; i++)`
+
+The main temporary array creation operation is:
+
+`vector<long long> temp = dist;`
+
+The main reachability condition is:
+
+`dist[u] != INF`
+
+The main edge relaxation formula is:
+
+`temp[v] = min(temp[v], dist[u] + w);`
+
+The main distance update operation is:
+
+`dist = temp;`
+
+The main answer condition is:
+
+`return dist[dst] == INF ? -1 : dist[dst];`
+
+The entire algorithm can be summarized as:
+
+Initialize All Distances With Infinity
+
+Set Source Distance to Zero
+
+Perform K + 1 Relaxation Rounds
+
+Create a Temporary Distance Array in Every Round
+
+Relax All Edges Using Previous Distances
+
+Update the Original Distance Array
+
+Check Whether the Destination Is Reachable
+
+Return the Minimum Valid Cost
+
+The central observation is that each round of relaxation must allow only one additional edge. By separating the previous distances from the newly calculated distances, we can guarantee that the algorithm never exceeds the permitted number of intermediate nodes.
+
+Using the Modified Bellman-Ford Algorithm, we can efficiently find the cheapest valid path in O((K + 1) × (V + E)) time and O(V) auxiliary space.
