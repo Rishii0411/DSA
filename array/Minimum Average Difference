@@ -1,0 +1,840 @@
+2026-12-08|Minimum Average Difference
+
+Question:
+You are given a 0-indexed integer array nums of length n.
+
+The average difference of index i is the absolute difference between the average of the first i + 1 elements of nums and the average of the last n - i - 1 elements.
+
+Both averages should be rounded down to the nearest integer.
+
+Return the index with the minimum average difference. If there are multiple such indices, return the smallest one.
+
+Note:
+
+- The absolute difference of two numbers is the absolute value of their difference.
+- The average of n elements is the sum of the n elements divided using integer division by n.
+- The average of zero elements is considered to be zero.
+
+Approach:
+We can efficiently solve this problem using the Prefix Sum technique without creating an additional prefix sum array.
+
+1. Calculate the total sum of the array.
+
+   Traverse the entire array and calculate the sum of all elements.
+
+   `long long totalSum = 0;`
+
+   For every element:
+
+   `totalSum += num;`
+
+   We use long long because the sum of multiple integer elements may exceed the maximum capacity of the int data type.
+
+   For example:
+
+   `nums = [2, 5, 3, 9, 5, 3]`
+
+   `totalSum = 27`
+2. Initialize the required variables.
+
+   Initialize the running prefix sum:
+
+   `long long prefixSum = 0;`
+
+   Initialize the minimum average difference:
+
+   `long long minDiff = LLONG_MAX;`
+
+   Initialize the answer index:
+
+   `int ans = 0;`
+
+   The prefixSum variable stores the sum of elements from index 0 to the current index.
+3. Traverse the array from left to right.
+
+   Iterate through every index from 0 to n - 1.
+
+   Treat each index as a possible answer.
+4. Update the prefix sum.
+
+   Add the current element to prefixSum.
+
+   `prefixSum += nums[i];`
+
+   After this operation, prefixSum represents the sum of the first i + 1 elements.
+
+   For example, at index 2:
+
+   `prefixSum = 2 + 5 + 3 = 10`
+5. Calculate the remaining suffix sum.
+
+   Since we already know the total sum and the prefix sum, we can calculate the suffix sum without traversing the remaining elements.
+
+   `long long suffixSum = totalSum - prefixSum;`
+
+   For example, at index 2:
+
+   `suffixSum = 27 - 10 = 17`
+
+   The suffix contains:
+
+   `[9, 5, 3]`
+
+   This is the main optimization of the prefix sum approach.
+6. Calculate the number of elements in both portions.
+
+   The left portion contains:
+
+   `leftCount = i + 1`
+
+   The right portion contains:
+
+   `rightCount = n - i - 1`
+
+   For example, if n = 6 and i = 2:
+
+   `leftCount = 3`
+
+   `rightCount = 3`
+7. Calculate the left average.
+
+   Divide the prefix sum by the number of elements in the left portion.
+
+   `leftAvg = prefixSum / (i + 1);`
+
+   For nonnegative numbers, integer division automatically removes the fractional part and rounds down.
+
+   For example:
+
+   `10 / 3 = 3`
+8. Calculate the right average.
+
+   Divide the suffix sum by the number of elements in the right portion.
+
+   `rightAvg = suffixSum / (n - i - 1);`
+
+   However, when i is the last index, the right portion contains zero elements.
+
+   According to the question, its average must be zero.
+
+   Therefore, we use:
+
+   `rightAvg = (i == n - 1) ? 0 : suffixSum / (n - i - 1);`
+
+   This also prevents division by zero.
+9. Calculate the absolute average difference.
+
+   `long long diff = abs(leftAvg - rightAvg);`
+
+   The absolute value ensures that the difference is always nonnegative.
+
+   For example:
+
+   `leftAvg = 3`
+
+   `rightAvg = 5`
+
+   `diff = abs(3 - 5) = 2`
+10. Update the minimum difference and answer index.
+
+    If the current difference is strictly smaller than minDiff, update both variables.
+
+    `if (diff < minDiff)`
+
+    `minDiff = diff;`
+
+    `ans = i;`
+
+    Notice that we use the strictly smaller condition rather than smaller than or equal to.
+
+    Since we traverse the array from left to right, this ensures that the smallest index is preserved when multiple indices have the same minimum difference.
+11. Return the final answer.
+
+    After processing all indices, return ans.
+
+Solution:
+
+```
+class Solution {
+public:
+    int minimumAverageDifference(vector<int>& nums) {
+        int n = nums.size();
+
+        long long totalSum = 0;
+        long long prefixSum = 0;
+        long long minDiff = LLONG_MAX;
+
+        int ans = 0;
+
+        for (int num : nums) {
+            totalSum += num;
+        }
+
+        for (int i = 0; i < n; i++) {
+            prefixSum += nums[i];
+
+            long long suffixSum = totalSum - prefixSum;
+
+            long long leftAvg = prefixSum / (i + 1);
+
+            long long rightAvg = 0;
+
+            if (i != n - 1) {
+                rightAvg = suffixSum / (n - i - 1);
+            }
+
+            long long diff = abs(leftAvg - rightAvg);
+
+            if (diff < minDiff) {
+                minDiff = diff;
+                ans = i;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`nums = [2, 5, 3, 9, 5, 3]`
+
+`n = 6`
+
+Step 1: Calculate the total sum.
+
+`totalSum = 2 + 5 + 3 + 9 + 5 + 3`
+
+`totalSum = 27`
+
+Initialize:
+
+`prefixSum = 0`
+
+`minDiff = LLONG_MAX`
+
+`ans = 0`
+
+Step 2: Process index 0.
+
+Current element = 2
+
+Left portion:
+
+`[2]`
+
+Right portion:
+
+`[5, 3, 9, 5, 3]`
+
+Calculate:
+
+`prefixSum = 2`
+
+`suffixSum = 27 - 2 = 25`
+
+`leftAvg = 2 / 1 = 2`
+
+`rightAvg = 25 / 5 = 5`
+
+`diff = abs(2 - 5) = 3`
+
+Since 3 is smaller than minDiff, update:
+
+`minDiff = 3`
+
+`ans = 0`
+
+Step 3: Process index 1.
+
+Current element = 5
+
+Left portion:
+
+`[2, 5]`
+
+Right portion:
+
+`[3, 9, 5, 3]`
+
+Calculate:
+
+`prefixSum = 2 + 5 = 7`
+
+`suffixSum = 27 - 7 = 20`
+
+`leftAvg = 7 / 2 = 3`
+
+`rightAvg = 20 / 4 = 5`
+
+`diff = abs(3 - 5) = 2`
+
+Since 2 is smaller than 3, update:
+
+`minDiff = 2`
+
+`ans = 1`
+
+Step 4: Process index 2.
+
+Current element = 3
+
+Left portion:
+
+`[2, 5, 3]`
+
+Right portion:
+
+`[9, 5, 3]`
+
+Calculate:
+
+`prefixSum = 7 + 3 = 10`
+
+`suffixSum = 27 - 10 = 17`
+
+`leftAvg = 10 / 3 = 3`
+
+`rightAvg = 17 / 3 = 5`
+
+`diff = abs(3 - 5) = 2`
+
+The current difference is equal to minDiff.
+
+Since we need the smallest index, do not update the answer.
+
+`minDiff = 2`
+
+`ans = 1`
+
+Step 5: Process index 3.
+
+Current element = 9
+
+Left portion:
+
+`[2, 5, 3, 9]`
+
+Right portion:
+
+`[5, 3]`
+
+Calculate:
+
+`prefixSum = 10 + 9 = 19`
+
+`suffixSum = 27 - 19 = 8`
+
+`leftAvg = 19 / 4 = 4`
+
+`rightAvg = 8 / 2 = 4`
+
+`diff = abs(4 - 4) = 0`
+
+Since 0 is smaller than 2, update:
+
+`minDiff = 0`
+
+`ans = 3`
+
+Step 6: Process index 4.
+
+Current element = 5
+
+Left portion:
+
+`[2, 5, 3, 9, 5]`
+
+Right portion:
+
+`[3]`
+
+Calculate:
+
+`prefixSum = 19 + 5 = 24`
+
+`suffixSum = 27 - 24 = 3`
+
+`leftAvg = 24 / 5 = 4`
+
+`rightAvg = 3 / 1 = 3`
+
+`diff = abs(4 - 3) = 1`
+
+Since 1 is greater than minDiff, do not update the answer.
+
+`ans = 3`
+
+Step 7: Process index 5.
+
+Current element = 3
+
+Left portion:
+
+`[2, 5, 3, 9, 5, 3]`
+
+Right portion:
+
+`[]`
+
+Calculate:
+
+`prefixSum = 24 + 3 = 27`
+
+`suffixSum = 27 - 27 = 0`
+
+`leftAvg = 27 / 6 = 4`
+
+Since the right portion contains zero elements:
+
+`rightAvg = 0`
+
+`diff = abs(4 - 0) = 4`
+
+Since 4 is greater than minDiff, do not update the answer.
+
+Complete Execution:
+
+| Index | Prefix Sum | Suffix Sum | Left Avg | Right Avg | Difference | Answer |
+| ----- | ---------- | ---------- | -------- | --------- | ---------- | ------ |
+| 0     | 2          | 25         | 2        | 5         | 3          | 0      |
+| 1     | 7          | 20         | 3        | 5         | 2          | 1      |
+| 2     | 10         | 17         | 3        | 5         | 2          | 1      |
+| 3     | 19         | 8          | 4        | 4         | 0          | 3      |
+| 4     | 24         | 3          | 4        | 3         | 1          | 3      |
+| 5     | 27         | 0          | 4        | 0         | 4          | 3      |
+
+Minimum Average Difference: 0
+
+Final Answer: 3
+
+Understanding the Prefix Sum Technique:
+
+A prefix sum represents the cumulative sum of elements from the beginning of an array up to a particular index.
+
+Consider:
+
+`nums = [2, 5, 3, 9, 5, 3]`
+
+The corresponding prefix sums are:
+
+| Index | Element | Prefix Sum | Remaining Suffix Sum |
+| ----- | ------- | ---------- | -------------------- |
+| 0     | 2       | 2          | 25                   |
+| 1     | 5       | 7          | 20                   |
+| 2     | 3       | 10         | 17                   |
+| 3     | 9       | 19         | 8                    |
+| 4     | 5       | 24         | 3                    |
+| 5     | 3       | 27         | 0                    |
+
+At every index, the following relationship holds:
+
+`totalSum = prefixSum + suffixSum`
+
+Rearranging this relationship:
+
+`suffixSum = totalSum - prefixSum`
+
+Therefore, once we know the total sum and the current prefix sum, we can calculate the remaining suffix sum in O(1) time.
+
+We do not need to traverse the right portion separately.
+
+Why Do We Not Need a Prefix Sum Array?
+
+Normally, the prefix sum technique uses an additional array to store cumulative sums.
+
+For example:
+
+`prefix = [2, 7, 10, 19, 24, 27]`
+
+However, in this problem, we process indices sequentially from left to right.
+
+To calculate the current prefix sum, we only need the previous prefix sum and the current element.
+
+`prefixSum += nums[i];`
+
+We never need to access an older prefix sum after processing its index.
+
+Therefore, a single variable is sufficient.
+
+This reduces the auxiliary space complexity from O(N) to O(1).
+
+Why Do We Use a Strictly Smaller Condition?
+
+The question requires returning the smallest index when multiple indices have the same minimum average difference.
+
+Consider:
+
+`nums = [5, 5, 5, 5]`
+
+| Index | Left Average | Right Average | Difference |
+| ----- | ------------ | ------------- | ---------- |
+| 0     | 5            | 5             | 0          |
+| 1     | 5            | 5             | 0          |
+| 2     | 5            | 5             | 0          |
+| 3     | 5            | 0             | 5          |
+
+Indices 0, 1, and 2 all have the same minimum average difference.
+
+The correct answer is 0.
+
+If we use:
+
+`if (diff <= minDiff)`
+
+The answer will be updated whenever an equal difference is encountered.
+
+This would incorrectly return index 2.
+
+However, using:
+
+`if (diff < minDiff)`
+
+Updates the answer only when a strictly smaller difference is discovered.
+
+Therefore, index 0 remains the answer.
+
+Why Do We Use Long Long Instead of Int?
+
+The individual elements of nums may fit within an integer, but their total sum may exceed the integer limit.
+
+For example, suppose:
+
+`n = 100000`
+
+Every element is 100000.
+
+The total sum becomes:
+
+`100000 × 100000 = 10000000000`
+
+However, the maximum value of a standard 32-bit signed integer is:
+
+`2147483647`
+
+Therefore, storing the total sum in an int variable would cause integer overflow.
+
+Using long long prevents this problem under the standard constraints.
+
+We use long long for totalSum, prefixSum, suffixSum, averages, and their difference.
+
+Why Do We Handle the Last Index Separately?
+
+When i = n - 1, the left portion contains the entire array.
+
+The right portion contains no elements.
+
+Therefore:
+
+`rightCount = n - (n - 1) - 1 = 0`
+
+If we directly calculate:
+
+`rightAvg = suffixSum / rightCount;`
+
+It would result in division by zero.
+
+The question explicitly states that the average of zero elements is zero.
+
+Therefore, we initialize rightAvg to zero and calculate it only when the right portion is nonempty.
+
+`if (i != n - 1)`
+
+This ensures that the last index is handled correctly.
+
+Why Do We Not Use Floating-Point Division?
+
+The question requires both averages to be rounded down to integers before calculating their difference.
+
+Consider:
+
+`leftSum = 7`
+
+`leftCount = 2`
+
+`rightSum = 11`
+
+`rightCount = 3`
+
+Using floating-point division:
+
+`leftAvg = 3.5`
+
+`rightAvg = 3.666...`
+
+However, the required integer averages are:
+
+`leftAvg = 3`
+
+`rightAvg = 3`
+
+Therefore:
+
+`diff = abs(3 - 3) = 0`
+
+We must calculate the integer averages separately before finding their absolute difference.
+
+Using floating-point averages could produce an incorrect result.
+
+Handling Negative Numbers:
+
+The main solution assumes nonnegative array elements, as specified in the standard version of this problem.
+
+However, the provided question does not explicitly mention that restriction.
+
+In C++, integer division truncates toward zero, which differs from rounding down when negative numbers are involved.
+
+For example:
+
+`-7 / 2 = -3` using C++ integer division.
+
+But mathematically, rounding down gives -4.
+
+If negative numbers are permitted and mathematical floor division is required, use the following implementation.
+
+```
+class Solution {
+private:
+    long long floorDivide(long long sum, int count) {
+        long long result = sum / count;
+
+        if (sum < 0 && sum % count != 0) {
+            result--;
+        }
+
+        return result;
+    }
+
+public:
+    int minimumAverageDifference(vector<int>& nums) {
+        int n = nums.size();
+
+        long long totalSum = 0;
+        long long prefixSum = 0;
+        long long minDiff = LLONG_MAX;
+
+        int ans = 0;
+
+        for (int num : nums) {
+            totalSum += num;
+        }
+
+        for (int i = 0; i < n; i++) {
+            prefixSum += nums[i];
+
+            long long suffixSum = totalSum - prefixSum;
+
+            long long leftAvg = floorDivide(
+                prefixSum, i + 1
+            );
+
+            long long rightAvg = 0;
+
+            if (i != n - 1) {
+                rightAvg = floorDivide(
+                    suffixSum, n - i - 1
+                );
+            }
+
+            long long diff = abs(leftAvg - rightAvg);
+
+            if (diff < minDiff) {
+                minDiff = diff;
+                ans = i;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+Both implementations have the same time and space complexity.
+
+Can We Stop Early When the Difference Becomes Zero?
+
+Yes.
+
+The absolute difference can never be negative.
+
+Therefore, zero is the smallest possible average difference.
+
+Since we traverse the indices in ascending order, the first index having a difference of zero must be the smallest optimal index.
+
+We can add the following condition immediately after calculating diff:
+
+`if (diff == 0) return i;`
+
+This can avoid unnecessary iterations.
+
+However, the worst-case time complexity remains O(N), because we still need to calculate the total sum of the array.
+
+Why Not Use a Brute Force Approach?
+
+A brute force approach would calculate the left sum and right sum independently for every index.
+
+For every index i, we would traverse:
+
+- All elements from index 0 to i.
+- All elements from index i + 1 to n - 1.
+
+Together, these traversals require O(N) time for each index.
+
+Since there are N possible indices, the overall time complexity becomes O(N²).
+
+The prefix sum approach avoids repeatedly calculating the same sums.
+
+Comparison Between Approaches:
+
+| Property                  | Brute Force | Prefix Sum Array | Running Prefix Sum |
+| ------------------------- | ----------- | ---------------- | ------------------ |
+| Time Complexity           | O(N²)       | O(N)             | O(N)               |
+| Auxiliary Space           | O(1)        | O(N)             | O(1)               |
+| Repeated sum calculation  | Yes         | No               | No                 |
+| Additional array required | No          | Yes              | No                 |
+| Suitable for large inputs | No          | Yes              | Yes                |
+
+The running prefix sum approach is preferable because it achieves linear time without requiring an additional array.
+
+Why Does the Algorithm Guarantee the Correct Answer?
+
+There are four important observations.
+
+1. The prefix sum is always correct.
+
+   At every index i, prefixSum contains the sum of all elements from index 0 to i.
+2. The suffix sum is always correct.
+
+   Subtracting the prefix sum from the total sum gives the sum of all elements after index i.
+3. Every possible index is considered.
+
+   We calculate the average difference for every index and maintain the smallest difference encountered.
+4. The smallest optimal index is preserved.
+
+   Since we traverse from left to right and update the answer only when a strictly smaller difference is discovered, equal differences cannot replace an earlier index.
+
+Therefore, the algorithm correctly returns the smallest index having the minimum average difference.
+
+Complexity Analysis:
+
+Let N be the total number of elements in the array.
+
+1. Time Complexity: O(N)
+
+   Calculating the total sum requires one complete traversal.
+
+   Time required:
+
+   `O(N)`
+
+   Calculating the average difference for every index requires another complete traversal.
+
+   Every iteration performs a constant number of arithmetic operations.
+
+   Time required:
+
+   `O(N)`
+
+   Therefore, the overall time complexity is:
+
+   `O(N) + O(N) = O(N)`
+2. Space Complexity: O(1)
+
+   We only maintain a constant number of variables:
+
+   totalSum, prefixSum, suffixSum, leftAvg, rightAvg, minDiff, diff, and ans.
+
+   No additional array, hash map, stack, or recursion is required.
+
+   Therefore, the auxiliary space complexity is:
+
+   `O(1)`
+
+Edge Cases:
+
+| Input              | Output | Explanation                                |
+| ------------------ | ------ | ------------------------------------------ |
+| [0]                | 0      | Only one possible index                    |
+| [10]               | 0      | Only one possible index                    |
+| [0, 0, 0]          | 0      | All differences are zero                   |
+| [5, 5, 5, 5]       | 0      | Smallest index among equal differences     |
+| [1, 2]             | 0      | Both indices have difference 1             |
+| [10, 0]            | 1      | Last index has a smaller difference        |
+| [1, 2, 3, 4, 5]    | 0      | Multiple indices have minimum difference 2 |
+| [2, 5, 3, 9, 5, 3] | 3      | Both averages become 4                     |
+| [100000, 100000]   | 0      | Both portions have equal averages          |
+
+Important Points:
+
+1. The left portion includes the current index.
+2. The right portion starts from index i + 1.
+3. The left portion contains i + 1 elements.
+4. The right portion contains n - i - 1 elements.
+5. Calculate the total sum only once.
+6. Maintain a running prefix sum instead of repeatedly calculating the left sum.
+7. Calculate the suffix sum by subtracting the prefix sum from the total sum.
+8. Use integer averages before calculating their absolute difference.
+9. Handle the empty right portion separately to prevent division by zero.
+10. Use long long to prevent integer overflow.
+11. Use a strictly smaller comparison to preserve the smallest optimal index.
+12. No sorting is required because the original indices must be preserved.
+13. No additional prefix sum array is required.
+14. A difference of zero is the smallest possible difference.
+15. We can terminate early when the first zero difference is discovered.
+16. The main implementation assumes a nonempty array containing nonnegative integers. The alternative implementation handles negative integers with mathematical floor division.
+17. The running prefix sum technique achieves O(N) time and O(1) auxiliary space.
+
+Key Concept:
+
+The most important concepts used in this problem are Prefix Sum, Running Sum, Integer Division, and Linear Traversal.
+
+The main prefix sum calculation is:
+
+`prefixSum += nums[i];`
+
+The main suffix sum calculation is:
+
+`suffixSum = totalSum - prefixSum;`
+
+The main left average calculation is:
+
+`leftAvg = prefixSum / (i + 1);`
+
+The main right average calculation is:
+
+`rightAvg = (i == n - 1) ? 0 : suffixSum / (n - i - 1);`
+
+The main average difference calculation is:
+
+`diff = abs(leftAvg - rightAvg);`
+
+The main answer update condition is:
+
+`if (diff < minDiff)`
+
+The entire algorithm can be summarized as:
+
+Calculate the Total Sum
+
+Initialize the Running Prefix Sum
+
+Traverse Every Index From Left to Right
+
+Update the Prefix Sum
+
+Calculate the Remaining Suffix Sum
+
+Calculate Both Integer Averages
+
+Find Their Absolute Difference
+
+Update the Answer Only for a Smaller Difference
+
+Return the Smallest Optimal Index
+
+The central observation is that we do not need to calculate the sum of both portions independently for every index. Once we know the total sum and the running prefix sum, the suffix sum can be calculated in constant time.
+
+By using this mathematical relationship, we reduce the time complexity from O(N²) to O(N) while maintaining O(1) auxiliary space.
