@@ -1,0 +1,846 @@
+2026-12-08|Minimum Spanning Tree Using Prim's Algorithm
+
+Question:
+Given an undirected, weighted, and connected graph represented by an adjacency list adj[][][], where adj[u] contains pairs [v, w] representing an edge between vertices u and v with weight w.
+
+A Minimum Spanning Tree (MST) is a subset of edges that connects all vertices of the graph without forming any cycle and has the minimum possible total edge weight.
+
+Find the total weight of the Minimum Spanning Tree (MST) using Prim's Algorithm.
+
+Approach:
+Prim's Algorithm is a Greedy Algorithm that constructs a Minimum Spanning Tree by starting from any vertex and repeatedly selecting the minimum-weight edge that connects an already included vertex to a vertex that has not yet been included.
+
+1. Understand the greedy strategy.
+
+   Initially, no vertex belongs to the Minimum Spanning Tree.
+
+   We select any vertex as the starting vertex.
+
+   After that, we repeatedly select the cheapest available edge that connects the current tree to a new vertex.
+
+   By always selecting the minimum-weight valid connecting edge, we gradually construct a Minimum Spanning Tree.
+2. Calculate the total number of vertices.
+
+   Since the graph is represented using an adjacency list:
+
+   `int V = adj.size();`
+
+   Here, V represents the total number of vertices.
+3. Create a visited array.
+
+   Create a visited array of size V and initialize every element to false.
+
+   `vector<bool> visited(V, false);`
+
+   The visited array indicates whether a vertex has already been included in the Minimum Spanning Tree.
+
+   Initially, no vertex has been included.
+
+   Whenever a vertex becomes part of the MST, mark it as visited.
+4. Create a minimum priority queue.
+
+   We need to repeatedly select the edge having the minimum weight.
+
+   Therefore, we use a min heap implemented using a priority queue.
+
+   `priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;`
+
+   Every element in the priority queue contains two values:
+
+   `(weight, node)`
+
+   Here:
+   - weight represents the cost of connecting the vertex to the current MST.
+   - node represents the vertex that can be included in the MST.
+
+   Since the weight is stored first, the priority queue automatically prioritizes smaller edge weights.
+5. Initialize the starting vertex.
+
+   Prim's Algorithm can start from any vertex because the graph is connected.
+
+   We select vertex 0 as the starting vertex.
+
+   Insert it into the priority queue with weight 0.
+
+   `pq.push({0, 0});`
+
+   The weight is zero because the starting vertex does not require any edge to become part of the MST.
+6. Initialize the total MST weight.
+
+   Create a variable named sum and initialize it to zero.
+
+   `int sum = 0;`
+
+   This variable stores the total weight of all selected edges.
+7. Extract the minimum-weight element.
+
+   While the priority queue is not empty, retrieve its top element.
+
+   `int weight = pq.top().first;`
+
+   `int node = pq.top().second;`
+
+   Remove the element from the priority queue.
+
+   `pq.pop();`
+
+   Since we are using a min heap, this element represents the smallest available connecting edge.
+8. Check whether the vertex is already visited.
+
+   A vertex may appear multiple times in the priority queue because it may be reachable through different edges.
+
+   If the current vertex has already been included in the MST, skip it.
+
+   `if (visited[node]) continue;`
+
+   Selecting another edge toward an already included vertex would create a cycle.
+
+   Therefore, this condition is essential for maintaining the tree structure.
+9. Include the current vertex in the MST.
+
+   If the current vertex has not been visited, mark it as visited.
+
+   `visited[node] = true;`
+
+   Add the selected edge weight to the total MST weight.
+
+   `sum += weight;`
+
+   The current vertex now becomes part of the Minimum Spanning Tree.
+10. Traverse all adjacent vertices.
+
+    Iterate through the adjacency list of the current vertex.
+
+    Every adjacent element contains:
+
+    `int neighbor = edge[0];`
+
+    `int edgeWeight = edge[1];`
+
+    Here, neighbor represents an adjacent vertex and edgeWeight represents the weight of the connecting edge.
+11. Insert unvisited neighbors into the priority queue.
+
+    If the neighboring vertex has not already been included in the MST, insert its connecting edge into the priority queue.
+
+    `if (!visited[neighbor])`
+
+    `pq.push({edgeWeight, neighbor});`
+
+    These edges become potential candidates for expanding the Minimum Spanning Tree.
+
+    Notice that we insert the individual edge weight, not the cumulative distance from the starting vertex.
+12. Continue until the priority queue becomes empty.
+
+    Repeat the same process.
+
+    Every iteration either includes a new vertex in the MST or skips an already visited vertex.
+
+    Since the graph is connected, all vertices will eventually become part of the Minimum Spanning Tree.
+13. Return the total MST weight.
+
+    After processing the graph, return sum.
+
+    The sum represents the minimum possible total weight required to connect all vertices without forming any cycle.
+
+Solution:
+
+```
+class Solution {
+public:
+    int spanningTree(vector<vector<vector<int>>>& adj) {
+        int V = adj.size();
+
+        if (V == 0) return 0;
+
+        vector<bool> visited(V, false);
+
+        priority_queue<pair<int, int>,
+                       vector<pair<int, int>>,
+                       greater<pair<int, int>>> pq;
+
+        pq.push({0, 0});
+
+        int sum = 0;
+
+        while (!pq.empty()) {
+            int weight = pq.top().first;
+            int node = pq.top().second;
+
+            pq.pop();
+
+            if (visited[node]) {
+                continue;
+            }
+
+            visited[node] = true;
+
+            sum += weight;
+
+            for (auto& edge : adj[node]) {
+                int neighbor = edge[0];
+                int edgeWeight = edge[1];
+
+                if (!visited[neighbor]) {
+                    pq.push({edgeWeight, neighbor});
+                }
+            }
+        }
+
+        return sum;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+`V = 4`
+
+The adjacency list is:
+
+`adj = [[[1,2],[2,3]], [[0,2],[2,1],[3,5]], [[0,3],[1,1],[3,4]], [[1,5],[2,4]]]`
+
+The undirected graph contains the following edges:
+
+| Source | Destination | Weight |
+| ------ | ----------- | ------ |
+| 0      | 1           | 2      |
+| 0      | 2           | 3      |
+| 1      | 2           | 1      |
+| 1      | 3           | 5      |
+| 2      | 3           | 4      |
+
+Step 1: Initialize the visited array, priority queue, and total weight.
+
+`visited = [false, false, false, false]`
+
+`pq = [(0, 0)]`
+
+`sum = 0`
+
+Every priority queue element is represented as:
+
+`(weight, node)`
+
+Step 2: Extract vertex 0.
+
+Remove:
+
+`(0, 0)`
+
+Vertex 0 has not been visited.
+
+Mark it as visited.
+
+`visited = [true, false, false, false]`
+
+Add its weight.
+
+`sum = 0 + 0 = 0`
+
+The neighbors of vertex 0 are:
+
+- Vertex 1 with weight 2.
+- Vertex 2 with weight 3.
+
+Insert both into the priority queue.
+
+`pq = [(2, 1), (3, 2)]`
+
+Current MST vertices:
+
+`[0]`
+
+Step 3: Extract vertex 1.
+
+The minimum-weight element is:
+
+`(2, 1)`
+
+Vertex 1 has not been visited.
+
+Mark it as visited.
+
+`visited = [true, true, false, false]`
+
+Add its edge weight.
+
+`sum = 0 + 2 = 2`
+
+The selected MST edge is:
+
+0 -> 1, Weight = 2
+
+The neighbors of vertex 1 are:
+
+- Vertex 0 with weight 2.
+- Vertex 2 with weight 1.
+- Vertex 3 with weight 5.
+
+Vertex 0 has already been visited, so skip it.
+
+Insert vertices 2 and 3 into the priority queue.
+
+`pq = [(1, 2), (3, 2), (5, 3)]`
+
+Notice that vertex 2 now appears twice in the priority queue with different edge weights.
+
+Current MST vertices:
+
+`[0, 1]`
+
+Step 4: Extract vertex 2.
+
+The minimum-weight element is:
+
+`(1, 2)`
+
+Vertex 2 has not been visited.
+
+Mark it as visited.
+
+`visited = [true, true, true, false]`
+
+Add its edge weight.
+
+`sum = 2 + 1 = 3`
+
+The selected MST edge is:
+
+1 -> 2, Weight = 1
+
+The neighbors of vertex 2 are:
+
+- Vertex 0 with weight 3.
+- Vertex 1 with weight 1.
+- Vertex 3 with weight 4.
+
+Vertices 0 and 1 have already been visited.
+
+Insert vertex 3 with weight 4.
+
+`pq = [(3, 2), (4, 3), (5, 3)]`
+
+Current MST vertices:
+
+`[0, 1, 2]`
+
+Step 5: Extract vertex 2 again.
+
+The minimum-weight element is:
+
+`(3, 2)`
+
+However, vertex 2 has already been included in the MST.
+
+Therefore, skip this element.
+
+`sum = 3`
+
+Updated priority queue:
+
+`pq = [(4, 3), (5, 3)]`
+
+If we selected this edge, it would connect vertices 0 and 2, which are already connected through vertex 1, creating a cycle.
+
+Step 6: Extract vertex 3.
+
+The minimum-weight element is:
+
+`(4, 3)`
+
+Vertex 3 has not been visited.
+
+Mark it as visited.
+
+`visited = [true, true, true, true]`
+
+Add its edge weight.
+
+`sum = 3 + 4 = 7`
+
+The selected MST edge is:
+
+2 -> 3, Weight = 4
+
+Both neighbors of vertex 3 have already been visited.
+
+Therefore, no new elements are inserted.
+
+`pq = [(5, 3)]`
+
+Current MST vertices:
+
+`[0, 1, 2, 3]`
+
+Step 7: Extract vertex 3 again.
+
+Remove:
+
+`(5, 3)`
+
+Vertex 3 has already been visited.
+
+Therefore, skip it.
+
+`pq = []`
+
+The priority queue is now empty.
+
+Final MST weight:
+
+`sum = 7`
+
+Complete Execution:
+
+| Extracted Element | Operation        | MST Vertices | Total Weight |
+| ----------------- | ---------------- | ------------ | ------------ |
+| (0, 0)            | Include vertex 0 | [0]          | 0            |
+| (2, 1)            | Include vertex 1 | [0, 1]       | 2            |
+| (1, 2)            | Include vertex 2 | [0, 1, 2]    | 3            |
+| (3, 2)            | Already visited  | [0, 1, 2]    | 3            |
+| (4, 3)            | Include vertex 3 | [0, 1, 2, 3] | 7            |
+| (5, 3)            | Already visited  | [0, 1, 2, 3] | 7            |
+
+The selected Minimum Spanning Tree edges are:
+
+Selected MST edges
+
+Unselected edges
+
+| Selected Edge | Weight |
+| ------------- | ------ |
+| 0 -> 1        | 2      |
+| 1 -> 2        | 1      |
+| 2 -> 3        | 4      |
+| Total         | 7      |
+
+Final Answer: 7
+
+Understanding How Prim's Algorithm Works:
+
+Current MST weight
+
+# **0**
+
+Vertices included
+
+# **1 / 4**
+
+Selected
+
+Candidate
+
+Other edges
+
+Start from vertex 0 with zero cost.
+
+Start
+
+Step 1
+
+Step 2
+
+Finish
+
+PreviousNext step
+
+Why Do We Use a Minimum Priority Queue?
+
+Prim's Algorithm must always select the minimum-weight edge that connects the current MST to an unvisited vertex.
+
+A normal queue follows the First In First Out principle.
+
+It does not consider edge weights.
+
+For example, suppose the available edges have the following weights:
+
+`[(10, 1), (2, 2), (5, 3)]`
+
+A normal queue would extract:
+
+`(10, 1)`
+
+However, a minimum priority queue extracts:
+
+`(2, 2)`
+
+This allows us to efficiently select the cheapest available connecting edge.
+
+The priority queue automatically maintains the minimum-weight element at the top.
+
+Why Do We Mark a Vertex as Visited After Removing It From the Priority Queue?
+
+This is one of the most important implementation details of Prim's Algorithm.
+
+Consider the following graph:
+
+- 0 -> 1, Weight = 10
+- 0 -> 2, Weight = 2
+- 2 -> 1, Weight = 1
+
+Starting from vertex 0, we insert:
+
+`pq = [(2, 2), (10, 1)]`
+
+Suppose we mark vertices 1 and 2 as visited immediately when inserting them into the priority queue.
+
+When we later process vertex 2, we discover a cheaper edge connecting vertex 2 to vertex 1 with weight 1.
+
+However, vertex 1 has already been marked as visited.
+
+Therefore, we would incorrectly ignore the cheaper edge.
+
+Incorrect MST weight:
+
+`2 + 10 = 12`
+
+Instead, we should mark a vertex as visited only when it is removed from the priority queue for the first time.
+
+The correct execution is:
+
+- Include vertex 0 with weight 0.
+- Include vertex 2 with weight 2.
+- Discover vertex 1 through vertex 2 with weight 1.
+- Include vertex 1 with weight 1.
+- Ignore the old edge with weight 10.
+
+Correct MST weight:
+
+`2 + 1 = 3`
+
+Therefore, inserting a vertex into the priority queue does not mean that its connecting edge has been finalized.
+
+A vertex becomes part of the MST only when its minimum available connecting edge is selected.
+
+Why Do We Need a Visited Array?
+
+The visited array prevents cycles from being formed.
+
+Suppose the current MST contains:
+
+0 -> 1 -> 2
+
+Now suppose another available edge connects vertex 2 to vertex 0.
+
+If we select that edge, the graph becomes:
+
+0 -> 1 -> 2 -> 0
+
+This creates a cycle.
+
+However, a Minimum Spanning Tree cannot contain cycles.
+
+Since vertex 0 has already been visited, the visited array allows us to ignore this unnecessary edge.
+
+The main condition is:
+
+`if (visited[node]) continue;`
+
+Every accepted edge connects the existing tree to a new vertex.
+
+Therefore, the selected edges can never form a cycle.
+
+Why Does Prim's Algorithm Guarantee the Minimum Weight?
+
+Prim's Algorithm works because of an important graph property known as the Cut Property.
+
+A cut divides the vertices of a graph into two groups.
+
+In Prim's Algorithm, these two groups are:
+
+- Vertices already included in the Minimum Spanning Tree.
+- Vertices not yet included in the Minimum Spanning Tree.
+
+According to the Cut Property, selecting a minimum-weight edge crossing this cut is a safe choice for constructing a Minimum Spanning Tree.
+
+For example, suppose the current MST contains vertices 0 and 1.
+
+The remaining vertices are 2 and 3.
+
+The available connecting edges are:
+
+| Connecting Edge | Weight |
+| --------------- | ------ |
+| 0 -> 2          | 3      |
+| 1 -> 2          | 1      |
+| 1 -> 3          | 5      |
+
+The cheapest edge crossing the cut is:
+
+1 -> 2, Weight = 1
+
+Selecting this edge is a safe greedy decision.
+
+After including vertex 2, the cut changes, and we again select the cheapest edge connecting the existing tree to a remaining vertex.
+
+Because every selected edge is a safe minimum-weight connecting edge, the final spanning tree has the minimum possible total weight.
+
+Why Does an MST Contain Exactly V - 1 Edges?
+
+Initially, we start with one vertex and zero edges.
+
+Every time we select a valid edge, exactly one new vertex is added to the tree.
+
+Therefore:
+
+| Vertices Included | Edges Selected |
+| ----------------- | -------------- |
+| 1                 | 0              |
+| 2                 | 1              |
+| 3                 | 2              |
+| 4                 | 3              |
+| 5                 | 4              |
+| V                 | V - 1          |
+
+To connect all V vertices, we need exactly V - 1 edges.
+
+Selecting fewer edges cannot connect all vertices.
+
+Selecting additional edges would create a cycle.
+
+Therefore:
+
+`Number of MST edges = V - 1`
+
+Why Do We Start With Weight Zero?
+
+The first vertex is selected without using any edge.
+
+Therefore, including the starting vertex should not contribute anything to the total MST weight.
+
+This is why we initialize the priority queue with:
+
+`pq.push({0, 0});`
+
+The first zero represents the weight.
+
+The second zero represents the starting vertex.
+
+We could also start from any other vertex.
+
+For example:
+
+`pq.push({0, 2});`
+
+Since the graph is connected, the total minimum spanning tree weight will remain the same, although the order of selecting edges or the actual MST edges may differ.
+
+Difference Between Prim's Algorithm and Dijkstra's Algorithm:
+
+Both algorithms use a minimum priority queue, a greedy strategy, and graph traversal.
+
+However, their objectives are completely different.
+
+Prim's Algorithm finds the minimum total weight required to connect all vertices.
+
+Dijkstra's Algorithm finds the minimum traveling distance from a source vertex to other vertices.
+
+The most important difference is what we insert into the priority queue.
+
+In Prim's Algorithm:
+
+`pq.push({edgeWeight, neighbor});`
+
+In Dijkstra's Algorithm:
+
+`pq.push({distance + edgeWeight, neighbor});`
+
+Prim's Algorithm considers only the weight of the connecting edge.
+
+Dijkstra's Algorithm considers the cumulative distance from the source.
+
+| Property              | Prim's Algorithm          | Dijkstra's Algorithm                  |
+| --------------------- | ------------------------- | ------------------------------------- |
+| Main objective        | Minimum Spanning Tree     | Shortest paths                        |
+| Graph type            | Undirected weighted graph | Directed or undirected weighted graph |
+| Priority queue stores | Individual edge weight    | Cumulative distance                   |
+| Negative edge weights | Supported                 | Not supported in general              |
+| Starting vertex       | Any vertex                | Specified source                      |
+| Final result          | Minimum total tree weight | Shortest distances                    |
+| Connects all vertices | Yes, for connected graphs | Finds distances to reachable vertices |
+
+Difference Between Prim's Algorithm and Kruskal's Algorithm:
+
+Both Prim's Algorithm and Kruskal's Algorithm are Greedy Algorithms used to find a Minimum Spanning Tree.
+
+However, they construct the tree differently.
+
+Prim's Algorithm:
+
+Starts from one vertex and continuously expands the current tree by selecting the cheapest connecting edge.
+
+Kruskal's Algorithm:
+
+Sorts all edges according to their weights and selects the smallest available edge that does not create a cycle.
+
+Kruskal's Algorithm generally uses Disjoint Set Union (DSU) to detect cycles.
+
+| Property                 | Prim's Algorithm                                          | Kruskal's Algorithm                                 |
+| ------------------------ | --------------------------------------------------------- | --------------------------------------------------- |
+| Main data structure      | Min Heap                                                  | Disjoint Set Union                                  |
+| Starting vertex required | Yes                                                       | No                                                  |
+| Edge selection           | Cheapest edge connecting the current tree to a new vertex | Globally cheapest edge that does not create a cycle |
+| Cycle prevention         | Visited array                                             | DSU                                                 |
+| Graph representation     | Adjacency list                                            | Edge list                                           |
+| Sorting required         | No                                                        | Yes                                                 |
+| Typical time complexity  | O(E log V)                                                | O(E log E)                                          |
+| Greedy algorithm         | Yes                                                       | Yes                                                 |
+
+Since the given graph is represented using an adjacency list and the question specifically asks for Prim's Algorithm, the priority queue-based implementation is an appropriate choice.
+
+Complexity Analysis:
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of undirected edges.
+
+1\. Time Complexity: O(E log E)
+
+&#x20;  Every vertex is included in the Minimum Spanning Tree exactly once.
+
+&#x20;  Whenever a vertex is included, we traverse its adjacency list.
+
+&#x20;  Since the graph is undirected, every edge appears twice in the adjacency list.
+
+&#x20;  Therefore, traversing all adjacency lists requires:
+
+`O(V + E)`
+
+&#x20;  Each undirected edge can be inserted into the priority queue at most once in this implementation.
+
+&#x20;  In the worst case, the priority queue can contain O(E) elements.
+
+&#x20;  Every insertion and removal operation requires:
+
+`O(log E)`
+
+&#x20;  Since we perform O(E) priority queue operations, the total time complexity is:
+
+`O(V + E log E)`
+
+&#x20;  For a connected graph with at least two vertices, this is simplified to:
+
+`O(E log E)`
+
+&#x20;  In a simple graph, the maximum number of edges is proportional to V².
+
+&#x20;  Therefore:
+
+`log E = O(log V)`
+
+&#x20;  Hence, the commonly stated time complexity of Prim's Algorithm is:
+
+`O(E log V)`
+
+2\. Space Complexity: O(V + E)
+
+&#x20;  The visited array requires:
+
+`O(V)`
+
+&#x20;  The priority queue may contain multiple entries for the same vertex through different connecting edges.
+
+&#x20;  Therefore, its worst-case space requirement is:
+
+`O(E)`
+
+&#x20;  Overall auxiliary space complexity:
+
+`O(V + E)`
+
+&#x20;  The given adjacency list is excluded from the auxiliary space calculation.
+
+Edge Cases:
+
+| Graph Condition                          | Result                                |
+| ---------------------------------------- | ------------------------------------- |
+| Single vertex without edges              | 0                                     |
+| Two vertices connected by one edge       | Weight of that edge                   |
+| Graph is already a tree                  | Sum of all edge weights               |
+| All edges have equal weight w            | (V - 1) × w                           |
+| Graph contains cycles                    | Unnecessary edges are skipped         |
+| Multiple edges connect the same vertices | Cheapest suitable edge is considered  |
+| Graph contains negative edge weights     | Handled correctly                     |
+| Graph contains zero-weight edges         | Handled correctly                     |
+| Graph contains self-loops                | Self-loops are ignored                |
+| Multiple valid MSTs exist                | Minimum total weight remains the same |
+
+Important Points:
+
+1. A Minimum Spanning Tree connects all vertices without forming any cycle.
+2. A Minimum Spanning Tree contains exactly V - 1 edges.
+3. Prim's Algorithm is a Greedy Algorithm.
+4. Prim's Algorithm can start from any vertex in a connected graph.
+5. A min heap efficiently retrieves the cheapest available connecting edge.
+6. Store the edge weight first in the priority queue pair.
+7. Initialize the starting vertex with weight zero.
+8. Mark a vertex as visited only after extracting it from the priority queue.
+9. A vertex can appear multiple times in the priority queue.
+10. Already visited vertices must be skipped to prevent cycles.
+11. Add an edge's weight to the answer only when including a new vertex.
+12. Insert only unvisited neighboring vertices into the priority queue.
+13. Prim's Algorithm uses individual edge weights, not cumulative distances.
+14. Negative edge weights do not cause problems for Prim's Algorithm.
+15. We do not need a parent array because the question only asks for the total MST weight.
+16. A parent array or an additional parent field can be maintained if the actual MST edges are required.
+17. Prim's Algorithm relies on the Cut Property to guarantee the minimum total weight.
+18. The graph is guaranteed to be connected, so a spanning tree always exists.
+19. The solution assumes the function signature `spanningTree(vector<vector<vector<int>>>& adj)` because the exact function signature was not provided.
+20. The solution assumes the total MST weight fits within an integer. If larger weights are permitted, use long long for sum and the return type.
+
+Key Concept:
+
+The most important concepts used in this problem are Prim's Algorithm, Greedy Edge Selection, Minimum Priority Queue, Minimum Spanning Tree, and Cut Property.
+
+The main priority queue initialization is:
+
+`pq.push({0, 0});`
+
+The main minimum-weight extraction operations are:
+
+`int weight = pq.top().first;`
+
+`int node = pq.top().second;`
+
+The main cycle prevention condition is:
+
+`if (visited[node]) continue;`
+
+The main vertex inclusion operation is:
+
+`visited[node] = true;`
+
+The main MST weight calculation is:
+
+`sum += weight;`
+
+The main greedy edge insertion operation is:
+
+`pq.push({edgeWeight, neighbor});`
+
+The entire algorithm can be summarized as:
+
+Start From Any Vertex
+
+Initialize a Minimum Priority Queue
+
+Extract the Minimum-Weight Connecting Edge
+
+Skip Already Visited Vertices
+
+Include the New Vertex in the MST
+
+Add the Selected Edge Weight
+
+Insert All Unvisited Neighbors
+
+Repeat Until All Vertices Are Included
+
+Return the Total MST Weight
+
+The central observation is that we can construct a Minimum Spanning Tree by repeatedly selecting the cheapest edge that connects the existing tree to a new vertex.
+
+By combining this greedy strategy with a minimum priority queue and a visited array, Prim's Algorithm efficiently finds the total Minimum Spanning Tree weight in O(E log V) time for a simple connected graph and O(V + E) auxiliary space.
