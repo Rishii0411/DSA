@@ -1,0 +1,844 @@
+2026-12-10|Shortest Cycle in an Undirected Graph
+
+Question:
+
+Given an undirected graph with V vertices numbered from 0 to V-1, represented by a 2D adjacency list adj[][], where adj[i] contains all vertices adjacent to vertex i.
+
+Find the length of the shortest cycle in the graph. If the graph does not contain any cycle, return -1.
+
+Note: A cycle is a path that starts and ends at the same vertex without repeating any edge or vertex except the start/end vertex. The shortest cycle is the one with the minimum number of edges.
+
+Approach:
+
+We can solve this problem using Breadth-First Search from every vertex while maintaining the shortest distance and parent of each visited vertex.
+
+1. Understand why BFS is suitable.
+
+   BFS traverses an unweighted graph level by level.
+
+   It first visits vertices at distance 1, then vertices at distance 2, followed by vertices at distance 3, and so on.
+
+   Therefore, BFS guarantees the shortest distance from the source vertex to every reachable vertex in terms of the number of edges.
+
+   We can use these shortest distances to calculate candidate cycle lengths.
+2. Calculate the total number of vertices.
+
+   Since the graph is represented using an adjacency list:
+
+   `int V = adj.size();`
+3. Initialize the minimum cycle length.
+
+   Create a variable ans and initialize it to infinity.
+
+   `long long ans = LLONG_MAX;`
+
+   This variable stores the minimum cycle length discovered across all BFS traversals.
+4. Perform BFS from every vertex.
+
+   Iterate through every vertex and consider it as the starting vertex.
+
+   `for (int src = 0; src < V; src++)`
+
+   Running BFS from every vertex ensures that we eventually start a traversal from a vertex belonging to the shortest cycle.
+
+   It also allows us to handle disconnected graphs.
+5. Create a distance array.
+
+   For every BFS traversal, create a distance array of size V.
+
+   `vector<int> dist(V, -1);`
+
+   Here, dist[i] represents the minimum number of edges required to reach vertex i from the current source.
+
+   A distance of -1 indicates that the vertex has not yet been visited.
+
+   Therefore, we do not need a separate visited array.
+6. Create a parent array.
+
+   Create another array of size V.
+
+   `vector<int> parent(V, -1);`
+
+   The parent array stores the vertex through which another vertex was first discovered during BFS.
+
+   This is important because the graph is undirected.
+
+   If we travel from vertex u to vertex v, the adjacency list of v also contains u.
+
+   Returning to the parent through the same edge must not be considered a cycle.
+7. Initialize the BFS queue.
+
+   Create a queue to store vertices.
+
+   `queue<int> q;`
+
+   Set the distance of the source vertex to zero.
+
+   `dist[src] = 0;`
+
+   Insert the source vertex into the queue.
+
+   `q.push(src);`
+8. Extract the front vertex.
+
+   While the queue is not empty, retrieve its front vertex.
+
+   `int node = q.front();`
+
+   Remove it from the queue.
+
+   `q.pop();`
+9. Traverse all adjacent vertices.
+
+   For every neighbor of the current vertex, there are two possible situations.
+
+   Case 1: The neighboring vertex has not been visited.
+
+   Check:
+
+   `dist[neighbor] == -1`
+
+   If the neighbor is unvisited, calculate its distance.
+
+   `dist[neighbor] = dist[node] + 1;`
+
+   Store the current vertex as its parent.
+
+   `parent[neighbor] = node;`
+
+   Insert the neighboring vertex into the queue.
+
+   `q.push(neighbor);`
+
+   Case 2: The neighboring vertex has already been visited.
+
+   If the neighboring vertex is already visited and is not the parent of the current vertex, we have discovered an additional edge that forms a cycle with the BFS tree.
+
+   Check:
+
+   `neighbor != parent[node]`
+10. Calculate the candidate cycle length.
+
+    Suppose an additional edge connects the current vertex node and its already visited neighbor.
+
+    We can calculate the candidate cycle length using:
+
+    `cycleLength = dist[node] + dist[neighbor] + 1`
+
+    Here:
+    - dist[node] represents the shortest distance from the source to the current vertex.
+    - dist[neighbor] represents the shortest distance from the source to the neighboring vertex.
+    - 1 represents the additional edge connecting these two vertices.
+
+    If the two BFS paths share a common portion, this formula may count some edges twice. However, running BFS from every vertex guarantees that the minimum candidate obtained is the actual shortest cycle length.
+11. Update the minimum cycle length.
+
+    Compare the newly calculated cycle length with the existing answer.
+
+    `ans = min(ans, cycleLength);`
+12. Repeat BFS from every vertex.
+
+    Every BFS traversal may discover different cycles or different candidate lengths.
+
+    Maintain the minimum answer across all traversals.
+13. Return the final answer.
+
+    If ans is still infinity, no cycle exists in the graph.
+
+    Return -1.
+
+    Otherwise, return ans.
+
+Solution:
+
+```
+class Solution {
+public:
+    int shortestCycle(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        long long ans = LLONG_MAX;
+
+        for (int src = 0; src < V; src++) {
+
+            vector<int> dist(V, -1);
+            vector<int> parent(V, -1);
+
+            queue<int> q;
+
+            dist[src] = 0;
+            q.push(src);
+
+            while (!q.empty()) {
+                int node = q.front();
+                q.pop();
+
+                for (int neighbor : adj[node]) {
+
+                    if (dist[neighbor] == -1) {
+
+                        dist[neighbor] = dist[node] + 1;
+                        parent[neighbor] = node;
+
+                        q.push(neighbor);
+                    }
+
+                    else if (neighbor != parent[node]) {
+
+                        long long cycleLength =
+                            1LL * dist[node] +
+                            dist[neighbor] + 1;
+
+                        ans = min(ans, cycleLength);
+                    }
+                }
+            }
+        }
+
+        return ans == LLONG_MAX ? -1 : ans;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+V = 5
+
+adj = [[1,3], [0,2], [1,3,4], [0,2,4], [2,3]]
+
+The graph contains the following edges:
+
+- 0 - 1
+- 1 - 2
+- 2 - 3
+- 3 - 0
+- 2 - 4
+- 3 - 4
+
+Initially:
+
+`ans = INF`
+
+First BFS Traversal: Source = 0
+
+Step 1: Initialize the arrays.
+
+`dist = [0, -1, -1, -1, -1]`
+
+`parent = [-1, -1, -1, -1, -1]`
+
+`q = [0]`
+
+Step 2: Process vertex 0.
+
+Its neighbors are vertices 1 and 3.
+
+Both are unvisited.
+
+Update their distances and parents.
+
+`dist[1] = 1`
+
+`dist[3] = 1`
+
+`parent[1] = 0`
+
+`parent[3] = 0`
+
+Updated arrays:
+
+`dist = [0, 1, -1, 1, -1]`
+
+`parent = [-1, 0, -1, 0, -1]`
+
+`q = [1, 3]`
+
+Step 3: Process vertex 1.
+
+Its neighbors are vertices 0 and 2.
+
+Vertex 0 is the parent of vertex 1, so ignore it.
+
+Vertex 2 is unvisited.
+
+Update:
+
+`dist[2] = dist[1] + 1 = 2`
+
+`parent[2] = 1`
+
+Updated queue:
+
+`q = [3, 2]`
+
+Step 4: Process vertex 3.
+
+Its neighbors are vertices 0, 2, and 4.
+
+Vertex 0 is its parent, so ignore it.
+
+Vertex 2 is already visited and is not the parent of vertex 3.
+
+Therefore, a cycle has been discovered.
+
+Calculate:
+
+`cycleLength = dist[3] + dist[2] + 1`
+
+`cycleLength = 1 + 2 + 1 = 4`
+
+Update:
+
+`ans = min(INF, 4) = 4`
+
+The corresponding cycle is:
+
+0 -> 1 -> 2 -> 3 -> 0
+
+Now process vertex 4.
+
+Vertex 4 is unvisited.
+
+Update:
+
+`dist[4] = 2`
+
+`parent[4] = 3`
+
+Step 5: Process the remaining vertices.
+
+When processing the edge between vertices 2 and 4:
+
+`cycleLength = dist[2] + dist[4] + 1`
+
+`cycleLength = 2 + 2 + 1 = 5`
+
+Since 5 is greater than the current answer, no update is required.
+
+After completing BFS from vertex 0:
+
+`dist = [0, 1, 2, 1, 2]`
+
+`ans = 4`
+
+Second BFS Traversal: Source = 1
+
+After completing BFS from vertex 1:
+
+`dist = [1, 0, 1, 2, 2]`
+
+The minimum candidate cycle length is 4.
+
+Therefore:
+
+`ans = min(4, 4) = 4`
+
+Third BFS Traversal: Source = 2
+
+Initialize:
+
+`dist = [-1, -1, 0, -1, -1]`
+
+`parent = [-1, -1, -1, -1, -1]`
+
+`q = [2]`
+
+Process vertex 2.
+
+Its neighbors are vertices 1, 3, and 4.
+
+All three vertices are unvisited.
+
+Update:
+
+`dist[1] = 1`
+
+`dist[3] = 1`
+
+`dist[4] = 1`
+
+`parent[1] = 2`
+
+`parent[3] = 2`
+
+`parent[4] = 2`
+
+Updated arrays:
+
+`dist = [-1, 1, 0, 1, 1]`
+
+`parent = [-1, 2, -1, 2, 2]`
+
+`q = [1, 3, 4]`
+
+Process vertex 1.
+
+Discover vertex 0 at distance 2.
+
+Process vertex 3.
+
+One of its neighbors is vertex 4.
+
+Vertex 4 is already visited and is not the parent of vertex 3.
+
+Therefore, another cycle has been discovered.
+
+Calculate:
+
+`cycleLength = dist[3] + dist[4] + 1`
+
+`cycleLength = 1 + 1 + 1`
+
+`cycleLength = 3`
+
+Update:
+
+`ans = min(4, 3) = 3`
+
+The corresponding cycle is:
+
+2 -> 3 -> 4 -> 2
+
+After completing the remaining BFS traversals, the minimum answer remains 3.
+
+Complete Execution:
+
+| BFS Source | Distance Array  | Minimum Candidate | Global Answer |
+| ---------- | --------------- | ----------------- | ------------- |
+| 0          | [0, 1, 2, 1, 2] | 4                 | 4             |
+| 1          | [1, 0, 1, 2, 2] | 4                 | 4             |
+| 2          | [2, 1, 0, 1, 1] | 3                 | 3             |
+| 3          | [1, 2, 1, 0, 1] | 3                 | 3             |
+| 4          | [2, 2, 1, 1, 0] | 3                 | 3             |
+
+Shortest Cycle:
+
+2 -> 3 -> 4 -> 2
+
+Final Answer: 3
+
+Why Do We Need a Parent Array?
+
+Consider a graph containing only two vertices connected by a single edge.
+
+0 - 1
+
+Start BFS from vertex 0.
+
+Initially:
+
+`dist = [0, -1]`
+
+Process vertex 0 and discover vertex 1.
+
+`dist = [0, 1]`
+
+`parent[1] = 0`
+
+Now process vertex 1.
+
+Its neighbor is vertex 0, which has already been visited.
+
+If we consider every visited neighbor as a cycle, we would calculate:
+
+`cycleLength = dist[1] + dist[0] + 1`
+
+`cycleLength = 1 + 0 + 1 = 2`
+
+However, the path:
+
+0 -> 1 -> 0
+
+uses the same undirected edge twice.
+
+Therefore, it is not a valid cycle.
+
+This is why we must check:
+
+`neighbor != parent[node]`
+
+Since vertex 0 is the parent of vertex 1, the edge is ignored.
+
+Correct Answer: -1
+
+Understanding the Cycle Length Formula:
+
+Consider a graph containing the following edges:
+
+0 - 1
+
+0 - 2
+
+1 - 3
+
+2 - 4
+
+3 - 4
+
+Run BFS from vertex 0.
+
+The shortest paths are:
+
+Path 1:
+
+0 -> 1 -> 3
+
+Distance = 2
+
+Path 2:
+
+0 -> 2 -> 4
+
+Distance = 2
+
+There is also an edge connecting vertices 3 and 4.
+
+Combining both paths with this additional edge creates the cycle:
+
+0 -> 1 -> 3 -> 4 -> 2 -> 0
+
+The total number of edges is:
+
+2 + 2 + 1 = 5
+
+Therefore, the formula becomes:
+
+`cycleLength = dist[node] + dist[neighbor] + 1`
+
+In this example:
+
+`cycleLength = dist[3] + dist[4] + 1`
+
+`cycleLength = 2 + 2 + 1 = 5`
+
+The additional 1 represents the edge that closes the cycle.
+
+Why Do We Run BFS From Every Vertex?
+
+Running BFS from only one vertex may produce a candidate length greater than the actual shortest cycle length.
+
+Consider:
+
+0 - 1
+
+1 - 2
+
+2 - 3
+
+3 - 1
+
+The shortest cycle is:
+
+1 -> 2 -> 3 -> 1
+
+Length = 3
+
+Suppose we run BFS from vertex 0.
+
+The distance array becomes:
+
+`dist = [0, 1, 2, 2]`
+
+When we discover the additional edge between vertices 2 and 3:
+
+`cycleLength = dist[2] + dist[3] + 1`
+
+`cycleLength = 2 + 2 + 1 = 5`
+
+Why did we obtain 5 instead of 3?
+
+Because both shortest paths contain the edge connecting vertices 0 and 1.
+
+Path 1:
+
+0 -> 1 -> 2
+
+Path 2:
+
+0 -> 1 -> 3
+
+The common edge 0 - 1 is counted twice, even though it is not part of the actual cycle.
+
+Now run BFS from vertex 1.
+
+The distance array becomes:
+
+`dist = [1, 0, 1, 1]`
+
+For the same additional edge between vertices 2 and 3:
+
+`cycleLength = 1 + 1 + 1 = 3`
+
+We now obtain the correct answer.
+
+Therefore, performing BFS from every vertex ensures that we eventually consider a source belonging to the shortest cycle.
+
+Why Does the Algorithm Guarantee the Correct Answer?
+
+There are two important observations.
+
+1. A candidate cycle length cannot be smaller than the globally shortest cycle.
+
+   Every non-tree edge connects two vertices that are already connected through the BFS tree.
+
+   Adding this edge creates a valid cycle.
+
+   If their paths from the source share some edges, the formula may count those shared edges twice.
+
+   Therefore, the calculated candidate can be equal to or greater than the actual cycle length, but never smaller.
+2. At least one BFS traversal discovers the exact shortest cycle length.
+
+   Suppose the globally shortest cycle has length L.
+
+   Select a vertex belonging to that cycle as the BFS source.
+
+   Since a BFS tree cannot contain a cycle, at least one edge of the shortest cycle must be a non-tree edge.
+
+   Suppose that edge connects vertices u and v.
+
+   Removing that edge from the cycle leaves two paths from the source to its endpoints whose combined length is L - 1.
+
+   BFS guarantees that dist[u] and dist[v] are no greater than the lengths of those respective paths.
+
+   Therefore:
+
+   `dist[u] + dist[v] + 1 <= L`
+
+   From the first observation, the candidate cannot be smaller than L.
+
+   Consequently, the candidate must be exactly L.
+
+Since we perform BFS from every vertex, we are guaranteed to discover the globally shortest cycle length.
+
+Why Do We Not Use DFS Instead of BFS?
+
+Depth-First Search is commonly used to detect whether a cycle exists in an undirected graph.
+
+However, DFS explores a path as deeply as possible before exploring other paths.
+
+Therefore, the first cycle discovered by DFS is not necessarily the shortest cycle.
+
+BFS explores vertices according to their shortest distance from the source.
+
+This makes BFS particularly suitable for finding cycles with the minimum number of edges.
+
+| Property                    | BFS            | DFS                          |
+| --------------------------- | -------------- | ---------------------------- |
+| Main data structure         | Queue          | Stack or recursion           |
+| Traversal strategy          | Level by level | Depth first                  |
+| Shortest unweighted paths   | Guaranteed     | Not guaranteed               |
+| Detects cycles              | Yes            | Yes                          |
+| Suitable for shortest cycle | Yes            | Standard DFS is insufficient |
+
+Why Do We Not Use Dijkstra's Algorithm?
+
+Dijkstra's Algorithm is used to calculate shortest paths in weighted graphs with nonnegative edge weights.
+
+However, the given graph is unweighted.
+
+Every edge contributes exactly 1 to the cycle length.
+
+Therefore, BFS can calculate shortest distances without using a priority queue.
+
+For a single traversal:
+
+BFS Time Complexity: O(V + E)
+
+Dijkstra Time Complexity: O((V + E) log V) for a simple graph using a binary heap.
+
+Using Dijkstra's Algorithm would introduce unnecessary overhead.
+
+Alternative Approach: Remove Every Edge and Perform BFS
+
+Another possible approach is to temporarily remove an edge and find the shortest alternative path between its endpoints.
+
+Suppose we have an edge connecting vertices u and v.
+
+Remove that edge and perform BFS from u to v.
+
+If an alternative path exists, adding the removed edge back creates a cycle.
+
+The cycle length becomes:
+
+`cycleLength = shortestAlternativePath + 1`
+
+Repeat this process for every edge and maintain the minimum answer.
+
+For example:
+
+0 - 1
+
+1 - 2
+
+2 - 0
+
+Temporarily remove the edge 0 - 2.
+
+The shortest alternative path becomes:
+
+0 -> 1 -> 2
+
+Path length = 2
+
+Add the removed edge back.
+
+Cycle length = 2 + 1 = 3
+
+Although this approach is correct, it requires performing BFS E times instead of V times.
+
+| Property                  | Edge Removal + BFS                 | BFS From Every Vertex |
+| ------------------------- | ---------------------------------- | --------------------- |
+| Number of BFS traversals  | E                                  | V                     |
+| Time complexity           | O(E(V + E))                        | O(V(V + E))           |
+| Auxiliary space           | O(V) if edges are skipped directly | O(V)                  |
+| Parent tracking           | Not required                       | Required              |
+| Suitable for dense graphs | Less efficient                     | More efficient        |
+
+Complexity Analysis:
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of undirected edges.
+
+1. Time Complexity: O(V × (V + E))
+
+   For every source vertex, we initialize the distance and parent arrays.
+
+   This requires:
+
+   `O(V)`
+
+   During a BFS traversal, every reachable vertex is processed once.
+
+   Every undirected edge can be examined twice because it appears in the adjacency lists of both endpoints.
+
+   Therefore, a single BFS traversal requires:
+
+   `O(V + E)`
+
+   Since we perform BFS from every vertex:
+
+   `O(V × (V + E))`
+
+   Expanding the expression:
+
+   `O(V² + VE)`
+
+   For a connected graph, this can also be simplified to O(VE), except for the trivial single-vertex case.
+2. Space Complexity: O(V)
+
+   The distance array requires O(V) space.
+
+   The parent array requires O(V) space.
+
+   The BFS queue can contain at most V vertices.
+
+   Therefore:
+
+   `O(V) + O(V) + O(V) = O(V)`
+
+   We create fresh arrays for each BFS traversal, but only one traversal is active at a time.
+
+   The given adjacency list is excluded from the auxiliary space calculation.
+
+Edge Cases:
+
+| Graph Condition                                    | Output                                 |
+| -------------------------------------------------- | -------------------------------------- |
+| Single vertex without edges                        | -1                                     |
+| Two vertices connected by one edge                 | -1                                     |
+| Graph is a tree                                    | -1                                     |
+| Graph contains a triangle                          | 3 in a simple graph                    |
+| Graph contains only a square cycle                 | 4                                      |
+| Graph contains cycles of lengths 4 and 6           | 4                                      |
+| Graph contains cycles of lengths 3 and 5           | 3                                      |
+| Disconnected graph without cycles                  | -1                                     |
+| Disconnected graph with a cycle                    | Shortest cycle across all components   |
+| Complete simple graph with at least three vertices | 3                                      |
+| Graph contains a self-loop                         | 1, if self-loops count as cycles       |
+| Graph contains two distinct parallel edges         | 2, if parallel-edge cycles are allowed |
+
+Important Points:
+
+1. The graph is undirected and unweighted.
+2. The cycle length is determined by the number of edges.
+3. We need the shortest cycle, not just any cycle.
+4. BFS calculates shortest distances in an unweighted graph.
+5. Perform BFS from every vertex.
+6. Initialize a fresh distance array for every BFS traversal.
+7. A distance of -1 represents an unvisited vertex.
+8. The distance array also acts as a visited array.
+9. Maintain a parent array to avoid treating the reverse of a tree edge as a cycle.
+10. Mark vertices as visited when inserting them into the queue.
+11. An already visited neighbor that is not the parent indicates an additional cycle-forming edge.
+12. Calculate the candidate cycle length using dist[node] + dist[neighbor] + 1.
+13. A candidate may overcount shared portions of the BFS paths.
+14. Running BFS from every vertex guarantees that the minimum candidate is exact.
+15. The graph does not need to be connected.
+16. Return -1 if no cycle is discovered.
+17. For a simple undirected graph, the minimum possible cycle length is 3. We can optionally terminate early when ans becomes 3 if the graph is guaranteed to be simple.
+18. The function signature `shortestCycle(vector<vector<int>>& adj)` is assumed because the exact function signature was not provided.
+19. The implementation assumes the standard undirected adjacency list representation, where each ordinary edge appears in both endpoints' adjacency lists.
+
+Key Concept:
+
+The most important concepts used in this problem are Breadth-First Search, Shortest Path Traversal, Parent Tracking, and Cycle Detection.
+
+The main source initialization operation is:
+
+`dist[src] = 0;`
+
+The main unvisited vertex condition is:
+
+`dist[neighbor] == -1`
+
+The main distance update operation is:
+
+`dist[neighbor] = dist[node] + 1;`
+
+The main parent update operation is:
+
+`parent[neighbor] = node;`
+
+The main cycle detection condition is:
+
+`neighbor != parent[node]`
+
+The main cycle length calculation is:
+
+`cycleLength = dist[node] + dist[neighbor] + 1;`
+
+The main answer update operation is:
+
+`ans = min(ans, cycleLength);`
+
+The entire algorithm can be summarized as:
+
+Initialize the Minimum Cycle Length
+
+Perform BFS From Every Vertex
+
+Initialize Distance and Parent Arrays
+
+Insert the Source Into the Queue
+
+Traverse All Adjacent Vertices
+
+Update Distances of Unvisited Vertices
+
+Ignore the Reverse Parent Edge
+
+Detect Additional Cycle-Forming Edges
+
+Calculate Candidate Cycle Lengths
+
+Maintain the Global Minimum
+
+Return the Shortest Cycle Length or -1
+
+The central observation is that when an additional edge connects two vertices already discovered through BFS, it forms a cycle with the BFS tree. By performing BFS from every possible source and minimizing the candidate cycle lengths, we can guarantee that the globally shortest cycle is discovered.
+
