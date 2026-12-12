@@ -1,0 +1,862 @@
+2026-12-12|Minimum Height Trees
+
+
+Question:
+
+Given an undirected graph with tree characteristics, consisting of V vertices numbered from 0 to V - 1, represented by an adjacency list adj[][], where adj[u] contains all vertices connected to vertex u.
+
+Any vertex can be chosen as the root of the tree. Find all the vertices that, when chosen as the root, result in the minimum possible height of the tree.
+
+Note: The height of a rooted tree is defined as the maximum number of edges on the path from the root to any leaf node. Return the resulting vertices in any order.
+
+Approach:
+
+We can efficiently solve this problem using BFS and the Leaf Removal Technique, which is similar to Kahn's Topological Sorting Algorithm.
+
+1. Understand the main observation.
+
+   The optimal root of a tree must be located at its center.
+
+   Consider a straight-line tree:
+
+   0 - 1 - 2 - 3 - 4
+
+   The heights obtained by selecting different vertices as the root are:
+
+   \| Root | Height |\
+   \|---:|---:|\
+   \| 0 | 4 |\
+   \| 1 | 3 |\
+   \| 2 | 2 |\
+   \| 3 | 3 |\
+   \| 4 | 4 |
+
+   Vertex 2 produces the minimum height.
+
+   Therefore, the answer is [2].
+
+   Notice that vertex 2 is located at the center of the longest path.
+2. Understand the concept of leaf nodes.
+
+   In an unrooted tree, a leaf node is a vertex connected to exactly one other vertex.
+
+   In other words, a leaf node has a degree of 1.
+
+   For example:
+
+   0 - 1 - 2 - 3 - 4
+
+   Vertices 0 and 4 are leaf nodes because each has only one adjacent vertex.
+
+   If the tree contains more than two vertices, its leaf nodes cannot be optimal roots because moving from a leaf toward its neighbor reduces the maximum distance to the other vertices.
+3. Understand the leaf removal technique.
+
+   Instead of searching for the center directly, we can repeatedly remove all the outermost leaf nodes.
+
+   Initially:
+
+   0 - 1 - 2 - 3 - 4
+
+   Remove leaf nodes 0 and 4.
+
+   Remaining tree:
+
+   1 - 2 - 3
+
+   Now vertices 1 and 3 become new leaf nodes.
+
+   Remove vertices 1 and 3.
+
+   Remaining tree:
+
+   2
+
+   Only vertex 2 remains.
+
+   Therefore, vertex 2 is the center of the tree.
+4. Calculate the total number of vertices.
+
+   Since the graph is represented using an adjacency list:
+
+   `int V = adj.size();`
+5. Handle the single-vertex case.
+
+   If the tree contains only one vertex, that vertex is automatically the optimal root.
+
+   Its height is 0.
+
+   Therefore:
+
+   `if (V == 1) return {0};`
+6. Create a degree array.
+
+   Create an integer array of size V.
+
+   `vector<int> degree(V);`
+
+   Here, degree[i] represents the number of vertices directly connected to vertex i in the remaining tree.
+
+   Since the adjacency list already contains all neighboring vertices, we can calculate the initial degree using:
+
+   `degree[i] = adj[i].size();`
+7. Create a queue to store leaf nodes.
+
+   `queue<int> q;`
+
+   Traverse all vertices and insert every vertex having degree 1 into the queue.
+
+   `if (degree[i] == 1) q.push(i);`
+
+   These vertices represent the outermost layer of the tree.
+8. Maintain the number of remaining vertices.
+
+   Initialize:
+
+   `int remaining = V;`
+
+   This variable represents how many vertices have not yet been removed.
+9. Continue removing leaves until at most two vertices remain.
+
+   Use the following condition:
+
+   `while (remaining > 2)`
+
+   A tree can have at most two centers.
+
+   Therefore, once only one or two vertices remain, we have found all possible optimal roots.
+10. Calculate the number of leaf nodes in the current layer.
+
+    At the beginning of every iteration, calculate:
+
+    `int size = q.size();`
+
+    This represents the number of leaf nodes that must be removed during the current round.
+
+    Update the remaining vertex count:
+
+    `remaining -= size;`
+11. Remove all leaf nodes belonging to the current layer.
+
+    Extract each leaf node from the queue.
+
+    `int leaf = q.front();`
+
+    Remove it from the queue.
+
+    `q.pop();`
+
+    Mark the leaf as removed by setting its degree to zero.
+
+    `degree[leaf] = 0;`
+12. Update the degree of neighboring vertices.
+
+    Removing a leaf also removes its connection with its neighboring vertex.
+
+    Therefore, decrease the degree of its active neighbors.
+
+    `degree[neighbor]--;`
+
+    Neighbors whose degree is already zero can be skipped because they have been removed or have no remaining edges.
+13. Identify newly formed leaf nodes.
+
+    After decreasing the degree of a neighboring vertex, check whether its degree becomes 1.
+
+    `if (degree[neighbor] == 1)`
+
+    If this condition is true, the neighboring vertex has become a new leaf node.
+
+    Insert it into the queue.
+
+    `q.push(neighbor);`
+
+    These newly formed leaves will be processed during the next round.
+14. Repeat the leaf removal process.
+
+    Continue removing leaf nodes layer by layer until only one or two vertices remain.
+15. Store the remaining vertices.
+
+    After completing the process, the queue contains the centers of the tree.
+
+    Create a result vector and insert all remaining queue elements into it.
+16. Return the result.
+
+    The remaining vertices are exactly those that produce the minimum possible tree height when selected as the root.
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<int> findMinHeightTrees(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        if (V == 0) {
+            return {};
+        }
+
+        if (V == 1) {
+            return {0};
+        }
+
+        vector<int> degree(V);
+        queue<int> q;
+
+        for (int i = 0; i < V; i++) {
+            degree[i] = adj[i].size();
+
+            if (degree[i] == 1) {
+                q.push(i);
+            }
+        }
+
+        int remaining = V;
+
+        while (remaining > 2) {
+            int size = q.size();
+
+            remaining -= size;
+
+            while (size--) {
+                int leaf = q.front();
+                q.pop();
+
+                degree[leaf] = 0;
+
+                for (int neighbor : adj[leaf]) {
+                    if (degree[neighbor] == 0) {
+                        continue;
+                    }
+
+                    degree[neighbor]--;
+
+                    if (degree[neighbor] == 1) {
+                        q.push(neighbor);
+                    }
+                }
+            }
+        }
+
+        vector<int> ans;
+
+        while (!q.empty()) {
+            ans.push_back(q.front());
+            q.pop();
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+V = 7
+
+adj = [[1,2], [0,3,4], [0,5], [1], [1], [2,6], [5]]
+
+The tree can be represented as:
+
+```
+        0
+       / \
+      1   2
+     / \   \
+    3   4   5
+             \
+              6
+```
+
+Step 1: Calculate the degree of every vertex.
+
+| Vertex | Adjacent Vertices | Degree |
+| ------ | ----------------- | ------ |
+| 0      | 1, 2              | 2      |
+| 1      | 0, 3, 4           | 3      |
+| 2      | 0, 5              | 2      |
+| 3      | 1                 | 1      |
+| 4      | 1                 | 1      |
+| 5      | 2, 6              | 2      |
+| 6      | 5                 | 1      |
+
+Initial degree array:
+
+degree = [2, 3, 2, 1, 1, 2, 1]
+
+The initial leaf nodes are vertices 3, 4, and 6.
+
+q = [3, 4, 6]
+
+remaining = 7
+
+Step 2: Remove the first layer of leaf nodes.
+
+Number of leaves = 3
+
+Update:
+
+remaining = 7 - 3 = 4
+
+Remove vertex 3.
+
+Vertex 3 is connected to vertex 1.
+
+degree[1] = 3 - 1 = 2
+
+Vertex 1 is not yet a leaf.
+
+Remove vertex 4.
+
+Vertex 4 is also connected to vertex 1.
+
+degree[1] = 2 - 1 = 1
+
+Vertex 1 becomes a new leaf node.
+
+Insert vertex 1 into the queue.
+
+Remove vertex 6.
+
+Vertex 6 is connected to vertex 5.
+
+degree[5] = 2 - 1 = 1
+
+Vertex 5 becomes a new leaf node.
+
+Insert vertex 5 into the queue.
+
+After removing the first layer:
+
+degree = [2, 1, 2, 0, 0, 1, 0]
+
+q = [1, 5]
+
+remaining = 4
+
+The remaining tree becomes:
+
+```
+1 - 0 - 2 - 5
+```
+
+Step 3: Remove the second layer of leaf nodes.
+
+Number of leaves = 2
+
+Update:
+
+remaining = 4 - 2 = 2
+
+Remove vertex 1.
+
+Vertex 1 is connected to vertex 0.
+
+degree[0] = 2 - 1 = 1
+
+Vertex 0 becomes a new leaf node.
+
+Insert vertex 0 into the queue.
+
+Remove vertex 5.
+
+Vertex 5 is connected to vertex 2.
+
+degree[2] = 2 - 1 = 1
+
+Vertex 2 becomes a new leaf node.
+
+Insert vertex 2 into the queue.
+
+After removing the second layer:
+
+degree = [1, 0, 1, 0, 0, 0, 0]
+
+q = [0, 2]
+
+remaining = 2
+
+The remaining tree becomes:
+
+```
+0 - 2
+```
+
+Step 4: Stop the leaf removal process.
+
+Since remaining is now equal to 2, the while loop terminates.
+
+The queue contains vertices 0 and 2.
+
+Complete Execution:
+
+| Round   | Removed Leaves | Remaining Vertices  | New Queue |
+| ------- | -------------- | ------------------- | --------- |
+| Initial | None           | 0, 1, 2, 3, 4, 5, 6 | [3, 4, 6] |
+| 1       | 3, 4, 6        | 0, 1, 2, 5          | [1, 5]    |
+| 2       | 1, 5           | 0, 2                | [0, 2]    |
+
+Final Answer: [0, 2]
+
+**Verification by Calculating the Height From Every Root:**
+
+| Root | Farthest Vertex | Tree Height |
+| ---- | --------------- | ----------- |
+| 0    | 6               | 3           |
+| 1    | 6               | 4           |
+| 2    | 3 or 4          | 3           |
+| 3    | 6               | 5           |
+| 4    | 6               | 5           |
+| 5    | 3 or 4          | 4           |
+| 6    | 3 or 4          | 5           |
+
+The minimum possible height is 3.
+
+Both vertices 0 and 2 produce this height.
+
+Therefore, our answer is correct.
+
+**Relationship Between Tree Diameter and Minimum Height Trees:**
+
+This problem is directly related to the diameter of a tree.
+
+The diameter is the longest path between any two vertices in the tree.
+
+The center of this longest path represents the optimal root for a Minimum Height Tree.
+
+There are two possible situations.
+
+Case 1: The diameter contains an even number of edges.
+
+Consider:
+
+```
+0 - 1 - 2 - 3 - 4
+```
+
+Diameter = 4
+
+There is exactly one middle vertex.
+
+Center = 2
+
+Minimum Height = 2
+
+Answer: [2]
+
+Case 2: The diameter contains an odd number of edges.
+
+Consider:
+
+```
+0 - 1 - 2 - 3 - 4 - 5
+```
+
+Diameter = 5
+
+There are two middle vertices.
+
+Centers = 2 and 3
+
+Minimum Height = 3
+
+Answer: [2, 3]
+
+The relationship can be summarized as:
+
+| Diameter | Number of Centers | Minimum Height |
+| -------- | ----------------- | -------------- |
+| 0        | 1                 | 0              |
+| 1        | 2                 | 1              |
+| 2        | 1                 | 1              |
+| 3        | 2                 | 2              |
+| 4        | 1                 | 2              |
+| 5        | 2                 | 3              |
+| 6        | 1                 | 3              |
+
+The general formula is:
+
+Minimum Height = ceil(Diameter / 2)
+
+Using integer division in C++:
+
+`minimumHeight = (diameter + 1) / 2;`
+
+Therefore, finding the centers of a tree is equivalent to finding the middle vertex or vertices of its diameter.
+
+**Why Can a Tree Have at Most Two Centers?**
+
+Every tree has at least one longest path.
+
+If we move toward the center of that longest path, the maximum distance to its endpoints decreases.
+
+Once we reach the middle of the path, the maximum distance becomes as small as possible.
+
+A path can have either:
+
+- One middle vertex when its number of edges is even.
+- Two middle vertices when its number of edges is odd.
+
+Any vertex outside these middle positions has a greater maximum distance to at least one endpoint of the diameter.
+
+Therefore, a tree cannot have more than two vertices that produce the minimum possible height.
+
+If two centers exist, they are always directly connected to each other.
+
+**Why Do We Remove Leaf Nodes?**
+
+Consider the following tree:
+
+```
+0 - 1 - 2 - 3 - 4 - 5
+```
+
+If vertex 0 is selected as the root:
+
+Height = 5
+
+If we move one step inward and select vertex 1:
+
+Height = 4
+
+If we move another step inward and select vertex 2:
+
+Height = 3
+
+Moving away from the outermost leaf nodes and toward the center reduces the maximum distance.
+
+For any tree containing more than two vertices, selecting a leaf as the root cannot produce the minimum height.
+
+Its neighboring vertex always provides a smaller height.
+
+Therefore, we can safely eliminate all current leaf nodes from consideration.
+
+By repeatedly removing them, we gradually move toward the center of the tree.
+
+**Why Must We Remove Leaves Layer by Layer?**
+
+It is important to remove all leaves belonging to the same layer before processing newly formed leaves.
+
+Consider:
+
+```
+0 - 1 - 2 - 3 - 4
+```
+
+Initially:
+
+q = [0, 4]
+
+If we remove vertex 0, vertex 1 becomes a new leaf.
+
+However, vertex 1 belongs to the next layer.
+
+We must first remove vertex 4, which belongs to the current layer.
+
+Correct removal:
+
+Round 1: Remove 0 and 4.
+
+Round 2: Remove 1 and 3.
+
+Remaining vertex: 2
+
+If we do not maintain layer boundaries and stop as soon as two vertices remain, we may stop before completing a removal round and incorrectly return an extra vertex.
+
+This is why we store:
+
+`int size = q.size();`
+
+And process exactly that many vertices during the current round.
+
+**Why Do We Stop When Two Vertices Remain?**
+
+Consider:
+
+```
+0 - 1 - 2 - 3
+```
+
+Initially, vertices 0 and 3 are leaf nodes.
+
+After removing them:
+
+```
+1 - 2
+```
+
+Both remaining vertices are optimal roots.
+
+If we continue removing leaves, both vertices will be removed, and no answer will remain.
+
+Therefore, the correct stopping condition is:
+
+`while (remaining > 2)`
+
+This preserves both centers when the tree has an odd-length diameter.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+There are three important observations.
+
+1. Removing leaf nodes does not eliminate an optimal root.
+
+   Whenever a tree contains more than two vertices, every leaf has a neighboring vertex that produces a smaller height.
+
+   Therefore, no current leaf can be a center of the remaining tree.
+2. Removing an entire layer preserves the optimal roots.
+
+   For every remaining vertex, removing all outermost leaves reduces its maximum distance to the other vertices by exactly one.
+
+   Therefore, the relative comparison between the heights of the remaining vertices does not change.
+
+   The vertices that were optimal before removing the leaves remain optimal afterward.
+3. The final remaining vertices are the centers.
+
+   After repeatedly removing leaf layers, the tree eventually contains either one vertex or two adjacent vertices.
+
+   A single remaining vertex is its only center.
+
+   If two adjacent vertices remain, both are centers.
+
+Consequently, the final vertices are exactly those that minimize the height of the original tree.
+
+**Alternative Approach: Tree Diameter Using Two BFS Traversals**
+
+We can also solve this problem using the Double Sweep Algorithm from the tree diameter problem.
+
+The steps are:
+
+1. Perform BFS from any arbitrary vertex, such as vertex 0.
+2. Find the farthest vertex A.
+3. Perform another BFS starting from vertex A.
+4. Find the farthest vertex B while maintaining a parent array.
+5. Reconstruct the diameter path from B back to A.
+6. If the diameter path contains an odd number of vertices, return its middle vertex.
+7. If the diameter path contains an even number of vertices, return its two middle vertices.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int bfs(int src, vector<vector<int>>& adj,
+            vector<int>& parent) {
+
+        int V = adj.size();
+
+        vector<int> dist(V, -1);
+        parent.assign(V, -1);
+
+        queue<int> q;
+
+        q.push(src);
+        dist[src] = 0;
+
+        int farthest = src;
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            if (dist[node] > dist[farthest]) {
+                farthest = node;
+            }
+
+            for (int neighbor : adj[node]) {
+                if (dist[neighbor] == -1) {
+                    dist[neighbor] = dist[node] + 1;
+                    parent[neighbor] = node;
+
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        return farthest;
+    }
+
+    vector<int> findMinHeightTrees(vector<vector<int>>& adj) {
+        if (adj.empty()) {
+            return {};
+        }
+
+        vector<int> parent;
+
+        int A = bfs(0, adj, parent);
+
+        int B = bfs(A, adj, parent);
+
+        vector<int> path;
+
+        while (B != -1) {
+            path.push_back(B);
+            B = parent[B];
+        }
+
+        int n = path.size();
+
+        if (n % 2 == 1) {
+            return {path[n / 2]};
+        }
+
+        return {path[n / 2 - 1], path[n / 2]};
+    }
+};
+```
+
+For the previous example, the diameter path is:
+
+3 -> 1 -> 0 -> 2 -> 5 -> 6
+
+Number of vertices = 6
+
+Number of edges = 5
+
+The two middle vertices are 0 and 2.
+
+Final Answer: [0, 2]
+
+Both approaches achieve linear time complexity. However, the leaf removal approach directly identifies the centers without reconstructing the diameter path.
+
+**Complexity Analysis:**
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of edges.
+
+Time Complexity: O(V + E)
+
+Calculating the degree of every vertex requires O(V) time because the adjacency list sizes are directly available.
+
+Every vertex is inserted into the queue at most once.
+
+Every removed vertex is processed once.
+
+Every edge is examined at most twice because the graph is undirected.
+
+Therefore, the overall time complexity is:
+
+O(V + E)
+
+Since the given graph is a tree:
+
+E = V - 1
+
+Substituting this into the complexity:
+
+O(V + V - 1)
+
+Final Time Complexity: O(V)
+
+Space Complexity: O(V)
+
+The degree array requires O(V) space.
+
+The queue can contain up to O(V) vertices.
+
+The result vector contains at most two vertices for a nonempty tree.
+
+Therefore, the overall auxiliary space complexity is O(V).
+
+The original adjacency list is not included in the auxiliary space calculation.
+
+**Comparison Between Approaches:**
+
+| Property                 | Brute Force BFS     | Leaf Removal           | Diameter + BFS |
+| ------------------------ | ------------------- | ---------------------- | -------------- |
+| Main technique           | BFS from every root | Layer-by-layer removal | Double Sweep   |
+| Time complexity          | O(V²)               | O(V)                   | O(V)           |
+| Auxiliary space          | O(V)                | O(V)                   | O(V)           |
+| Degree array required    | No                  | Yes                    | No             |
+| Parent array required    | No                  | No                     | Yes            |
+| Diameter reconstruction  | No                  | No                     | Yes            |
+| Suitable for large trees | No                  | Yes                    | Yes            |
+
+**Edge Cases:**
+
+| Tree Structure                              | Output | Minimum Height |
+| ------------------------------------------- | ------ | -------------- |
+| Single vertex 0                             | [0]    | 0              |
+| 0 - 1                                       | [0, 1] | 1              |
+| 0 - 1 - 2                                   | [1]    | 1              |
+| 0 - 1 - 2 - 3                               | [1, 2] | 2              |
+| 0 - 1 - 2 - 3 - 4                           | [2]    | 2              |
+| 0 - 1 - 2 - 3 - 4 - 5                       | [2, 3] | 3              |
+| Star-shaped tree centered at 0              | [0]    | 1              |
+| Perfect binary tree of height 2 rooted at 0 | [0]    | 2              |
+
+**Important Points:**
+
+- A connected undirected graph without cycles is a tree.
+- A tree containing V vertices has exactly V - 1 edges.
+- The height of a rooted tree is measured in edges, not vertices.
+- Minimum Height Tree roots are also known as tree centers.
+- A nonempty tree can have either one or two centers.
+- If two centers exist, they are directly connected.
+- A leaf node has a degree of 1 in a tree containing at least two vertices.
+- Leaf nodes cannot be optimal roots when more than two vertices remain.
+- Use a degree array to identify the current leaf nodes.
+- Remove leaf nodes layer by layer using a queue.
+- Decrease the degree of neighboring vertices after removing a leaf.
+- Insert a neighboring vertex into the queue when its degree becomes 1.
+- Stop the removal process when at most two vertices remain.
+- The remaining vertices represent all optimal roots.
+- An even-length diameter has one center.
+- An odd-length diameter has two centers.
+- The minimum possible height is ceil(Diameter / 2).
+- The original adjacency list does not need to be modified.
+- The function signature `findMinHeightTrees(vector<vector<int>>& adj)` is assumed because the exact function signature was not provided.
+- The solution relies on the given guarantee that the graph is a connected, acyclic tree.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Tree Centers, Minimum Height Trees, Breadth-First Search, Degree Tracking, Leaf Removal, and Tree Diameter.
+
+The main degree initialization operation is:
+
+`degree[i] = adj[i].size();`
+
+The main leaf identification condition is:
+
+`if (degree[i] == 1)`
+
+The main stopping condition is:
+
+`while (remaining > 2)`
+
+The main remaining vertex update operation is:
+
+`remaining -= size;`
+
+The main degree reduction operation is:
+
+`degree[neighbor]--;`
+
+The main new leaf identification condition is:
+
+`if (degree[neighbor] == 1)`
+
+The entire algorithm can be summarized as:
+
+Calculate the Degree of Every Vertex
+
+Identify All Initial Leaf Nodes
+
+Insert Leaf Nodes Into the Queue
+
+Remove the Current Layer of Leaves
+
+Decrease the Degree of Neighboring Vertices
+
+Identify Newly Formed Leaf Nodes
+
+Repeat Until At Most Two Vertices Remain
+
+Return the Remaining Vertices as Optimal Roots
+
+The central observation is that the vertices producing the minimum possible height are located at the center of the tree. Instead of calculating the height from every possible root, we repeatedly remove the outermost vertices until only the centers remain.
+
+By utilizing this property, we reduce the time complexity from O(V²) to O(V), with O(V) auxiliary space.
