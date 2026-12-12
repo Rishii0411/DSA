@@ -1,0 +1,576 @@
+2026-12-12|Maximum Product of Three Elements After One Replacement
+
+Question:
+
+You are given an integer array nums.
+
+You must replace exactly one element in the array with any integer value in the range [-10⁵, 10⁵], inclusive.
+
+After performing this single replacement, determine the maximum possible product of any three elements at distinct indices from the modified array.
+
+Return an integer denoting the maximum product achievable.
+
+Approach:
+
+We can efficiently solve this problem using a greedy approach and a simple mathematical observation.
+
+1. Understand the effect of the replacement operation.
+
+   Suppose we select two original elements a and b.
+
+   Let x represent the replacement value.
+
+   The product of the three selected elements becomes:
+
+   Product = a × b × x
+
+   We are allowed to choose any value of x between -100000 and 100000.
+
+   To maximize the product, we should choose the replacement value with the maximum possible magnitude and the appropriate sign.
+2. Consider all possible sign combinations.
+
+   \| First Element | Second Element | Replacement |\
+   \|---|---|---:|\
+   \| Positive | Positive | 100000 |\
+   \| Negative | Negative | 100000 |\
+   \| Positive | Negative | -100000 |\
+   \| Negative | Positive | -100000 |\
+   \| Zero | Any value | Any allowed value |
+
+   Regardless of the signs of the two original elements, we can make their final product nonnegative.
+
+   Therefore:
+
+   Maximum Product = 100000 × abs(a) × abs(b)
+3. Find the two largest absolute values.
+
+   Since 100000 is a constant, maximizing the final product is equivalent to maximizing:
+
+   abs(a) × abs(b)
+
+   Therefore, we only need the two largest absolute values present at distinct indices in nums.
+
+   For example:
+
+   nums = [-15, 4, -2, 10]
+
+   Absolute values:
+
+   [15, 4, 2, 10]
+
+   Largest absolute value = 15
+
+   Second-largest absolute value = 10
+
+   Maximum Product:
+
+   15 × 10 × 100000 = 15000000
+4. Initialize two variables.
+
+   Create two variables to store the largest and second-largest absolute values.
+
+   `long long firstMax = 0;`
+
+   `long long secondMax = 0;`
+
+   Here:
+   - firstMax stores the largest absolute value.
+   - secondMax stores the second-largest absolute value.
+5. Traverse the entire array.
+
+   Iterate through every element of nums.
+
+   Calculate its absolute value.
+
+   `long long value = abs(1LL * num);`
+
+   Converting the number to long long before calculating its absolute value also prevents integer overflow for the minimum possible int value.
+6. Update the largest absolute value.
+
+   If the current absolute value is greater than firstMax, move the previous firstMax into secondMax.
+
+   `secondMax = firstMax;`
+
+   Then update firstMax.
+
+   `firstMax = value;`
+7. Update the second-largest absolute value.
+
+   If the current value is not greater than firstMax but is greater than secondMax, update secondMax.
+
+   `secondMax = value;`
+
+   This ensures that we always maintain the two largest absolute values encountered so far.
+8. Calculate the maximum product.
+
+   Once the entire array has been traversed, calculate:
+
+   `100000LL * firstMax * secondMax`
+
+   Since the array contains at least three elements, we can always replace an element at an index different from the two selected indices.
+9. Return the maximum product.
+
+   Use long long because the resulting product can be much larger than the maximum value supported by a 32-bit integer.
+
+Solution:
+
+The following optimized solution assumes the standard constraint that every original element of nums is also between -10⁵ and 10⁵.
+
+```
+class Solution {
+public:
+    long long maxProduct(vector<int>& nums) {
+        long long firstMax = 0;
+        long long secondMax = 0;
+
+        for (int num : nums) {
+            long long value = abs(1LL * num);
+
+            if (value > firstMax) {
+                secondMax = firstMax;
+                firstMax = value;
+            }
+            else if (value > secondMax) {
+                secondMax = value;
+            }
+        }
+
+        return 100000LL * firstMax * secondMax;
+    }
+};
+```
+
+Dry Run:
+
+Consider:
+
+nums = [-10, 4, -20, 7, 15]
+
+Initially:
+
+firstMax = 0
+
+secondMax = 0
+
+Step 1: Process -10.
+
+Absolute value = 10
+
+Since 10 is greater than firstMax:
+
+secondMax = 0
+
+firstMax = 10
+
+Step 2: Process 4.
+
+Absolute value = 4
+
+Since 4 is smaller than firstMax but greater than secondMax:
+
+firstMax = 10
+
+secondMax = 4
+
+Step 3: Process -20.
+
+Absolute value = 20
+
+Since 20 is greater than firstMax, move the previous firstMax into secondMax.
+
+secondMax = 10
+
+firstMax = 20
+
+Step 4: Process 7.
+
+Absolute value = 7
+
+Since 7 is smaller than both firstMax and secondMax, no update is required.
+
+firstMax = 20
+
+secondMax = 10
+
+Step 5: Process 15.
+
+Absolute value = 15
+
+Since 15 is smaller than firstMax but greater than secondMax:
+
+firstMax = 20
+
+secondMax = 15
+
+Complete Execution:
+
+| Current Element | Absolute Value | firstMax | secondMax |
+| --------------- | -------------- | -------- | --------- |
+| Initial         | -              | 0        | 0         |
+| -10             | 10             | 10       | 0         |
+| 4               | 4              | 10       | 4         |
+| -20             | 20             | 20       | 10        |
+| 7               | 7              | 20       | 10        |
+| 15              | 15             | 20       | 15        |
+
+Now calculate the maximum product:
+
+Maximum Product = 100000 × 20 × 15
+
+Maximum Product = 30000000
+
+We can achieve this product by replacing 4 with -100000.
+
+Modified array:
+
+nums = [-10, -100000, -20, 7, 15]
+
+Selected elements:
+
+-100000, -20, 15
+
+Product:
+
+(-100000) × (-20) × 15 = 30000000
+
+Final Answer: 30000000
+
+**Why Do We Use Absolute Values?**
+
+Consider:
+
+nums = [-100, -90, 5, 6]
+
+If we simply select the two largest numerical values, we obtain:
+
+6 and 5
+
+Maximum Product:
+
+6 × 5 × 100000 = 3000000
+
+However, the two largest absolute values are:
+
+100 and 90
+
+Their original values are -100 and -90.
+
+Maximum Product:
+
+(-100) × (-90) × 100000 = 900000000
+
+| Selection Strategy       | Selected Elements | Maximum Product |
+| ------------------------ | ----------------- | --------------- |
+| Largest numerical values | 6, 5              | 3000000         |
+| Largest absolute values  | -100, -90         | 900000000       |
+
+Clearly, selecting elements based on their absolute values produces a much larger result.
+
+Since we can choose either a positive or negative replacement value, the signs of the original elements do not restrict us from obtaining a positive product.
+
+**Why Do We Always Choose Either 100000 or -100000?**
+
+Suppose the selected original elements are 10 and 20.
+
+Their product is:
+
+10 × 20 = 200
+
+Now consider different replacement values.
+
+| Replacement Value | Final Product |
+| ----------------- | ------------- |
+| -100000           | -20000000     |
+| -100              | -20000        |
+| 0                 | 0             |
+| 100               | 20000         |
+| 10000             | 2000000       |
+| 100000            | 20000000      |
+
+The maximum product is obtained by selecting 100000.
+
+Now suppose the selected elements are -10 and 20.
+
+Their product is -200.
+
+| Replacement Value | Final Product |
+| ----------------- | ------------- |
+| -100000           | 20000000      |
+| -10000            | 2000000       |
+| -100              | 20000         |
+| 0                 | 0             |
+| 100               | -20000        |
+| 100000            | -20000000     |
+
+This time, the maximum product is obtained by selecting -100000.
+
+Therefore, the optimal replacement is always one of the two boundary values, except when the original pair product is zero, in which case any replacement gives zero.
+
+**Why Don't We Need to Find the Replacement Index?**
+
+Suppose:
+
+nums = [-10, 20, 30, 40]
+
+The two largest absolute values are 40 and 30.
+
+They are present at indices 3 and 2.
+
+We can replace either index 0 or index 1 with 100000.
+
+Both replacements allow us to select:
+
+40, 30, 100000
+
+Product:
+
+40 × 30 × 100000 = 120000000
+
+Since we only need to return the maximum product, we do not need to identify or actually modify the replacement index.
+
+We only need to ensure that the replacement occurs at an index different from the two selected indices.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+Let the two largest absolute values in the original array be A and B.
+
+For any two original elements nums[i] and nums[j]\:
+
+abs(nums[i]) × abs(nums[j]) cannot exceed A × B.
+
+The maximum absolute value of the replacement element is 100000.
+
+Therefore, any product involving the replacement element cannot exceed:
+
+100000 × A × B
+
+We can achieve this upper bound by selecting the two elements with absolute values A and B and replacing a third element with either 100000 or -100000, depending on their signs.
+
+Furthermore, if every original element is within the replacement range, selecting three unchanged elements cannot produce a larger product because the magnitude of the third original element cannot exceed 100000.
+
+Therefore, the maximum possible product is exactly:
+
+Maximum Product = 100000 × A × B
+
+**What If the Original Array Elements Are Outside the Replacement Range?**
+
+The question as provided does not explicitly mention the range of the original array elements.
+
+If original elements can exceed 100000 in magnitude, there is another possibility: the maximum product may come from three unchanged elements while we replace a fourth element.
+
+For example:
+
+nums = [200000, 300000, 400000, 1]
+
+Replace 1 with 100000.
+
+Modified array:
+
+[200000, 300000, 400000, 100000]
+
+The maximum product comes from:
+
+200000 × 300000 × 400000 = 24000000000000000
+
+In this situation, selecting the replacement element would produce a smaller product.
+
+To handle this more general version, we must consider two possibilities:
+
+1. Maximum product involving the replacement element.
+
+   This is 100000 multiplied by the two largest absolute values.
+2. Maximum product involving three unchanged elements.
+
+   This is possible only when the array contains at least four elements.
+
+   The maximum original triplet product is the maximum of:
+   - The product of the three largest numerical values.
+   - The product of the largest numerical value and the two smallest numerical values.
+
+General Solution Without Assuming Original Elements Are Within the Replacement Range:
+
+```
+class Solution {
+public:
+    long long maxProduct(vector<int>& nums) {
+        long long firstMax = 0;
+        long long secondMax = 0;
+
+        long long max1 = LLONG_MIN;
+        long long max2 = LLONG_MIN;
+        long long max3 = LLONG_MIN;
+
+        long long min1 = LLONG_MAX;
+        long long min2 = LLONG_MAX;
+
+        for (long long num : nums) {
+            long long value = abs(num);
+
+            if (value > firstMax) {
+                secondMax = firstMax;
+                firstMax = value;
+            }
+            else if (value > secondMax) {
+                secondMax = value;
+            }
+
+            if (num >= max1) {
+                max3 = max2;
+                max2 = max1;
+                max1 = num;
+            }
+            else if (num >= max2) {
+                max3 = max2;
+                max2 = num;
+            }
+            else if (num > max3) {
+                max3 = num;
+            }
+
+            if (num <= min1) {
+                min2 = min1;
+                min1 = num;
+            }
+            else if (num < min2) {
+                min2 = num;
+            }
+        }
+
+        __int128 ans = (__int128)100000 * firstMax * secondMax;
+
+        if (nums.size() >= 4) {
+            __int128 product1 = (__int128)max1 * max2 * max3;
+            __int128 product2 = (__int128)max1 * min1 * min2;
+
+            ans = max(ans, max(product1, product2));
+        }
+
+        return (long long)ans;
+    }
+};
+```
+
+This version uses the GNU C++ \_\_int128 type to prevent intermediate multiplication overflow. It assumes that the final answer fits within long long.
+
+If the original elements are guaranteed to be within [-10⁵, 10⁵], the first solution is sufficient and simpler.
+
+**Why Do We Use long long Instead of int?**
+
+Consider the maximum possible values under the standard constraints:
+
+nums = [100000, 100000, 100000]
+
+Maximum Product:
+
+100000 × 100000 × 100000
+
+\= 1000000000000000
+
+\= 10¹⁵
+
+The maximum value supported by a signed 32-bit integer is:
+
+2147483647
+
+The maximum value supported by a signed 64-bit long long is:
+
+9223372036854775807
+
+Therefore, int cannot store the maximum possible answer, but long long can.
+
+We also write:
+
+`100000LL * firstMax * secondMax`
+
+The LL suffix ensures that multiplication uses long long arithmetic.
+
+**Alternative Approach: Sorting**
+
+Another possible approach is to convert all elements into their absolute values and sort them in descending order.
+
+The first two elements will represent the two largest absolute values.
+
+Alternative Solution under the standard bounded-input constraints:
+
+```
+class Solution {
+public:
+    long long maxProduct(vector<int>& nums) {
+        vector<long long> values;
+
+        for (int num : nums) {
+            values.push_back(abs(1LL * num));
+        }
+
+        sort(values.rbegin(), values.rend());
+
+        return 100000LL * values[0] * values[1];
+    }
+};
+```
+
+Although this approach is correct under the standard constraints, sorting the entire array is unnecessary because we only need the two largest absolute values.
+
+| Property                | Sorting Approach | Greedy Approach |
+| ----------------------- | ---------------- | --------------- |
+| Time Complexity         | O(N log N)       | O(N)            |
+| Auxiliary Space         | O(N)             | O(1)            |
+| Sorting Required        | Yes              | No              |
+| Number of Traversals    | Multiple         | One             |
+| Modifies Original Array | No               | No              |
+
+The greedy approach is more efficient in both time and space.
+
+**Complexity Analysis:**
+
+Let N represent the total number of elements in nums.
+
+Time Complexity: O(N)
+
+We traverse the entire array exactly once.
+
+For every element, we calculate its absolute value and perform a constant number of comparisons and updates.
+
+Therefore, the overall time complexity is O(N).
+
+Space Complexity: O(1)
+
+We only maintain a constant number of variables.
+
+No additional array, hash map, sorting, or recursion is required.
+
+Therefore, the auxiliary space complexity is O(1).
+
+Both the standard greedy solution and the general solution achieve O(N) time and O(1) auxiliary space.
+
+**Edge Cases:**
+
+| nums                     | Maximum Product  |
+| ------------------------ | ---------------- |
+| [1, 2, 3]                | 600000           |
+| [-1, -2, -3]             | 600000           |
+| [-10, 20, 3]             | 20000000         |
+| [0, 0, 0]                | 0                |
+| [0, 0, 5]                | 0                |
+| [0, 5, 10]               | 5000000          |
+| [5, 5, 5]                | 2500000          |
+| [-100, -90, 5, 6]        | 900000000        |
+| [-100000, 100000, 0]     | 1000000000000000 |
+| [100000, 100000, 100000] | 1000000000000000 |
+
+**Important Points:**
+
+- Exactly one element must be replaced.
+- The replacement element can be positive or negative.
+- The optimal replacement value can always be chosen as 100000 or -100000 when it participates in the product.
+- Select elements based on their absolute values rather than their numerical values.
+- Two negative numbers can produce a large positive product.
+- One negative and one positive number can produce a positive final product by choosing a negative replacement.
+- The selected elements must belong to three distinct indices.
+- Duplicate values are allowed as long as their indices are different.
+- We do not need to actually modify the original array.
+- Sorting is unnecessary because we only need the two largest absolute values.
+- Use long long to prevent integer overflow under standard constraints.
+- The array is assumed to contain at least three elements.
+- I have interpreted the written range [-105, 105] as [-10⁵, 10⁵]. If the intended limit is literally 105, replace 100000 with 105 in the solutions.
+- The function signature maxProduct(vector
