@@ -1,0 +1,696 @@
+2026-12-13|Longest Cycle in a Directed Special Graph
+
+
+Question:
+
+Given a directed special graph where each vertex has at most one outgoing edge, find the length of the longest cycle in the graph. The graph is given as adjacency list adj[][].
+
+Return -1 if the graph contains no cycle.
+
+Approach:
+
+We can efficiently solve this problem using a visited timestamp array and a global timer.
+
+1. Understand the properties of the special graph.
+
+   Every vertex has either zero or one outgoing edge.
+
+   Therefore, starting from any vertex, we can continuously follow its outgoing edge until one of the following situations occurs:
+   - We reach a vertex without any outgoing edge.
+   - We reach a vertex visited during a previous traversal.
+   - We reach a vertex already visited during the current traversal.
+
+   Only the third situation indicates that we have discovered a new cycle.
+2. Understand why a normal visited array is insufficient.
+
+   Consider the graph:
+
+   0 -> 1 -> 2
+
+   3 -> 1
+
+   Vertex 2 has no outgoing edge.
+
+   Suppose we first start traversal from vertex 0.
+
+   We visit vertices 0, 1, and 2.
+
+   Now start traversal from vertex 3.
+
+   We reach vertex 1, which has already been visited.
+
+   However, this does not indicate a cycle because vertex 1 was visited during a different traversal.
+
+   Therefore, we need a mechanism to distinguish between vertices visited during the current traversal and vertices visited during previous traversals.
+
+   We can accomplish this using timestamps.
+3. Calculate the total number of vertices.
+
+   `int V = adj.size();`
+4. Create a timestamp array.
+
+   `vector<int> visited(V, -1);`
+
+   Here, visited[i] represents the timestamp at which vertex i was first visited.
+
+   Initially, every vertex has a timestamp of -1, indicating that it has not yet been visited.
+5. Initialize a global timer.
+
+   `int timer = 0;`
+
+   Whenever we visit a new vertex, assign the current timer value to that vertex and increment the timer.
+
+   `visited[node] = timer++;`
+
+   Every visited vertex receives a unique timestamp.
+6. Initialize the longest cycle length.
+
+   `int ans = -1;`
+
+   If no cycle is discovered, the answer will remain -1.
+7. Traverse every vertex.
+
+   Iterate through all vertices from 0 to V - 1.
+
+   If a vertex has already been visited, skip it.
+
+   `if (visited[i] != -1) continue;`
+
+   There is no need to traverse an already processed vertex again because its outgoing path has already been explored.
+8. Record the starting timestamp of the current traversal.
+
+   Before starting a new traversal, store the current timer value.
+
+   `int startTime = timer;`
+
+   This variable helps us determine whether a particular vertex was visited during the current traversal.
+
+   If:
+
+   `visited[node] >= startTime`
+
+   Then the vertex was visited during the current traversal.
+
+   Otherwise, it was visited during an earlier traversal.
+9. Start following outgoing edges.
+
+   Initialize:
+
+   `int node = i;`
+
+   Continue moving through the graph while the current vertex exists and has not been visited.
+
+   `while (node != -1 && visited[node] == -1)`
+10. Assign a timestamp to the current vertex.
+
+    `visited[node] = timer++;`
+
+    This marks the vertex as visited and records the order in which it was discovered.
+11. Move to the next vertex.
+
+    Since every vertex has at most one outgoing edge, we only need to examine the first element of its adjacency list.
+
+    If the adjacency list is empty, there is no outgoing edge.
+
+    `node = adj[node].empty() ? -1 : adj[node][0];`
+
+    Here, -1 indicates that the current path has ended.
+12. Determine whether a cycle has been discovered.
+
+    After the while loop terminates, check:
+
+    `if (node != -1 && visited[node] >= startTime)`
+
+    There are three possible situations.
+
+    Case 1: node == -1
+
+    The traversal reached a vertex without any outgoing edge.
+
+    No cycle was discovered.
+
+    Case 2: visited[node] is smaller than startTime.
+
+    The traversal reached a vertex processed during an earlier traversal.
+
+    No new cycle was discovered.
+
+    Case 3: visited[node] is greater than or equal to startTime.
+
+    The traversal reached a vertex already visited during the current traversal.
+
+    A cycle has been discovered.
+13. Calculate the cycle length.
+
+    If a cycle is discovered, calculate its length using:
+
+    `int cycleLength = timer - visited[node];`
+
+    The difference between the current timer and the timestamp of the repeated vertex represents the number of vertices belonging to the cycle.
+
+    Since every vertex in a directed cycle contributes exactly one outgoing edge, this is also the number of edges in the cycle.
+14. Update the longest cycle length.
+
+    `ans = max(ans, cycleLength);`
+15. Return the final answer.
+
+    After processing all vertices, return ans.
+
+    If no cycle exists, ans will remain -1.
+
+Solution:
+
+```
+class Solution {
+public:
+    int longestCycle(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<int> visited(V, -1);
+
+        int timer = 0;
+        int ans = -1;
+
+        for (int i = 0; i < V; i++) {
+
+            if (visited[i] != -1) {
+                continue;
+            }
+
+            int startTime = timer;
+            int node = i;
+
+            while (node != -1 && visited[node] == -1) {
+
+                visited[node] = timer++;
+
+                if (adj[node].empty()) {
+                    node = -1;
+                }
+                else {
+                    node = adj[node][0];
+                }
+            }
+
+            if (node != -1 && visited[node] >= startTime) {
+
+                int cycleLength = timer - visited[node];
+
+                ans = max(ans, cycleLength);
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+V = 8
+
+adj = [[1], [2], [3], [1], [5], [4], [], [2]]
+
+The graph contains the following connections:
+
+0 -> 1 -> 2 -> 3 -> 1
+
+4 -> 5 -> 4
+
+6 -> No outgoing edge
+
+7 -> 2
+
+Initially:
+
+visited = [-1, -1, -1, -1, -1, -1, -1, -1]
+
+timer = 0
+
+ans = -1
+
+**First Traversal: Starting From Vertex 0**
+
+startTime = 0
+
+node = 0
+
+| Current Vertex | Assigned Timestamp | Updated Timer | Next Vertex |
+| -------------- | ------------------ | ------------- | ----------- |
+| 0              | 0                  | 1             | 1           |
+| 1              | 1                  | 2             | 2           |
+| 2              | 2                  | 3             | 3           |
+| 3              | 3                  | 4             | 1           |
+
+We have reached vertex 1 again.
+
+Vertex 1 has already been visited.
+
+Therefore, the while loop terminates.
+
+Now:
+
+visited[1] = 1
+
+startTime = 0
+
+timer = 4
+
+Since visited[1] is greater than or equal to startTime, vertex 1 was visited during the current traversal.
+
+A cycle exists.
+
+Calculate its length:
+
+cycleLength = timer - visited[1]
+
+cycleLength = 4 - 1
+
+cycleLength = 3
+
+Update:
+
+ans = max(-1, 3) = 3
+
+The discovered cycle is:
+
+1 -> 2 -> 3 -> 1
+
+Updated timestamp array:
+
+visited = [0, 1, 2, 3, -1, -1, -1, -1]
+
+Notice that vertex 0 is not included in the cycle length.
+
+Vertices 1, 2, and 3 are skipped by the outer loop because they have already been visited.
+
+**Second Traversal: Starting From Vertex 4**
+
+startTime = 4
+
+node = 4
+
+| Current Vertex | Assigned Timestamp | Updated Timer | Next Vertex |
+| -------------- | ------------------ | ------------- | ----------- |
+| 4              | 4                  | 5             | 5           |
+| 5              | 5                  | 6             | 4           |
+
+We have reached vertex 4 again.
+
+Since:
+
+visited[4] = 4
+
+startTime = 4
+
+Vertex 4 belongs to the current traversal.
+
+Calculate:
+
+cycleLength = timer - visited[4]
+
+cycleLength = 6 - 4
+
+cycleLength = 2
+
+Update:
+
+ans = max(3, 2) = 3
+
+The discovered cycle is:
+
+4 -> 5 -> 4
+
+Updated timestamp array:
+
+visited = [0, 1, 2, 3, 4, 5, -1, -1]
+
+**Third Traversal: Starting From Vertex 6**
+
+startTime = 6
+
+Assign:
+
+visited[6] = 6
+
+timer = 7
+
+Vertex 6 has no outgoing edge.
+
+Therefore:
+
+node = -1
+
+No cycle is discovered.
+
+ans = 3
+
+**Fourth Traversal: Starting From Vertex 7**
+
+startTime = 7
+
+Assign:
+
+visited[7] = 7
+
+timer = 8
+
+Move to vertex 2.
+
+Vertex 2 has already been visited.
+
+Check:
+
+visited[2] = 2
+
+startTime = 7
+
+Since 2 is smaller than 7, vertex 2 was visited during an earlier traversal.
+
+Therefore, no new cycle is discovered.
+
+Final timestamp array:
+
+visited = [0, 1, 2, 3, 4, 5, 6, 7]
+
+Complete Execution:
+
+| Starting Vertex | Traversal             | Cycle Length         | Global Answer |
+| --------------- | --------------------- | -------------------- | ------------- |
+| 0               | 0 -> 1 -> 2 -> 3 -> 1 | 3                    | 3             |
+| 4               | 4 -> 5 -> 4           | 2                    | 3             |
+| 6               | 6 -> End              | No cycle             | 3             |
+| 7               | 7 -> 2                | Previously processed | 3             |
+
+Final Answer: 3
+
+**Understanding the Cycle Length Formula**
+
+The most important formula in this problem is:
+
+`cycleLength = timer - visited[node];`
+
+Consider the following graph:
+
+0 -> 1 -> 2 -> 3 -> 4 -> 2
+
+The timestamps assigned during traversal are:
+
+| Vertex | Timestamp | Belongs to Cycle |
+| ------ | --------- | ---------------- |
+| 0      | 0         | No               |
+| 1      | 1         | No               |
+| 2      | 2         | Yes              |
+| 3      | 3         | Yes              |
+| 4      | 4         | Yes              |
+
+After visiting vertex 4, the timer becomes 5.
+
+The next vertex is 2, which has already been visited during the current traversal.
+
+The cycle starts at timestamp 2 and ends at timestamp 4.
+
+Therefore:
+
+Cycle Length = 5 - 2
+
+Cycle Length = 3
+
+The actual cycle is:
+
+2 -> 3 -> 4 -> 2
+
+The timestamps automatically exclude vertices 0 and 1 because they were visited before the cycle started.
+
+This is why we do not need to store the entire traversal path or separately count the vertices belonging to the cycle.
+
+**Why Do We Need startTime?**
+
+Consider:
+
+0 -> 1 -> 2
+
+3 -> 4 -> 1
+
+Vertex 2 has no outgoing edge.
+
+During the first traversal, the timestamps are:
+
+visited[0] = 0
+
+visited[1] = 1
+
+visited[2] = 2
+
+timer = 3
+
+Now start another traversal from vertex 3.
+
+startTime = 3
+
+Assign:
+
+visited[3] = 3
+
+visited[4] = 4
+
+timer = 5
+
+The next vertex is 1, which has already been visited.
+
+If we simply calculate:
+
+`timer - visited[1]`
+
+We obtain:
+
+5 - 1 = 4
+
+However, the graph does not contain any cycle.
+
+The condition:
+
+`visited[node] >= startTime`
+
+prevents this incorrect calculation.
+
+Here:
+
+visited[1] = 1
+
+startTime = 3
+
+Since vertex 1 was visited before the current traversal started, we correctly conclude that no cycle has been discovered.
+
+**Why Does the Special Graph Property Matter?**
+
+In a normal directed graph, a vertex may have multiple outgoing edges.
+
+For example:
+
+0 -> 1
+
+0 -> 2
+
+2 -> 1
+
+Suppose we visit vertex 1 before vertex 2.
+
+When we explore the edge from vertex 2 to vertex 1, we encounter an already visited vertex, but there is no cycle.
+
+A normal directed graph requires additional information, such as a recursion stack, to distinguish active paths from completed paths.
+
+However, in the given special graph, every vertex has at most one outgoing edge.
+
+There are no alternative branches to explore during a traversal.
+
+Therefore, encountering a vertex already visited during the current traversal necessarily means that we have returned to a vertex on the same path.
+
+This guarantees the existence of a cycle.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+There are three important observations.
+
+1. Every vertex is processed at most once.
+
+   Whenever we visit a vertex, we assign it a timestamp.
+
+   Future traversals stop when they encounter that vertex.
+
+   Therefore, we never repeatedly explore the same outgoing path.
+2. Every detected cycle is valid.
+
+   A cycle is detected only when we encounter a vertex visited during the current traversal.
+
+   Since every vertex has at most one outgoing edge, returning to a previously visited vertex creates a closed directed path.
+
+   All vertices between its first occurrence and its repeated occurrence are distinct.
+3. Every existing cycle will eventually be discovered.
+
+   The outer loop considers every unvisited vertex.
+
+   If a cycle has not already been discovered, eventually a traversal will start inside that cycle or reach it through another vertex.
+
+   Following its outgoing edges will eventually return to a vertex belonging to the same traversal.
+
+   Therefore, its length will be calculated.
+
+Since we calculate the length of every discovered cycle and maintain the maximum, the final answer is guaranteed to be the length of the longest cycle.
+
+**Alternative Approach: Kahn's Algorithm + Indegree Removal**
+
+Another efficient approach is to remove all vertices that cannot belong to a cycle using Kahn's Topological Sorting technique.
+
+The indegree of a vertex represents the number of incoming edges connected to it.
+
+Every vertex belonging to a directed cycle must have at least one incoming edge from another vertex in that cycle.
+
+Therefore, a vertex with indegree zero cannot belong to a cycle.
+
+We can repeatedly remove such vertices until only cycle vertices remain.
+
+Approach:
+
+1. Calculate the indegree of every vertex.
+2. Insert all vertices having indegree zero into a queue.
+3. Remove vertices from the queue one by one.
+4. Decrease the indegree of their outgoing neighbors.
+5. If a neighboring vertex's indegree becomes zero, insert it into the queue.
+6. After completing this process, all remaining vertices belong to directed cycles because every vertex has at most one outgoing edge.
+7. Traverse each remaining cycle and calculate its length.
+8. Maintain and return the maximum cycle length.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int longestCycle(vector<vector<int>>& adj) {
+        int V = adj.size();
+
+        vector<int> indegree(V, 0);
+        queue<int> q;
+
+        for (int i = 0; i < V; i++) {
+            if (!adj[i].empty()) {
+                indegree[adj[i][0]]++;
+            }
+        }
+
+        for (int i = 0; i < V; i++) {
+            if (indegree[i] == 0) {
+                q.push(i);
+            }
+        }
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            if (!adj[node].empty()) {
+                int neighbor = adj[node][0];
+
+                indegree[neighbor]--;
+
+                if (indegree[neighbor] == 0) {
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        int ans = -1;
+
+        for (int i = 0; i < V; i++) {
+
+            if (indegree[i] == 0) {
+                continue;
+            }
+
+            int node = i;
+            int length = 0;
+
+            while (indegree[node] > 0) {
+                indegree[node] = 0;
+                length++;
+
+                node = adj[node][0];
+            }
+
+            ans = max(ans, length);
+        }
+
+        return ans;
+    }
+};
+```
+
+**Understanding the Indegree Removal Approach**
+
+Consider:
+
+0 -> 1 -> 2 -> 3 -> 1
+
+4 -> 5 -> 4
+
+6 -> No outgoing edge
+
+7 -> 2
+
+Initially:
+
+indegree = [0, 2, 2, 1, 1, 1, 0, 0]
+
+Vertices 0, 6, and 7 have indegree zero.
+
+Remove these vertices and update the indegrees of their outgoing neighbors.
+
+Updated indegree array:
+
+indegree = [0, 1, 1, 1, 1, 1, 0, 0]
+
+The remaining vertices are:
+
+1, 2, 3, 4, 5
+
+These vertices form two independent cycles.
+
+Cycle 1:
+
+1 -> 2 -> 3 -> 1
+
+Length = 3
+
+Cycle 2:
+
+4 -> 5 -> 4
+
+Length = 2
+
+Final Answer: 3
+
+Both approaches achieve linear time complexity. However, the timestamp approach is simpler because it does not require calculating indegrees or maintaining a queue.
+
+**Complexity Analysis:**
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of directed edges.
+
+Time Complexity: O(V + E)
+
+The outer loop traverses all V vertices.
+
+Although there is a while loop inside the for loop, every vertex is assigned a timestamp only once.
+
+Once a vertex has been visited, no future traversal processes its outgoing edge again.
+
+Therefore, all while loop iterations combined require O(V) time.
+
+Since every vertex has at most one outgoing edge:
+
+E
