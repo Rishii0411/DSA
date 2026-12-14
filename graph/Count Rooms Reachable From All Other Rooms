@@ -1,0 +1,716 @@
+2026-12-14|Count Rooms Reachable From All Other Rooms
+
+
+Question:
+
+Given a directed graph with n rooms and unidirectional gates represented by a 2D array gates[][], where each gate connects one room to another, find the number of rooms that are reachable from all other rooms.
+
+A room is considered reachable from another room if there exists a direct gate or a path consisting of one or more gates connecting them.
+
+Return the total number of rooms that can be reached from every other room.
+
+Approach:
+
+We can efficiently solve this problem using three DFS passes and graph reversal.
+
+1. Understand the main observation.
+
+   Suppose room X is reachable from every other room in the original graph.
+
+   This means every room has a directed path toward X.
+
+   If we reverse all the edges of the graph, these paths will also be reversed.
+
+   Consequently, room X will be able to reach every other room in the reversed graph.
+
+   A vertex that can reach every other vertex in a directed graph is known as a Mother Vertex.
+
+   Therefore:
+
+   A room reachable from every other room in the original graph is a Mother Vertex in the reversed graph.
+2. Create two adjacency lists.
+
+   Create an adjacency list for the original graph and another adjacency list for the reversed graph.
+
+   `vector<vector<int>> adj(n);`
+
+   `vector<vector<int>> rev(n);`
+
+   For every gate connecting room u to room v:
+
+   `adj[u].push_back(v);`
+
+   `rev[v].push_back(u);`
+
+   For example:
+
+   Original edge: 0 -> 1
+
+   Reversed edge: 1 -> 0
+3. Create a reusable DFS function.
+
+   The DFS function accepts a starting vertex, an adjacency list, and a visited array.
+
+   It visits every reachable vertex and returns the total number of vertices visited.
+
+   We will implement DFS iteratively using a stack to avoid recursion stack overflow.
+4. Initialize the visited array.
+
+   `vector<bool> visited(n, false);`
+
+   This array helps prevent repeated visits and infinite traversal when the graph contains cycles.
+5. Find a potential Mother Vertex in the reversed graph.
+
+   Initialize:
+
+   `int candidate = -1;`
+
+   Traverse every vertex from 0 to n - 1.
+
+   Whenever an unvisited vertex is encountered, perform DFS from that vertex in the reversed graph.
+
+   After performing DFS, update candidate to the starting vertex of that traversal.
+
+   `candidate = i;`
+
+   The starting vertex of the last DFS traversal is a potential Mother Vertex.
+
+   If a Mother Vertex exists, this candidate is guaranteed to be one.
+6. Verify whether the candidate is actually a Mother Vertex.
+
+   Finding a candidate does not guarantee that a Mother Vertex exists.
+
+   Therefore, reset the visited array.
+
+   `fill(visited.begin(), visited.end(), false);`
+
+   Perform DFS from candidate in the reversed graph.
+
+   Count the total number of reachable vertices.
+
+   If the count is not equal to n, the candidate cannot reach every room in the reversed graph.
+
+   Consequently, no room is reachable from every other room in the original graph.
+
+   Return 0.
+7. Understand how to find all valid rooms.
+
+   Suppose candidate is reachable from every room in the original graph.
+
+   Now suppose candidate can reach another room Y in the original graph.
+
+   Since every room can reach candidate, every room can also reach Y by travelling through candidate.
+
+   The path becomes:
+
+   Any Room -> Candidate -> Y
+
+   Therefore, Y also satisfies the required condition.
+
+   This means every room reachable from candidate in the original graph is a valid room.
+8. Perform DFS in the original graph.
+
+   Reset the visited array again.
+
+   `fill(visited.begin(), visited.end(), false);`
+
+   Perform DFS from candidate using the original adjacency list.
+
+   Count all reachable vertices.
+9. Return the count.
+
+   The number of vertices reachable from candidate in the original graph is exactly the number of rooms reachable from every other room.
+
+Solution:
+
+```
+class Solution {
+public:
+    int dfs(int src, vector<vector<int>>& adj,
+            vector<bool>& visited) {
+
+        stack<int> st;
+
+        st.push(src);
+        visited[src] = true;
+
+        int count = 0;
+
+        while (!st.empty()) {
+            int node = st.top();
+            st.pop();
+
+            count++;
+
+            for (int neighbor : adj[node]) {
+                if (!visited[neighbor]) {
+                    visited[neighbor] = true;
+                    st.push(neighbor);
+                }
+            }
+        }
+
+        return count;
+    }
+
+    int countRooms(int n, vector<vector<int>>& gates) {
+        if (n == 0) {
+            return 0;
+        }
+
+        vector<vector<int>> adj(n);
+        vector<vector<int>> rev(n);
+
+        for (auto& gate : gates) {
+            int u = gate[0];
+            int v = gate[1];
+
+            adj[u].push_back(v);
+            rev[v].push_back(u);
+        }
+
+        vector<bool> visited(n, false);
+
+        int candidate = -1;
+
+        for (int i = 0; i < n; i++) {
+            if (!visited[i]) {
+                dfs(i, rev, visited);
+                candidate = i;
+            }
+        }
+
+        fill(visited.begin(), visited.end(), false);
+
+        if (dfs(candidate, rev, visited) != n) {
+            return 0;
+        }
+
+        fill(visited.begin(), visited.end(), false);
+
+        return dfs(candidate, adj, visited);
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+n = 6
+
+gates = [[0,1], [1,2], [2,3], [3,4], [4,3], [5,2]]
+
+Original graph:
+
+0 -> 1 -> 2 -> 3 -> 4
+
+4 -> 3
+
+5 -> 2
+
+Step 1: Construct the original and reversed adjacency lists.
+
+| Vertex | Original Adjacency List | Reversed Adjacency List |
+| ------ | ----------------------- | ----------------------- |
+| 0      | [1]                     | []                      |
+| 1      | [2]                     | [0]                     |
+| 2      | [3]                     | [1, 5]                  |
+| 3      | [4]                     | [2, 4]                  |
+| 4      | [3]                     | [3]                     |
+| 5      | [2]                     | []                      |
+
+The reversed graph contains the following edges:
+
+1 -> 0
+
+2 -> 1
+
+3 -> 2
+
+4 -> 3
+
+3 -> 4
+
+2 -> 5
+
+Step 2: Find the potential Mother Vertex.
+
+Initially:
+
+visited = [false, false, false, false, false, false]
+
+candidate = -1
+
+Start DFS from room 0.
+
+Room 0 has no outgoing edge in the reversed graph.
+
+Visited rooms = [0]
+
+candidate = 0
+
+Now start DFS from room 1.
+
+Room 1 can reach room 0, but room 0 is already visited.
+
+Visited rooms = [0, 1]
+
+candidate = 1
+
+Now start DFS from room 2.
+
+Room 2 can reach rooms 1 and 5.
+
+Room 1 is already visited, but room 5 is unvisited.
+
+Visited rooms = [0, 1, 2, 5]
+
+candidate = 2
+
+Now start DFS from room 3.
+
+Room 3 can reach rooms 2 and 4.
+
+Room 2 is already visited, but room 4 is unvisited.
+
+Visited rooms = [0, 1, 2, 3, 4, 5]
+
+candidate = 3
+
+Complete execution:
+
+| DFS Starting Vertex | Newly Visited Vertices | Candidate |
+| ------------------- | ---------------------- | --------- |
+| 0                   | 0                      | 0         |
+| 1                   | 1                      | 1         |
+| 2                   | 2, 5                   | 2         |
+| 3                   | 3, 4                   | 3         |
+| 4                   | Already visited        | 3         |
+| 5                   | Already visited        | 3         |
+
+Final candidate = 3
+
+Step 3: Verify the candidate in the reversed graph.
+
+Reset the visited array.
+
+Perform DFS from room 3.
+
+Room 3 can reach:
+
+3 -> 2 -> 1 -> 0
+
+3 -> 2 -> 5
+
+3 -> 4
+
+All reachable rooms:
+
+[0, 1, 2, 3, 4, 5]
+
+Total reachable rooms = 6
+
+Since the count is equal to n, room 3 is a valid Mother Vertex in the reversed graph.
+
+Therefore, room 3 is reachable from every other room in the original graph.
+
+Step 4: Find all valid rooms in the original graph.
+
+Reset the visited array again.
+
+Perform DFS from room 3 in the original graph.
+
+3 -> 4 -> 3
+
+The reachable rooms are:
+
+[3, 4]
+
+Total reachable rooms = 2
+
+Final Answer: 2
+
+**Why Do We Reverse the Graph?**
+
+The original question asks us to find vertices that every other vertex can reach.
+
+However, a normal DFS starting from a vertex tells us which vertices that particular vertex can reach.
+
+These are two opposite conditions.
+
+Consider:
+
+0 -> 1 -> 2 -> 3
+
+In the original graph, room 3 is reachable from every other room.
+
+However, performing DFS from room 3 visits only room 3.
+
+Now reverse all the edges:
+
+0  4 -> 5
+
+Since every room can reach room 3, every room can also reach rooms 4 and 5.
+
+For any room X:
+
+X -> 3 -> 4 -> 5
+
+Therefore, rooms 3, 4, and 5 all satisfy the required reachability condition.
+
+Conversely, suppose room Y is also reachable from every other room.
+
+Since candidate is one of the rooms, candidate must be able to reach Y.
+
+Therefore, every valid room must be reachable from candidate.
+
+These two observations prove that performing DFS from candidate in the original graph identifies exactly all the valid rooms.
+
+**Relationship With Strongly Connected Components (SCC)**
+
+A Strongly Connected Component is a group of vertices in a directed graph where every vertex can reach every other vertex within that group.
+
+For example:
+
+0 -> 1 -> 2 -> 0
+
+All three vertices belong to the same strongly connected component.
+
+Consider another graph:
+
+0 -> 1 -> 2 -> 3
+
+3 -> 4
+
+4 -> 3
+
+The strongly connected components are:
+
+SCC 1 = [0]
+
+SCC 2 = [1]
+
+SCC 3 = [2]
+
+SCC 4 = [3, 4]
+
+If we represent each SCC as a single vertex, the graph becomes:
+
+SCC 1 -> SCC 2 -> SCC 3 -> SCC 4
+
+This new graph is known as the Condensation Graph.
+
+A condensation graph is always a Directed Acyclic Graph (DAG).
+
+Notice that SCC 4 has no outgoing edges to any other component.
+
+Such a component is known as a Sink SCC.
+
+An important property is:
+
+- If the condensation graph contains exactly one Sink SCC, every vertex belonging to that SCC is reachable from every other vertex.
+- If the condensation graph contains multiple Sink SCCs, no vertex is reachable from every other vertex.
+
+Therefore, this problem can also be solved using Kosaraju's Algorithm or Tarjan's Algorithm.
+
+Our Mother Vertex approach finds the vertices belonging to the unique Sink SCC without explicitly calculating every strongly connected component.
+
+**Alternative Approach: Kosaraju's Algorithm**
+
+We can also solve this problem by identifying all strongly connected components and calculating their outgoing degrees.
+
+The steps are:
+
+1. Construct the original and reversed graphs.
+2. Perform DFS on the original graph and store vertices according to their finishing times.
+3. Process vertices in reverse finishing order using the reversed graph.
+4. Assign a component ID to every vertex.
+5. Calculate the size of every strongly connected component.
+6. Traverse all original edges and identify edges connecting different components.
+7. Find all components having an outgoing degree of zero.
+8. If exactly one such component exists, return its size.
+9. Otherwise, return 0.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    void dfs1(int node, vector<vector<int>>& adj,
+              vector<bool>& visited, stack<int>& st) {
+
+        visited[node] = true;
+
+        for (int neighbor : adj[node]) {
+            if (!visited[neighbor]) {
+                dfs1(neighbor, adj, visited, st);
+            }
+        }
+
+        st.push(node);
+    }
+
+    void dfs2(int node, vector<vector<int>>& rev,
+              vector<int>& component, int id,
+              int& size) {
+
+        component[node] = id;
+        size++;
+
+        for (int neighbor : rev[node]) {
+            if (component[neighbor] == -1) {
+                dfs2(neighbor, rev, component, id, size);
+            }
+        }
+    }
+
+    int countRooms(int n, vector<vector<int>>& gates) {
+        vector<vector<int>> adj(n), rev(n);
+
+        for (auto& gate : gates) {
+            int u = gate[0];
+            int v = gate[1];
+
+            adj[u].push_back(v);
+            rev[v].push_back(u);
+        }
+
+        vector<bool> visited(n, false);
+        stack<int> st;
+
+        for (int i = 0; i < n; i++) {
+            if (!visited[i]) {
+                dfs1(i, adj, visited, st);
+            }
+        }
+
+        vector<int> component(n, -1);
+        vector<int> componentSize;
+
+        int id = 0;
+
+        while (!st.empty()) {
+            int node = st.top();
+            st.pop();
+
+            if (component[node] == -1) {
+                int size = 0;
+
+                dfs2(node, rev, component, id, size);
+
+                componentSize.push_back(size);
+                id++;
+            }
+        }
+
+        vector<int> outdegree(id, 0);
+
+        for (auto& gate : gates) {
+            int u = gate[0];
+            int v = gate[1];
+
+            if (component[u] != component[v]) {
+                outdegree[component[u]]++;
+            }
+        }
+
+        int sink = -1;
+
+        for (int i = 0; i < id; i++) {
+            if (outdegree[i] == 0) {
+                if (sink != -1) {
+                    return 0;
+                }
+
+                sink = i;
+            }
+        }
+
+        return sink == -1 ? 0 : componentSize[sink];
+    }
+};
+```
+
+**Why Must There Be Exactly One Sink SCC?**
+
+Consider the following graph:
+
+0 -> 1
+
+0 -> 2
+
+Rooms 1 and 2 have no outgoing edges.
+
+Room 1 cannot reach room 2.
+
+Room 2 cannot reach room 1.
+
+Therefore, neither room is reachable from every other room.
+
+There are two Sink SCCs:
+
+SCC 1 = [1]
+
+SCC 2 = [2]
+
+Final Answer: 0
+
+Now consider:
+
+0 -> 1
+
+0 -> 2
+
+1 -> 3
+
+2 -> 3
+
+3 -> 4
+
+4 -> 3
+
+Here, the only Sink SCC is:
+
+[3, 4]
+
+Every other component eventually reaches this component.
+
+Since rooms 3 and 4 can also reach each other, both satisfy the required condition.
+
+Final Answer: 2
+
+Every component in a finite DAG must eventually reach a sink component. If there is only one sink, every component must reach that same sink.
+
+This is the mathematical reason why identifying a unique Sink SCC solves the problem.
+
+**Complexity Analysis:**
+
+Let:
+
+N = Total number of rooms.
+
+E = Total number of gates.
+
+Time Complexity: O(N + E)
+
+Constructing the original and reversed graphs requires O(N + E) time.
+
+Finding the potential Mother Vertex requires O(N + E) time because every vertex and edge is processed at most once during the entire DFS forest traversal.
+
+Verifying the candidate requires O(N + E) time.
+
+Performing the final DFS in the original graph requires O(N + E) time.
+
+Therefore:
+
+Total Time Complexity = O(N + E) + O(N + E) + O(N + E) + O(N + E)
+
+Ignoring constant factors:
+
+Final Time Complexity: O(N + E)
+
+Space Complexity: O(N + E)
+
+The original adjacency list requires O(N + E) space.
+
+The reversed adjacency list requires O(N + E) space.
+
+The visited array requires O(N) space.
+
+The DFS stack requires O(N) space in the worst case.
+
+Therefore:
+
+Final Auxiliary Space Complexity: O(N + E)
+
+Kosaraju's Algorithm also achieves O(N + E) time and O(N + E) auxiliary space.
+
+**Comparison Between Approaches:**
+
+| Property                              | Brute Force DFS           | Mother Vertex Technique | Kosaraju's Algorithm |
+| ------------------------------------- | ------------------------- | ----------------------- | -------------------- |
+| Time complexity                       | O(N × (N + E))            | O(N + E)                | O(N + E)             |
+| Auxiliary space                       | O(N + E)                  | O(N + E)                | O(N + E)             |
+| Graph reversal required               | No                        | Yes                     | Yes                  |
+| Explicit SCC calculation              | No                        | No                      | Yes                  |
+| Component ID array required           | No                        | No                      | Yes                  |
+| Recursion required in given solution  | Optional                  | No                      | Yes                  |
+| Stack overflow risk in given solution | Depends on implementation | No recursive stack      | Possible             |
+
+The Mother Vertex technique is particularly useful here because we only need the number of universally reachable rooms, not the complete decomposition of the graph into strongly connected components.
+
+**Edge Cases:**
+
+| n | gates                     | Output | Explanation                           |
+| - | ------------------------- | ------ | ------------------------------------- |
+| 1 | []                        | 1      | Only one room exists                  |
+| 3 | []                        | 0      | All rooms are isolated                |
+| 3 | [[0,1],[1,2]]             | 1      | Only room 2 is valid                  |
+| 3 | [[0,1],[0,2]]             | 0      | Two separate sink vertices            |
+| 3 | [[0,1],[1,2],[2,0]]       | 3      | Every room can reach every other room |
+| 4 | [[0,1],[1,2],[2,3],[3,2]] | 2      | Rooms 2 and 3 are valid               |
+| 4 | [[0,1],[1,0],[2,3],[3,2]] | 0      | Two disconnected SCCs                 |
+| 4 | [[0,3],[1,3],[2,3]]       | 1      | Every room can reach room 3           |
+
+**Important Points:**
+
+- The graph is directed, so the direction of every gate matters.
+- The graph may contain cycles and disconnected components.
+- A Mother Vertex can reach every other vertex in a directed graph.
+- Reversing all edges converts universally reachable vertices into Mother Vertices.
+- The starting vertex of the last DFS traversal is only a potential Mother Vertex until verified.
+- Always reset the visited array before performing an independent DFS traversal.
+- If the candidate cannot reach every vertex in the reversed graph, return 0.
+- Every vertex reachable from a verified candidate in the original graph is also a valid room.
+- All valid rooms belong to the same strongly connected component.
+- That strongly connected component must be the unique Sink SCC.
+- If the graph is strongly connected, the answer is n.
+- If multiple Sink SCCs exist, the answer is 0.
+- The iterative DFS implementation avoids recursion stack overflow.
+- The solutions assume that rooms are numbered from 0 to n - 1 because the question does not specify indexing. If rooms are numbered from 1 to n, subtract 1 from both gate endpoints while constructing the graphs and accessing component IDs.
+- The function signature `countRooms(int n, vector<vector<int>>& gates)` is assumed because the exact function signature was not provided.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Directed Graphs, Graph Reversal, Depth-First Search, Mother Vertices, Strongly Connected Components, and Condensation Graphs.
+
+The main graph construction operations are:
+
+`adj[u].push_back(v);`
+
+`rev[v].push_back(u);`
+
+The main candidate identification operation is:
+
+`candidate = i;`
+
+The main candidate verification condition is:
+
+`if (dfs(candidate, rev, visited) != n) return 0;`
+
+The main answer calculation is:
+
+`return dfs(candidate, adj, visited);`
+
+The entire algorithm can be summarized as:
+
+Construct the Original Graph
+
+Construct the Reversed Graph
+
+Find a Potential Mother Vertex in the Reversed Graph
+
+Verify Whether It Can Reach Every Room
+
+Return 0 if Verification Fails
+
+Perform DFS From the Verified Candidate in the Original Graph
+
+Count All Reachable Rooms
+
+Return the Count
+
+The central observation is that a room reachable from every other room in the original graph becomes a Mother Vertex in the reversed graph. Once we identify one such room, every room reachable from it in the original graph also satisfies the required condition.
+
+By utilizing this property, we reduce the time complexity from O(N × (N + E)) to O(N + E), achieving an optimal linear-time solution.
