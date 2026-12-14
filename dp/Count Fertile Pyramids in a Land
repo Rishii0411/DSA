@@ -1,0 +1,728 @@
+2026-12-14|Count Fertile Pyramids in a Land
+
+Question:
+A farmer has a rectangular grid of land with m rows and n columns that can be divided into unit cells. Each cell is either fertile, represented by 1, or barren, represented by 0. All cells outside the grid are considered barren.
+
+A pyramidal plot of land satisfies the following conditions:
+
+1. The number of cells must be greater than 1, and all cells must be fertile.
+2. The apex is the topmost cell of the pyramid. If (r, c) is the apex and h is its height, the pyramid contains all cells (i, j) satisfying:
+
+r ≤ i ≤ r + h - 1
+
+c - (i - r) ≤ j ≤ c + (i - r)
+
+An inverse pyramidal plot satisfies the following conditions:
+
+1. The number of cells must be greater than 1, and all cells must be fertile.
+2. The apex is the bottommost cell. If (r, c) is the apex and h is its height, the inverse pyramid contains all cells (i, j) satisfying:
+
+r - h + 1 ≤ i ≤ r
+
+c - (r - i) ≤ j ≤ c + (r - i)
+
+Given a 0-indexed m × n binary matrix grid representing the farmland, return the total number of pyramidal and inverse pyramidal plots that can be found in grid.
+
+Approach:
+We can efficiently solve this problem using Dynamic Programming in two different directions.
+
+1\. Understand the brute force approach.
+
+For every fertile cell, we could consider it as a potential apex and repeatedly increase the pyramid height.
+
+For every height, we would need to verify whether all the required cells are fertile and within the grid boundaries.
+
+However, this approach repeatedly checks the same cells.
+
+Dynamic Programming allows us to reuse previously calculated pyramid heights instead of checking the entire pyramid repeatedly.
+
+2\. Define the Dynamic Programming state.
+
+Let:
+
+`dp[i][j]`
+
+represent the maximum possible height of a pyramid whose apex is located at cell (i, j).
+
+If grid[i][j] is 0, no pyramid can be formed using that cell as its apex.
+
+Therefore:
+
+`dp[i][j] = 0;`
+
+If grid[i][j] is 1, we can form at least a height-1 pyramid.
+
+However, a height-1 pyramid does not contribute to the final answer.
+
+3\. Understand the relationship between neighboring cells.
+
+Consider a pyramid with apex at cell (i, j).
+
+To extend this pyramid downward, we need three fertile regions immediately below the apex.
+
+These regions begin at:
+
+- Bottom-left: (i + 1, j - 1)
+- Bottom-middle: (i + 1, j)
+- Bottom-right: (i + 1, j + 1)
+
+The maximum height of the current pyramid depends on the smallest pyramid height among these three neighboring cells.
+
+Therefore, the DP recurrence is:
+
+`dp[i][j] = 1 + min({dp[i+1][j-1], dp[i+1][j], dp[i+1][j+1]});`
+
+We use the minimum because all three neighboring regions must support the required height.
+
+4. Understand why we use the minimum value.
+
+   Suppose the three neighboring cells have the following maximum pyramid heights:
+
+   Bottom-left = 3
+
+   Bottom-middle = 2
+
+   Bottom-right = 4
+
+   The maximum height of the pyramid at the current cell is:
+
+   `1 + min(3, 2, 4)`
+
+   \= 1 + 2
+
+   \= 3
+
+   Even though some neighboring regions can support larger pyramids, the smallest region limits the height of the complete pyramid.
+5. Handle the boundary conditions.
+
+   If the current cell is barren:
+
+   `dp[i][j] = 0;`
+
+   If the current cell is fertile but belongs to the first column, last column, or last row, a downward pyramid cannot expand beyond height 1.
+
+   Therefore:
+
+   `dp[i][j] = 1;`
+
+   This prevents the pyramid from extending outside the grid.
+6. Count all normal pyramids using bottom-up traversal.
+
+   The DP state of the current row depends on the row immediately below it.
+
+   Therefore, we must process the matrix from the bottom row toward the top row.
+
+   `for (int i = m - 1; i >= 0; i--)`
+
+   For every fertile cell, calculate its maximum downward pyramid height.
+7. Calculate the number of pyramids contributed by each cell.
+
+   Suppose the maximum pyramid height at a particular cell is h.
+
+   Then all pyramids with heights from 2 to h are valid.
+
+   \| Maximum Height | Valid Pyramid Heights | Contribution |\
+   \|---:|---|---:|\
+   \| 0 | None | 0 |\
+   \| 1 | None | 0 |\
+   \| 2 | 2 | 1 |\
+   \| 3 | 2, 3 | 2 |\
+   \| 4 | 2, 3, 4 | 3 |\
+   \| 5 | 2, 3, 4, 5 | 4 |
+
+   Therefore, the number of valid pyramids contributed by a cell is:
+
+   `max(0, dp[i][j] - 1)`
+
+   Add this contribution to the answer.
+8. Count inverse pyramids using top-down traversal.
+
+   An inverse pyramid expands upward instead of downward.
+
+   Therefore, its height depends on the three neighboring cells in the previous row.
+
+   These cells are:
+   - Top-left: (i - 1, j - 1)
+   - Top-middle: (i - 1, j)
+   - Top-right: (i - 1, j + 1)
+
+   The DP recurrence becomes:
+
+   `dp[i][j] = 1 + min({dp[i-1][j-1], dp[i-1][j], dp[i-1][j+1]});`
+
+   Since the current row depends on the row above it, process the matrix from the top row toward the bottom row.
+
+   `for (int i = 0; i < m; i++)`
+9. Optimize the space complexity.
+
+   Notice that calculating the pyramid heights for the current row requires only one previously processed row.
+
+   Therefore, maintaining an entire m × n DP matrix is unnecessary.
+
+   We can maintain two one-dimensional arrays:
+
+   `vector<int> prev(n, 0);`
+
+   `vector<int> curr(n, 0);`
+
+   Here:
+   - prev stores the pyramid heights of the previously processed row.
+   - curr stores the pyramid heights of the current row.
+
+   The recurrence becomes:
+
+   `curr[j] = 1 + min({prev[j-1], prev[j], prev[j+1]});`
+10. Update the previous row.
+
+    After calculating all the pyramid heights for the current row, swap both arrays.
+
+    `prev.swap(curr);`
+
+    The current row now becomes the previously processed row for the next iteration.
+
+    Every position in curr will be overwritten during the next iteration.
+11. Create a reusable function.
+
+    Both normal and inverse pyramids use exactly the same recurrence.
+
+    The only difference is the direction in which we traverse the rows.
+
+    Therefore, create a helper function that accepts:
+    - The original grid.
+    - The starting row.
+    - The traversal direction.
+
+    For normal pyramids:
+
+    `count(grid, m - 1, -1)`
+
+    For inverse pyramids:
+
+    `count(grid, 0, 1)`
+12. Return the total number of pyramids.
+
+    Add the number of normal pyramids and inverse pyramids.
+
+    `return normal + inverse;`
+
+Solution:
+
+```
+class Solution {
+public:
+    int count(vector<vector<int>>& grid, int start, int step) {
+        int m = grid.size();
+        int n = grid[0].size();
+
+        vector<int> prev(n, 0);
+        vector<int> curr(n, 0);
+
+        int ans = 0;
+
+        for (int i = start; i >= 0 && i < m; i += step) {
+
+            for (int j = 0; j < n; j++) {
+
+                if (grid[i][j] == 0) {
+                    curr[j] = 0;
+                }
+                else if (j == 0 || j == n - 1) {
+                    curr[j] = 1;
+                }
+                else {
+                    curr[j] = 1 + min({
+                        prev[j - 1],
+                        prev[j],
+                        prev[j + 1]
+                    });
+                }
+
+                ans += max(0, curr[j] - 1);
+            }
+
+            prev.swap(curr);
+        }
+
+        return ans;
+    }
+
+    int countPyramids(vector<vector<int>>& grid) {
+        int m = grid.size();
+
+        int normal = count(grid, m - 1, -1);
+        int inverse = count(grid, 0, 1);
+
+        return normal + inverse;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider the following farmland:
+
+grid = [[1,1,1,1,1], [1,1,1,1,1], [1,1,1,1,1]]
+
+m = 3
+
+n = 5
+
+Normal PyramidInverse Pyramid
+
+Selected pyramid height
+
+**3**
+
+1
+
+2
+
+3
+
+Selected fertile cells
+
+# **9**
+
+Valid pyramids at this apex up to selected height
+
+# **2**
+
+The highlighted region forms a valid normal pyramid of height 3.
+
+**First Traversal: Counting Normal Pyramids**
+
+We process the grid from the bottom row toward the top row.
+
+Initially:
+
+prev = [0, 0, 0, 0, 0]
+
+ans = 0
+
+Step 1: Process row 2.
+
+Since this is the bottommost row, no pyramid can expand downward.
+
+Every fertile cell has a maximum pyramid height of 1.
+
+curr = [1, 1, 1, 1, 1]
+
+Contribution:
+
+0 + 0 + 0 + 0 + 0 = 0
+
+After swapping:
+
+prev = [1, 1, 1, 1, 1]
+
+ans = 0
+
+Step 2: Process row 1.
+
+For column 0:
+
+Since it is a boundary column:
+
+curr[0] = 1
+
+For column 1:
+
+curr[1] = 1 + min(1, 1, 1)
+
+curr[1] = 2
+
+For column 2:
+
+curr[2] = 1 + min(1, 1, 1)
+
+curr[2] = 2
+
+For column 3:
+
+curr[3] = 1 + min(1, 1, 1)
+
+curr[3] = 2
+
+For column 4:
+
+Since it is a boundary column:
+
+curr[4] = 1
+
+Updated array:
+
+curr = [1, 2, 2, 2, 1]
+
+Contribution:
+
+0 + 1 + 1 + 1 + 0 = 3
+
+After swapping:
+
+prev = [1, 2, 2, 2, 1]
+
+ans = 3
+
+Step 3: Process row 0.
+
+For column 0:
+
+curr[0] = 1
+
+For column 1:
+
+curr[1] = 1 + min(1, 2, 2)
+
+curr[1] = 2
+
+For column 2:
+
+curr[2] = 1 + min(2, 2, 2)
+
+curr[2] = 3
+
+For column 3:
+
+curr[3] = 1 + min(2, 2, 1)
+
+curr[3] = 2
+
+For column 4:
+
+curr[4] = 1
+
+Updated array:
+
+curr = [1, 2, 3, 2, 1]
+
+Contribution:
+
+0 + 1 + 2 + 1 + 0 = 4
+
+ans = 3 + 4 = 7
+
+Complete normal pyramid DP matrix:
+
+Normal pyramids
+
+# **7**
+
+**Second Traversal: Counting Inverse Pyramids**
+
+Now process the grid from the top row toward the bottom row.
+
+Initially:
+
+prev = [0, 0, 0, 0, 0]
+
+ans = 0
+
+Step 1: Process row 0.
+
+curr = [1, 1, 1, 1, 1]
+
+Contribution = 0
+
+Step 2: Process row 1.
+
+curr = [1, 2, 2, 2, 1]
+
+Contribution = 3
+
+Step 3: Process row 2.
+
+curr = [1, 2, 3, 2, 1]
+
+Contribution = 4
+
+Complete inverse pyramid DP matrix:
+
+Inverse pyramids
+
+# **7**
+
+Total normal pyramids = 7
+
+Total inverse pyramids = 7
+
+Total pyramids = 7 + 7
+
+Final Answer: 14
+
+**Understanding Why We Check Three Neighboring Cells**
+
+Consider the following grid:
+
+The apex is fertile.
+
+The bottom-left cell is fertile.
+
+The bottom-right cell is fertile.
+
+However, the bottom-middle cell is barren.
+
+If we only check the bottom-left and bottom-right DP values without checking the middle region, we might incorrectly count this as a valid pyramid.
+
+Using all three neighboring DP values:
+
+dp = 1 + min(1, 0, 1)
+
+dp = 1
+
+Contribution = 1 - 1 = 0
+
+Therefore, no invalid pyramid is counted.
+
+**Why Do We Subtract 1 From the Pyramid Height?**
+
+Suppose a cell supports a maximum pyramid height of 3.
+
+The possible pyramids starting from this cell are:
+
+Height 1
+
+Invalid
+
+Height 2
+
+Valid
+
+Height 3
+
+Valid
+
+Height 1 is invalid because it contains only one cell.
+
+Height 2 is valid.
+
+Height 3 is valid.
+
+Therefore, the total number of valid pyramids is:
+
+3 - 1 = 2
+
+In general:
+
+Number of valid pyramids = Maximum height - 1
+
+For barren cells, the maximum height is 0.
+
+To prevent a negative contribution, we use:
+
+`ans += max(0, curr[j] - 1);`
+
+**Why Does the Dynamic Programming Recurrence Work?**
+
+Suppose the current fertile cell has three neighboring pyramid heights a, b, and c.
+
+Let:
+
+k = min(a, b, c)
+
+Each neighboring cell supports a pyramid of at least height k.
+
+Combining these three smaller pyramids with the current apex creates a complete pyramid of height k + 1.
+
+Their overlapping rows cover every required cell of the larger pyramid.
+
+Conversely, if a pyramid of height k + 2 were possible, all three neighboring regions would need to support pyramids of height k + 1.
+
+But at least one of them has a maximum height of only k.
+
+Therefore, the larger pyramid is impossible.
+
+This proves that the maximum possible height is exactly:
+
+`1 + min(a, b, c)`
+
+The same reasoning applies to inverse pyramids, except that the neighboring cells are located in the row above the current cell.
+
+**Alternative Approach: Using a Complete 2D DP Matrix**
+
+Before applying space optimization, we can solve this problem using a complete DP matrix.
+
+First, calculate all downward pyramid heights using bottom-up traversal.
+
+Then reset the DP matrix and calculate all upward pyramid heights using top-down traversal.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int countPyramids(vector<vector<int>>& grid) {
+        int m = grid.size();
+        int n = grid[0].size();
+
+        vector<vector<int>> dp(m, vector<int>(n, 0));
+
+        int ans = 0;
+
+        for (int i = m - 1; i >= 0; i--) {
+            for (int j = 0; j < n; j++) {
+
+                if (grid[i][j] == 0) {
+                    continue;
+                }
+
+                dp[i][j] = 1;
+
+                if (i < m - 1 && j > 0 && j < n - 1) {
+                    dp[i][j] += min({
+                        dp[i + 1][j - 1],
+                        dp[i + 1][j],
+                        dp[i + 1][j + 1]
+                    });
+                }
+
+                ans += dp[i][j] - 1;
+            }
+        }
+
+        dp.assign(m, vector<int>(n, 0));
+
+        for (int i = 0; i < m; i++) {
+            for (int j = 0; j < n; j++) {
+
+                if (grid[i][j] == 0) {
+                    continue;
+                }
+
+                dp[i][j] = 1;
+
+                if (i > 0 && j > 0 && j < n - 1) {
+                    dp[i][j] += min({
+                        dp[i - 1][j - 1],
+                        dp[i - 1][j],
+                        dp[i - 1][j + 1]
+                    });
+                }
+
+                ans += dp[i][j] - 1;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+The complete DP matrix approach is easier to visualize when learning Dynamic Programming.
+
+However, since every row depends on only one neighboring row, the space-optimized approach avoids storing unnecessary DP states.
+
+**Complexity Analysis:**
+
+Let:
+
+M = Total number of rows.
+
+N = Total number of columns.
+
+Time Complexity: O(M × N)
+
+We traverse the complete matrix twice.
+
+The first traversal counts normal pyramids.
+
+The second traversal counts inverse pyramids.
+
+For every cell, we perform a constant number of comparisons, additions, and array accesses.
+
+Therefore:
+
+Total Time Complexity = O(M × N) + O(M × N)
+
+Ignoring constant factors:
+
+Final Time Complexity: O(M × N)
+
+Space Complexity: O(N)
+
+In the optimized approach, we maintain two arrays of size N.
+
+prev requires O(N) space.
+
+curr requires O(N) space.
+
+Therefore:
+
+O(N) + O(N) = O(N)
+
+Final Auxiliary Space Complexity: O(N)
+
+The original input matrix is excluded from the auxiliary space calculation.
+
+**Comparison Between Approaches:**
+
+| Property               | Complete 2D DP | Space-Optimized DP |
+| ---------------------- | -------------- | ------------------ |
+| Time complexity        | O(M × N)       | O(M × N)           |
+| Auxiliary space        | O(M × N)       | O(N)               |
+| Stores every DP state  | Yes            | No                 |
+| Number of traversals   | 2              | 2                  |
+| Modifies original grid | No             | No                 |
+| Memory efficiency      | Lower          | Higher             |
+
+**Edge Cases:**
+
+| Grid                             | Output | Explanation                         |
+| -------------------------------- | ------ | ----------------------------------- |
+| `[[0]]`                          | 0      | Barren cell                         |
+| `[[1]]`                          | 0      | Height 1 is invalid                 |
+| `[[1,1,1]]`                      | 0      | Only one row                        |
+| `[[1],[1],[1]]`                  | 0      | Insufficient width                  |
+| `[[1,1],[1,1]]`                  | 0      | At least three columns are required |
+| `[[0,1,0],[1,1,1]]`              | 1      | One normal pyramid                  |
+| `[[1,1,1],[0,1,0]]`              | 1      | One inverse pyramid                 |
+| `[[0,1,0],[1,0,1]]`              | 0      | Barren middle cell                  |
+| `[[1,1,1],[1,1,1]]`              | 2      | One pyramid of each type            |
+| 3 × 3 matrix containing all ones | 4      | Two pyramids of each type           |
+| 3 × 5 matrix containing all ones | 14     | Seven pyramids of each type         |
+
+**Important Points:**
+
+- Every cell belonging to a valid pyramid must be fertile.
+- A pyramid of height h contains exactly h² cells.
+- A pyramid must have a minimum height of 2.
+- A normal pyramid expands downward.
+- An inverse pyramid expands upward.
+- A barren cell has a maximum pyramid height of 0.
+- A fertile boundary cell in the first or last column has a maximum pyramid height of 1.
+- Use the minimum of three neighboring DP states to determine the maximum possible height.
+- Process normal pyramids from bottom to top.
+- Process inverse pyramids from top to bottom.
+- A maximum pyramid height of h contributes h - 1 valid pyramids when h is at least 1.
+- Overlapping pyramids are allowed and counted separately.
+- Pyramids with the same apex but different heights are counted separately.
+- No modification of the original grid is required.
+- Only two DP rows are required for the space-optimized solution.
+- The implementation follows the standard `countPyramids` function signature and assumes a nonempty rectangular grid and an answer that fits within int. For larger unrestricted grids, use long long for the accumulated count.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Matrix Dynamic Programming, State Transition, Directional Traversal, Overlapping Subproblems, and Space Optimization.
+
+The main normal pyramid recurrence is:
+
+`dp[i][j] = 1 + min({dp[i+1][j-1], dp[i+1][j], dp[i+1][j+1]});`
+
+The main inverse pyramid recurrence is:
+
+`dp[i][j] = 1 + min({dp[i-1][j-1], dp[i-1][j], dp[i-1][j+1]});`
+
+The space-optimized recurrence is:
+
+`curr[j] = 1 + min({prev[j-1], prev[j], prev[j+1]});`
+
+The main contribution calculation is:
+
+`ans += max(0, curr[j] - 1);`
+
+The main space optimization operation is:
+
+`prev.swap(curr);`
+
+The central observation is that we do not need to individually construct and validate every possible pyramid. Instead, we calculate the maximum possible pyramid height at every cell and use that height to count all smaller valid pyramids sharing the same apex.
+
+By utilizing this property and storing only two DP rows, we solve the problem optimally in O(M × N) time and O(N) auxiliary space.
