@@ -1,0 +1,618 @@
+2026-12-15|Find All Groups of Farmland
+
+Question:
+
+You are given a 0-indexed m × n binary matrix land where a 0 represents a hectare of forested land and a 1 represents a hectare of farmland.
+
+There are designated rectangular areas of hectares that consist entirely of farmland. These rectangular areas are called groups.
+
+No two groups are adjacent, meaning farmland in one group is not four-directionally adjacent to farmland in a different group.
+
+The top-left corner of land is (0, 0), and the bottom-right corner is (m - 1, n - 1).
+
+Find the coordinates of the top-left and bottom-right corners of each group of farmland.
+
+A group with a top-left corner at (r1, c1) and a bottom-right corner at (r2, c2) is represented by the four-element array [r1, c1, r2, c2].
+
+Return a 2D array containing these four-element arrays for every group of farmland.
+
+If there are no groups of farmland, return an empty array.
+
+You may return the answer in any order.
+
+Approach:
+
+We can efficiently solve this problem using matrix traversal and boundary detection.
+
+1\. Understand the rectangular property.
+
+Every farmland group forms a complete rectangle containing only 1s.
+
+Consider the following farmland group:
+
+  0 0 0 0 0\
+0 1 1 1 0\
+0 1 1 1 0\
+0 1 1 1 0\
+0 0 0 0 0
+
+The top-left corner is (1, 1), and the bottom-right corner is (3, 3).
+
+Once we identify the top-left corner, we only need to determine the height and width of the rectangle.
+
+2\. Identify the top-left corner of a farmland group.
+
+This is the most important observation in the problem.
+
+A cell (i, j) is the top-left corner of a farmland group if all the following conditions are satisfied:
+
+- The current cell contains 1.
+- The cell immediately above it is either outside the matrix or contains 0.
+- The cell immediately to its left is either outside the matrix or contains 0.
+
+The corresponding condition is:
+
+`land[i][j] == 1`
+
+`i == 0 || land[i - 1][j] == 0`
+
+`j == 0 || land[i][j - 1] == 0`
+
+Because every group is rectangular, only its top-left cell satisfies all three conditions.
+
+3\. Understand why other farmland cells can be skipped.
+
+Consider a rectangular group:
+
+A B C\
+D E F\
+G H I
+
+Here, every cell represents farmland.
+
+Cell A is the top-left corner.
+
+Cells B and C have farmland immediately to their left.
+
+Cells D and G have farmland immediately above them.
+
+Cells E, F, H, and I have farmland above them and to their left.
+
+Therefore, only cell A needs to be processed as the starting point of the rectangle.
+
+4. Create the result vector.
+
+   `vector<vector<int>> ans;`
+
+   This vector stores the coordinates of every farmland group.
+
+   Each element contains four integers:
+
+   [r1, c1, r2, c2]
+5. Traverse the entire matrix.
+
+   Use two nested loops to visit every cell.
+
+   The outer loop traverses the rows, and the inner loop traverses the columns.
+
+   If the current cell contains 0, skip it because it represents forested land.
+
+   `if (land[i][j] == 0) continue;`
+6. Skip farmland cells that are not top-left corners.
+
+   If the current cell has farmland immediately above it, skip it.
+
+   `if (i > 0 && land[i - 1][j] == 1) continue;`
+
+   Similarly, if the current cell has farmland immediately to its left, skip it.
+
+   `if (j > 0 && land[i][j - 1] == 1) continue;`
+
+   If neither condition is true, the current cell is the top-left corner of a new farmland group.
+7. Initialize the rectangle boundaries.
+
+   Since the current cell is the top-left corner:
+
+   `int r1 = i;`
+
+   `int c1 = j;`
+
+   Initially, assume the rectangle contains only one cell.
+
+   `int r2 = i;`
+
+   `int c2 = j;`
+8. Find the bottommost row.
+
+   Starting from the top-left corner, move downward along the first column of the rectangle.
+
+   Continue moving downward while:
+   - The next row is within the matrix.
+   - The next cell contains farmland.
+
+   `while (r2 + 1 < m && land[r2 + 1][j] == 1)`
+
+   Increment r2 after every successful movement.
+
+   When the loop terminates, r2 represents the bottommost row of the rectangle.
+9. Find the rightmost column.
+
+   Starting from the top-left corner, move rightward along the first row of the rectangle.
+
+   Continue moving rightward while:
+   - The next column is within the matrix.
+   - The next cell contains farmland.
+
+   `while (c2 + 1 < n && land[i][c2 + 1] == 1)`
+
+   Increment c2 after every successful movement.
+
+   When the loop terminates, c2 represents the rightmost column of the rectangle.
+10. Store the rectangle coordinates.
+
+    We now know all four required coordinates.
+
+    `ans.push_back({r1, c1, r2, c2});`
+
+    Since the group is guaranteed to be rectangular, there is no need to separately verify every cell inside the rectangle.
+11. Continue traversing the matrix.
+
+    All remaining cells belonging to an already identified rectangle will automatically be skipped because they have farmland above them or to their left.
+
+    Therefore, we do not need to mark them as visited.
+12. Return the result.
+
+    After processing the entire matrix, return ans.
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<vector<int>> findFarmland(vector<vector<int>>& land) {
+        int m = land.size();
+        int n = land[0].size();
+
+        vector<vector<int>> ans;
+
+        for (int i = 0; i < m; i++) {
+            for (int j = 0; j < n; j++) {
+
+                if (land[i][j] == 0) {
+                    continue;
+                }
+
+                if (i > 0 && land[i - 1][j] == 1) {
+                    continue;
+                }
+
+                if (j > 0 && land[i][j - 1] == 1) {
+                    continue;
+                }
+
+                int r2 = i;
+                int c2 = j;
+
+                while (r2 + 1 < m && land[r2 + 1][j] == 1) {
+                    r2++;
+                }
+
+                while (c2 + 1 < n && land[i][c2 + 1] == 1) {
+                    c2++;
+                }
+
+                ans.push_back({i, j, r2, c2});
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+land = [\
+   [1, 1, 0, 0, 0],\
+   [1, 1, 0, 1, 1],\
+   [0, 0, 0, 1, 1],\
+   [1, 0, 0, 0, 0]\
+]
+
+m = 4
+
+n = 5
+
+There are three rectangular farmland groups.
+
+Initially:
+
+ans = []
+
+Step 1: Process cell (0, 0).
+
+land[0][0] = 1
+
+There is no cell above it.
+
+There is no cell to its left.
+
+Therefore, (0, 0) is the top-left corner of a farmland group.
+
+Initialize:
+
+r2 = 0
+
+c2 = 0
+
+Move downward:
+
+land[1][0] = 1, so r2 = 1.
+
+land[2][0] = 0, so stop.
+
+Move rightward:
+
+land[0][1] = 1, so c2 = 1.
+
+land[0][2] = 0, so stop.
+
+Top-left corner = (0, 0)
+
+Bottom-right corner = (1, 1)
+
+Store:
+
+ans = [[0,0,1,1]]
+
+Step 2: Process the remaining cells of the first group.
+
+Cell (0, 1) has farmland to its left, so skip it.
+
+Cell (1, 0) has farmland above it, so skip it.
+
+Cell (1, 1) has farmland above it and to its left, so skip it.
+
+The first rectangle is counted only once.
+
+Step 3: Process cell (1, 3).
+
+land[1][3] = 1
+
+land[0][3] = 0
+
+land[1][2] = 0
+
+Therefore, (1, 3) is the top-left corner of another farmland group.
+
+Initialize:
+
+r2 = 1
+
+c2 = 3
+
+Move downward:
+
+land[2][3] = 1, so r2 = 2.
+
+land[3][3] = 0, so stop.
+
+Move rightward:
+
+land[1][4] = 1, so c2 = 4.
+
+The next column is outside the matrix, so stop.
+
+Top-left corner = (1, 3)
+
+Bottom-right corner = (2, 4)
+
+Store:
+
+ans = [[0,0,1,1], [1,3,2,4]]
+
+Step 4: Process the remaining cells of the second group.
+
+Cells (1, 4), (2, 3), and (2, 4) are skipped because they have farmland above them or to their left.
+
+Step 5: Process cell (3, 0).
+
+land[3][0] = 1
+
+land[2][0] = 0
+
+There is no cell to its left.
+
+Therefore, it is the top-left corner of a new farmland group.
+
+Initialize:
+
+r2 = 3
+
+c2 = 0
+
+Moving downward is impossible because this is the last row.
+
+Moving rightward is impossible because land[3][1] = 0.
+
+Therefore, this farmland group contains only one cell.
+
+Store:
+
+ans = [[0,0,1,1], [1,3,2,4], [3,0,3,0]]
+
+**Complete Execution:**
+
+| Group | Top-Left Corner | Bottom-Right Corner | Result    |
+| ----- | --------------- | ------------------- | --------- |
+| 1     | (0, 0)          | (1, 1)              | [0,0,1,1] |
+| 2     | (1, 3)          | (2, 4)              | [1,3,2,4] |
+| 3     | (3, 0)          | (3, 0)              | [3,0,3,0] |
+
+Final Answer:
+
+[[0,0,1,1], [1,3,2,4], [3,0,3,0]]
+
+**Why Do We Only Check the Top and Left Cells?**
+
+Consider the following farmland group:
+
+       Column\
+       0 1 2 3 4\
+\
+Row 0   0 0 0 0 0\
+Row 1   0 1 1 1 0\
+Row 2   0 1 1 1 0\
+Row 3   0 1 1 1 0\
+Row 4   0 0 0 0 0
+
+The cell (1, 1) is the only cell that has no farmland immediately above it or immediately to its left.
+
+Every other cell belongs to one of the following categories.
+
+| Cell Position                  | Farmland Above | Farmland to Left |
+| ------------------------------ | -------------- | ---------------- |
+| Top-left corner                | No             | No               |
+| First row, excluding corner    | No             | Yes              |
+| First column, excluding corner | Yes            | No               |
+| Interior cell                  | Yes            | Yes              |
+
+Therefore, checking only the top and left neighbors is sufficient to uniquely identify every rectangular group.
+
+The guarantee that different groups are not four-directionally adjacent ensures that another group cannot interfere with this condition.
+
+**Why Don't We Need to Check Every Cell Inside the Rectangle?**
+
+Suppose we identify a top-left corner at (1, 1).
+
+After moving downward, we find:
+
+r2 = 3
+
+After moving rightward, we find:
+
+c2 = 4
+
+The identified rectangle is:
+
+1 1 1 1\
+1 1 1 1\
+1 1 1 1
+
+Its height is:
+
+r2 - r1 + 1 = 3
+
+Its width is:
+
+c2 - c1 + 1 = 4
+
+Its total area is:
+
+3 × 4 = 12 cells
+
+Because the question guarantees that every farmland group is a complete rectangle, every cell within these boundaries must contain 1.
+
+If irregular shapes were allowed, determining the boundaries in this manner would not necessarily be correct. In that situation, BFS or DFS would be more appropriate for identifying connected components.
+
+**Alternative Approach: Greedy Traversal With In-Place Marking**
+
+Another approach is to identify a farmland rectangle and then mark every cell belonging to that rectangle as 0.
+
+This prevents the same rectangle from being processed again.
+
+In this approach, we do not need to explicitly check the top and left neighbors.
+
+Because we traverse the matrix row by row and column by column, the first unprocessed farmland cell encountered will always be the top-left corner of its group.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    vector<vector<int>> findFarmland(vector<vector<int>>& land) {
+        int m = land.size();
+        int n = land[0].size();
+
+        vector<vector<int>> ans;
+
+        for (int i = 0; i < m; i++) {
+            for (int j = 0; j < n; j++) {
+
+                if (land[i][j] == 0) {
+                    continue;
+                }
+
+                int r2 = i;
+                int c2 = j;
+
+                while (r2 + 1 < m && land[r2 + 1][j] == 1) {
+                    r2++;
+                }
+
+                while (c2 + 1 < n && land[i][c2 + 1] == 1) {
+                    c2++;
+                }
+
+                ans.push_back({i, j, r2, c2});
+
+                for (int r = i; r <= r2; r++) {
+                    for (int c = j; c <= c2; c++) {
+                        land[r][c] = 0;
+                    }
+                }
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+Consider:
+
+land = [\
+   [1, 1, 0],\
+   [1, 1, 0],\
+   [0, 0, 1]\
+]
+
+The first rectangle is:
+
+[0, 0, 1, 1]
+
+After marking its cells as 0, the matrix becomes:
+
+land = [\
+   [0, 0, 0],\
+   [0, 0, 0],\
+   [0, 0, 1]\
+]
+
+The next farmland group is:
+
+[2, 2, 2, 2]
+
+Final Answer:
+
+[[0,0,1,1], [2,2,2,2]]
+
+Both approaches achieve the same time and auxiliary space complexity.
+
+However, the first approach is preferable when we want to preserve the original matrix and avoid unnecessarily rewriting farmland cells.
+
+**Complexity Analysis:**
+
+Let:
+
+M = Total number of rows.
+
+N = Total number of columns.
+
+K = Total number of farmland groups.
+
+Time Complexity: O(M × N)
+
+The two nested loops visit every cell of the matrix exactly once.
+
+Therefore, the main matrix traversal requires O(M × N) time.
+
+Although we also use two while loops to determine the boundaries of each rectangle, these loops are executed only once per farmland group.
+
+For a rectangular group having height H and width W, the boundary traversal requires O(H + W) time.
+
+The rectangle contains H × W cells.
+
+Since every group is disjoint, the total boundary traversal work across all rectangles is bounded by O(M × N).
+
+Therefore, the overall algorithm remains linear in the number of matrix cells.
+
+Final Time Complexity: O(M × N)
+
+Space Complexity: O(1)
+
+The algorithm uses only a constant number of additional variables.
+
+No separate visited matrix, queue, stack, or recursion is required.
+
+Final Auxiliary Space Complexity: O(1)
+
+The result vector stores four integers for each farmland group.
+
+Output Space Complexity: O(K)
+
+In the worst case, there can be O(M × N) separate farmland groups, so the output space can also be O(M × N).
+
+**Comparison Between Approaches:**
+
+| Property                      | Boundary Detection | In-Place Marking | BFS/DFS                    |
+| ----------------------------- | ------------------ | ---------------- | -------------------------- |
+| Time complexity               | O(M × N)           | O(M × N)         | O(M × N)                   |
+| Auxiliary space               | O(1)               | O(1)             | O(M × N) worst case        |
+| Modifies original matrix      | No                 | Yes              | Optional                   |
+| Separate visited matrix       | No                 | No               | Optional                   |
+| Explores every connected cell | No                 | Yes              | Yes                        |
+| Uses rectangular property     | Yes                | Yes              | Not required for traversal |
+| Recursion or queue required   | No                 | No               | Yes                        |
+
+**Edge Cases:**
+
+| Input           | Output                  | Explanation                 |
+| --------------- | ----------------------- | --------------------------- |
+| `[[0]]`         | `[]`                    | No farmland                 |
+| `[[1]]`         | `[[0,0,0,0]]`           | Single-cell group           |
+| `[[1,1,1]]`     | `[[0,0,0,2]]`           | Horizontal rectangle        |
+| `[[1],[1],[1]]` | `[[0,0,2,0]]`           | Vertical rectangle          |
+| `[[1,1],[1,1]]` | `[[0,0,1,1]]`           | Entire matrix is farmland   |
+| `[[1,0],[0,1]]` | `[[0,0,0,0],[1,1,1,1]]` | Diagonally separated groups |
+| `[[1,0,1]]`     | `[[0,0,0,0],[0,2,0,2]]` | Two separate groups         |
+| `[[0,0],[0,0]]` | `[]`                    | Entire matrix is forested   |
+
+**Important Points:**
+
+- Every farmland group is guaranteed to be rectangular.
+- Different farmland groups cannot be horizontally or vertically adjacent.
+- Diagonally adjacent farmland groups are allowed.
+- A single farmland cell is also a valid rectangular group.
+- Every rectangular group has exactly one top-left corner.
+- A top-left corner cannot have farmland immediately above it or to its left.
+- Move downward to determine the bottommost row.
+- Move rightward to determine the rightmost column.
+- The bottom-right coordinates are inclusive.
+- Every farmland group is counted exactly once.
+- No separate visited array is required in the optimized approach.
+- The original matrix remains unchanged in the first solution.
+- BFS and DFS are unnecessary because of the rectangular property.
+- Return an empty vector if no farmland exists.
+- The answer can be returned in any order.
+- The implementation uses the standard LeetCode function signature `findFarmland` and assumes that the input matrix is nonempty.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Matrix Traversal, Greedy Boundary Detection, Rectangular Properties, and Space Optimization.
+
+The main top-left corner identification conditions are:
+
+`if (land[i][j] == 0) continue;`
+
+`if (i > 0 && land[i - 1][j] == 1) continue;`
+
+`if (j > 0 && land[i][j - 1] == 1) continue;`
+
+The main bottom boundary detection operation is:
+
+`while (r2 + 1 < m && land[r2 + 1][j] == 1) r2++;`
+
+The main right boundary detection operation is:
+
+`while (c2 + 1 < n && land[i][c2 + 1] == 1) c2++;`
+
+The main answer insertion operation is:
+
+`ans.push_back({i, j, r2, c2});`
+
+The central observation is that we do not need to explore every farmland group as a general graph-connected component. Since every group is rectangular, identifying its top-left corner and determining its bottom and right boundaries is sufficient to identify the entire group.
+
+By utilizing this property, we solve the problem optimally in O(M × N) time and O(1) auxiliary space without modifying the original matrix.
