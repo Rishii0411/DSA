@@ -1,0 +1,647 @@
+2026-12-15|Level of a Node in a Graph
+
+Question:
+
+Given an undirected acyclic graph with V vertices numbered from 0 to V - 1, represented by an adjacency list adj[][], and an integer x, find the level of vertex x.
+
+The level of a vertex is the minimum number of edges required to reach it from vertex 0.
+
+Return -1 if vertex x is not reachable from vertex 0.
+
+Approach:
+
+We can efficiently solve this problem using Breadth-First Search (BFS) and a distance array.
+
+1. Understand why BFS is suitable.
+
+   Breadth-First Search explores vertices in increasing order of their distance from the starting vertex.
+
+   It first visits vertices at distance 0, then distance 1, then distance 2, and so on.
+
+   Since every edge has an equal cost of one, BFS guarantees that the first time we discover a vertex, we have found its shortest distance from the source.
+2. Calculate the total number of vertices.
+
+   Since the graph is represented using an adjacency list:
+
+   `int V = adj.size();`
+3. Create a distance array.
+
+   Initialize a distance array of size V with -1.
+
+   `vector<int> dist(V, -1);`
+
+   Here, dist[i] represents the minimum number of edges required to reach vertex i from vertex 0.
+
+   A value of -1 indicates that the vertex has not yet been visited.
+
+   This array also works as a visited array, so we do not need a separate boolean array.
+4. Create a queue.
+
+   `queue<int> q;`
+
+   BFS uses a queue because it follows the First In, First Out (FIFO) principle.
+
+   This ensures that vertices belonging to earlier levels are processed before vertices belonging to later levels.
+5. Initialize the starting vertex.
+
+   Since we start from vertex 0, its distance from itself is zero.
+
+   `dist[0] = 0;`
+
+   Insert vertex 0 into the queue.
+
+   `q.push(0);`
+6. Start the BFS traversal.
+
+   Continue processing vertices while the queue is not empty.
+
+   Extract the vertex present at the front of the queue.
+
+   `int node = q.front();`
+
+   Remove it from the queue.
+
+   `q.pop();`
+7. Check whether the target vertex has been reached.
+
+   If the current vertex is equal to x, return its distance immediately.
+
+   `if (node == x) return dist[node];`
+
+   Since BFS processes vertices in increasing order of distance, the distance stored for x is guaranteed to be the minimum possible distance.
+8. Traverse all neighboring vertices.
+
+   Iterate through every vertex directly connected to the current vertex.
+
+   `for (int neighbor : adj[node])`
+
+   Check whether the neighboring vertex has already been visited.
+
+   `if (dist[neighbor] == -1)`
+
+   If its distance is -1, it has not yet been discovered.
+9. Calculate the level of the neighboring vertex.
+
+   Moving from the current vertex to its neighbor requires travelling through one additional edge.
+
+   Therefore:
+
+   `dist[neighbor] = dist[node] + 1;`
+
+   Insert the neighboring vertex into the queue.
+
+   `q.push(neighbor);`
+10. Continue the traversal.
+
+    Repeat the same process until the target vertex is found or the queue becomes empty.
+11. Handle unreachable vertices.
+
+    If the queue becomes empty without finding vertex x, it means vertex x cannot be reached from vertex 0.
+
+    Therefore, return -1.
+
+Solution:
+
+```
+class Solution {
+public:
+    int nodeLevel(vector<vector<int>>& adj, int x) {
+        int V = adj.size();
+
+        if (V == 0 || x < 0 || x >= V) {
+            return -1;
+        }
+
+        vector<int> dist(V, -1);
+        queue<int> q;
+
+        dist[0] = 0;
+        q.push(0);
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            if (node == x) {
+                return dist[node];
+            }
+
+            for (int neighbor : adj[node]) {
+                if (dist[neighbor] == -1) {
+                    dist[neighbor] = dist[node] + 1;
+                    q.push(neighbor);
+                }
+            }
+        }
+
+        return -1;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+V = 7
+
+adj = [[1,2], [0,3,4], [0,5], [1], [1], [2,6], [5]]
+
+x = 6
+
+The graph is:
+
+       0           Level 0\
+      / \\\
+     1   2         Level 1\
+    / \   \\\
+   3   4   5       Level 2\
+            \\\
+             6     Level 3
+
+Initially:
+
+dist = [0, -1, -1, -1, -1, -1, -1]
+
+q = [0]
+
+Step 1: Process vertex 0.
+
+Neighbors = [1, 2]
+
+Both vertices are unvisited.
+
+dist[1] = dist[0] + 1 = 1
+
+dist[2] = dist[0] + 1 = 1
+
+Updated distance array:
+
+dist = [0, 1, 1, -1, -1, -1, -1]
+
+q = [1, 2]
+
+Step 2: Process vertex 1.
+
+Neighbors = [0, 3, 4]
+
+Vertex 0 has already been visited.
+
+Vertices 3 and 4 are unvisited.
+
+dist[3] = dist[1] + 1 = 2
+
+dist[4] = dist[1] + 1 = 2
+
+Updated distance array:
+
+dist = [0, 1, 1, 2, 2, -1, -1]
+
+q = [2, 3, 4]
+
+Step 3: Process vertex 2.
+
+Neighbors = [0, 5]
+
+Vertex 0 has already been visited.
+
+Vertex 5 is unvisited.
+
+dist[5] = dist[2] + 1 = 2
+
+Updated distance array:
+
+dist = [0, 1, 1, 2, 2, 2, -1]
+
+q = [3, 4, 5]
+
+Step 4: Process vertex 3.
+
+Its only neighbor is vertex 1, which has already been visited.
+
+No update is required.
+
+q = [4, 5]
+
+Step 5: Process vertex 4.
+
+Its only neighbor is vertex 1, which has already been visited.
+
+No update is required.
+
+q = [5]
+
+Step 6: Process vertex 5.
+
+Neighbors = [2, 6]
+
+Vertex 2 has already been visited.
+
+Vertex 6 is unvisited.
+
+dist[6] = dist[5] + 1 = 3
+
+Updated distance array:
+
+dist = [0, 1, 1, 2, 2, 2, 3]
+
+q = [6]
+
+Step 7: Process vertex 6.
+
+Since node == x, return dist[6].
+
+Final Answer: 3
+
+**Complete Execution:**
+
+| Current Vertex | Newly Visited Vertices | Queue After Processing |
+| -------------- | ---------------------- | ---------------------- |
+| 0              | 1, 2                   | [1, 2]                 |
+| 1              | 3, 4                   | [2, 3, 4]              |
+| 2              | 5                      | [3, 4, 5]              |
+| 3              | None                   | [4, 5]                 |
+| 4              | None                   | [5]                    |
+| 5              | 6                      | [6]                    |
+| 6              | Target found           | Return 3               |
+
+**Final Distance Array:**
+
+| Vertex | Minimum Distance | Level |
+| ------ | ---------------- | ----- |
+| 0      | 0                | 0     |
+| 1      | 1                | 1     |
+| 2      | 1                | 1     |
+| 3      | 2                | 2     |
+| 4      | 2                | 2     |
+| 5      | 2                | 2     |
+| 6      | 3                | 3     |
+
+**What Happens If the Target Vertex Is Unreachable?**
+
+Consider:
+
+V = 6
+
+adj = [[1], [0,2], [1], [4], [3,5], [4]]
+
+x = 5
+
+The graph contains two disconnected components:
+
+Component 1:  0 - 1 - 2\
+\
+Component 2:  3 - 4 - 5
+
+Starting BFS from vertex 0, we can only visit vertices 0, 1, and 2.
+
+The final distance array becomes:
+
+dist = [0, 1, 2, -1, -1, -1]
+
+Since vertex 5 belongs to another disconnected component, its distance remains -1.
+
+Final Answer: -1
+
+We should not start another BFS from an unvisited vertex because the question specifically asks for the distance from vertex 0.
+
+**Why Do We Need a Visited Array Even Though the Graph Is Acyclic?**
+
+An undirected graph stores every edge in both directions.
+
+For example, consider:
+
+0 - 1 - 2
+
+Its adjacency list is:
+
+adj = [[1], [0,2], [1]]
+
+When BFS starts from vertex 0, it visits vertex 1.
+
+While processing vertex 1, it encounters vertex 0 again because the edge is undirected.
+
+Without tracking visited vertices, the traversal could repeatedly move between vertices 0 and 1.
+
+This would result in unnecessary processing or an infinite loop.
+
+The condition:
+
+`if (dist[neighbor] == -1)`
+
+ensures that every vertex is visited at most once.
+
+Therefore, the distance array serves two purposes:
+
+- Stores the shortest distance from vertex 0.
+- Prevents vertices from being visited repeatedly.
+
+**Why Do We Mark Vertices as Visited Before Inserting Them Into the Queue?**
+
+We update the distance of a neighboring vertex before inserting it into the queue.
+
+`dist[neighbor] = dist[node] + 1;`
+
+`q.push(neighbor);`
+
+This immediately marks the neighboring vertex as discovered.
+
+If another vertex encounters the same neighbor before it is processed, the neighbor will not be inserted into the queue again.
+
+This is a standard BFS practice that ensures every vertex is inserted into the queue at most once.
+
+**Why Does BFS Guarantee the Minimum Level?**
+
+BFS explores vertices in layers.
+
+| BFS Layer | Distance From Source |
+| --------- | -------------------- |
+| Layer 0   | 0 edges              |
+| Layer 1   | 1 edge               |
+| Layer 2   | 2 edges              |
+| Layer 3   | 3 edges              |
+| Layer k   | k edges              |
+
+Before processing vertices at distance k + 1, BFS processes all vertices at distance k.
+
+Whenever an unvisited neighboring vertex is discovered, its shortest distance must be one greater than the current vertex's distance.
+
+If a shorter path existed, BFS would have discovered that vertex during an earlier layer.
+
+Therefore, the recurrence:
+
+`dist[neighbor] = dist[node] + 1;`
+
+always calculates the minimum possible distance.
+
+**Alternative Approach: Level-by-Level BFS**
+
+Instead of maintaining a distance array, we can maintain a boolean visited array and a variable called level.
+
+Every time we finish processing an entire layer of the queue, we increment level by one.
+
+Approach:
+
+1. Initialize a queue with vertex 0.
+2. Mark vertex 0 as visited.
+3. Initialize level = 0.
+4. Calculate the number of vertices in the current queue.
+5. Process exactly that many vertices.
+6. If any current vertex is equal to x, return level.
+7. Insert all unvisited neighboring vertices into the queue.
+8. After processing the complete layer, increment level.
+9. Return -1 if the queue becomes empty without finding x.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int nodeLevel(vector<vector<int>>& adj, int x) {
+        int V = adj.size();
+
+        if (V == 0 || x < 0 || x >= V) {
+            return -1;
+        }
+
+        vector<bool> visited(V, false);
+        queue<int> q;
+
+        q.push(0);
+        visited[0] = true;
+
+        int level = 0;
+
+        while (!q.empty()) {
+            int size = q.size();
+
+            while (size--) {
+                int node = q.front();
+                q.pop();
+
+                if (node == x) {
+                    return level;
+                }
+
+                for (int neighbor : adj[node]) {
+                    if (!visited[neighbor]) {
+                        visited[neighbor] = true;
+                        q.push(neighbor);
+                    }
+                }
+            }
+
+            level++;
+        }
+
+        return -1;
+    }
+};
+```
+
+For the previous example:
+
+| Level | Vertices in Current Layer |
+| ----- | ------------------------- |
+| 0     | [0]                       |
+| 1     | [1, 2]                    |
+| 2     | [3, 4, 5]                 |
+| 3     | [6]                       |
+
+Vertex 6 is found at level 3.
+
+Final Answer: 3
+
+Both BFS approaches achieve the same asymptotic time and space complexity.
+
+**Alternative Approach: Depth-First Search (DFS)**
+
+Since the given graph is undirected and acyclic, there can be at most one simple path between any two connected vertices.
+
+Therefore, DFS can also solve this particular problem.
+
+We can maintain the current depth while recursively exploring the graph.
+
+Whenever we reach vertex x, return its depth.
+
+Since the graph is acyclic, we only need to avoid returning to the parent vertex.
+
+```
+class Solution {
+public:
+    int dfs(int node, int parent, int depth,
+            int x, vector<vector<int>>& adj) {
+
+        if (node == x) {
+            return depth;
+        }
+
+        for (int neighbor : adj[node]) {
+            if (neighbor == parent) {
+                continue;
+            }
+
+            int result = dfs(neighbor, node, depth + 1,
+                             x, adj);
+
+            if (result != -1) {
+                return result;
+            }
+        }
+
+        return -1;
+    }
+
+    int nodeLevel(vector<vector<int>>& adj, int x) {
+        int V = adj.size();
+
+        if (V == 0 || x < 0 || x >= V) {
+            return -1;
+        }
+
+        return dfs(0, -1, 0, x, adj);
+    }
+};
+```
+
+However, DFS does not generally guarantee the shortest path in graphs containing cycles and multiple possible paths.
+
+It works here specifically because the graph is undirected and acyclic.
+
+BFS is more generally applicable for finding minimum distances in unweighted graphs and also avoids recursive stack overflow.
+
+**Complexity Analysis:**
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of edges.
+
+Time Complexity: O(V + E)
+
+Initializing the distance array requires O(V) time.
+
+During BFS, every reachable vertex is inserted into the queue at most once.
+
+Every edge in the reachable component is examined at most twice because the graph is undirected.
+
+Therefore:
+
+Total Time Complexity = O(V + E)
+
+Since the given graph is undirected and acyclic, it is a forest.
+
+For a forest containing C connected components:
+
+E = V - C
+
+Therefore, the number of edges is at most V - 1 for a nonempty graph.
+
+Final Time Complexity: O(V)
+
+Space Complexity: O(V)
+
+The distance array requires O(V) space.
+
+The queue can contain up to O(V) vertices in the worst case.
+
+Therefore:
+
+O(V) + O(V) = O(V)
+
+Final Auxiliary Space Complexity: O(V)
+
+The original adjacency list is excluded from the auxiliary space calculation.
+
+**Comparison Between Approaches:**
+
+| Property                                   | BFS + Distance Array | Level-by-Level BFS | DFS             |
+| ------------------------------------------ | -------------------- | ------------------ | --------------- |
+| Time complexity                            | O(V + E)             | O(V + E)           | O(V + E)        |
+| Auxiliary space                            | O(V)                 | O(V)               | O(V)            |
+| Main data structure                        | Queue                | Queue              | Recursion stack |
+| Distance array required                    | Yes                  | No                 | No              |
+| Shortest path in general unweighted graphs | Yes                  | Yes                | Not guaranteed  |
+| Works for the given acyclic graph          | Yes                  | Yes                | Yes             |
+| Recursive stack overflow risk              | No                   | No                 | Possible        |
+
+**Edge Cases:**
+
+| adj                     | x | Output | Explanation               |
+| ----------------------- | - | ------ | ------------------------- |
+| `[[]]`                  | 0 | 0      | Source is the target      |
+| `[[1],[0]]`             | 1 | 1      | Directly connected vertex |
+| `[[1],[0,2],[1]]`       | 2 | 2      | Two edges required        |
+| `[[],[],[]]`            | 2 | -1     | All vertices are isolated |
+| `[[1],[0],[]]`          | 2 | -1     | Target is disconnected    |
+| `[[1,2,3],[0],[0],[0]]` | 3 | 1      | Star-shaped graph         |
+| `[[1],[0,2],[1,3],[2]]` | 3 | 3      | Straight-line graph       |
+
+**Important Points:**
+
+- The graph is undirected and acyclic.
+- The graph is not necessarily connected.
+- The starting vertex is always vertex 0.
+- The level of vertex 0 is always 0.
+- The level is measured in edges, not vertices.
+- BFS explores vertices in increasing order of their distance from the source.
+- Initialize all distances with -1.
+- Set the distance of the starting vertex to 0.
+- The distance array can also act as a visited array.
+- Every neighboring vertex is one level deeper when first discovered by BFS.
+- Mark vertices as visited before inserting them into the queue.
+- Return immediately when the target vertex is found.
+- Do not perform BFS from disconnected components.
+- Return -1 if the target vertex is unreachable.
+- Dijkstra's Algorithm is unnecessary because all edges have equal cost.
+- DFS also works here because an acyclic undirected graph has at most one simple path between any two vertices.
+- The function signature `nodeLevel(vector<vector<int>>& adj, int x)` is assumed because the exact function signature was not provided.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Breadth-First Search, Shortest Path in an Unweighted Graph, Level Order Traversal, and Distance Tracking.
+
+The main distance initialization operation is:
+
+`vector<int> dist(V, -1);`
+
+The main source initialization operation is:
+
+`dist[0] = 0;`
+
+The main unvisited vertex condition is:
+
+`if (dist[neighbor] == -1)`
+
+The main distance calculation is:
+
+`dist[neighbor] = dist[node] + 1;`
+
+The main target identification condition is:
+
+`if (node == x) return dist[node];`
+
+The entire algorithm can be summarized as:
+
+Initialize the Distance Array
+
+Set the Distance of Vertex 0 to Zero
+
+Insert Vertex 0 Into the Queue
+
+Perform Breadth-First Search
+
+Visit All Unvisited Neighbors
+
+Calculate Their Minimum Distances
+
+Check Whether the Target Vertex Is Reached
+
+Return Its Level if Found
+
+Otherwise Return -1
+
+The central observation is that the level of a vertex is simply its shortest distance from vertex 0. Since BFS naturally explores an unweighted graph level by level, we can directly calculate the required distance without exploring every possible path.
+
+By utilizing this property, we solve the problem in O(V + E) time, which simplifies to O(V) for the given acyclic graph, with O(V) auxiliary space.
