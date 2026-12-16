@@ -1,0 +1,659 @@
+2026-12-16|Longest Non-Decreasing Subarray After Replacing at Most One Element
+
+Question:
+
+You are given an integer array nums.
+
+You are allowed to replace at most one element in the array with any other integer value of your choice.
+
+Return the length of the longest non-decreasing subarray that can be obtained after performing at most one replacement.
+
+An array is said to be non-decreasing if each element is greater than or equal to its previous one, if it exists.
+
+Approach:
+
+We can efficiently solve this problem using two Dynamic Programming arrays that store the lengths of non-decreasing subarrays in both directions.
+
+1. Understand the brute force approach.
+
+   We could consider every element as a potential replacement position and try to calculate the longest non-decreasing subarray after replacing it.
+
+   However, checking the entire array for every replacement position would require O(N²) time.
+
+   Moreover, since the replacement can be any integer, trying every possible replacement value is unnecessary.
+
+   We only need to determine whether a suitable replacement value exists.
+2. Create two Dynamic Programming arrays.
+
+   Initialize two arrays of size n:
+
+   `vector<int> left(n, 1);`
+
+   `vector<int> right(n, 1);`
+
+   Here:
+   - left[i] represents the length of the longest non-decreasing subarray ending at index i.
+   - right[i] represents the length of the longest non-decreasing subarray starting at index i.
+
+   Both arrays are initialized with 1 because every individual element is itself a non-decreasing subarray.
+3. Calculate the left DP array.
+
+   Traverse the array from left to right, starting from index 1.
+
+   If the current element is greater than or equal to the previous element, the existing non-decreasing subarray can be extended.
+
+   The condition is:
+
+   `nums[i] >= nums[i - 1]`
+
+   The DP transition becomes:
+
+   `left[i] = left[i - 1] + 1;`
+
+   Otherwise, the current element starts a new non-decreasing subarray of length 1.
+
+   For example:
+
+   nums = [1, 2, 7, 3, 4, 5]
+
+   left = [1, 2, 3, 1, 2, 3]
+4. Calculate the right DP array.
+
+   Traverse the array from right to left, starting from index n - 2.
+
+   If the current element is less than or equal to the next element, the non-decreasing subarray can be extended toward the left.
+
+   The condition is:
+
+   `nums[i] <= nums[i + 1]`
+
+   The DP transition becomes:
+
+   `right[i] = right[i + 1] + 1;`
+
+   Otherwise, right[i] remains 1.
+
+   For the same example:
+
+   nums = [1, 2, 7, 3, 4, 5]
+
+   right = [3, 2, 1, 3, 2, 1]
+5. Consider the case where no replacement is performed.
+
+   Since we are allowed to perform at most one replacement, performing no replacement is also valid.
+
+   Therefore, initialize the answer using the maximum value present in the left DP array.
+
+   `int ans = *max_element(left.begin(), left.end());`
+6. Consider replacing every element.
+
+   For every index i, assume that nums[i] is the element we are going to replace.
+
+   There are three possible situations.
+
+   Case 1: Extend the left non-decreasing subarray.
+
+   We can replace nums[i] with nums[i - 1].
+
+   This allows the non-decreasing subarray ending at index i - 1 to extend by one position.
+
+   The resulting length is:
+
+   `left[i - 1] + 1`
+
+   For example:
+
+   nums = [1, 2, 3, 0]
+
+   Replace 0 with 3.
+
+   Result = [1, 2, 3, 3]
+
+   Maximum length = 4
+
+   Case 2: Extend the right non-decreasing subarray.
+
+   We can replace nums[i] with nums[i + 1].
+
+   This allows the non-decreasing subarray starting at index i + 1 to extend toward the left.
+
+   The resulting length is:
+
+   `right[i + 1] + 1`
+
+   For example:
+
+   nums = [9, 2, 3, 4]
+
+   Replace 9 with 2.
+
+   Result = [2, 2, 3, 4]
+
+   Maximum length = 4
+
+   Case 3: Connect both the left and right non-decreasing subarrays.
+
+   Suppose we replace nums[i] with a new integer x.
+
+   To connect both sides, the following condition must be satisfied:
+
+   nums[i - 1] ≤ x ≤ nums[i + 1]
+
+   A suitable integer x exists only when:
+
+   `nums[i - 1] <= nums[i + 1]`
+
+   If this condition is satisfied, we can combine the entire left non-decreasing subarray, the replaced element, and the entire right non-decreasing subarray.
+
+   The resulting length becomes:
+
+   `left[i - 1] + 1 + right[i + 1]`
+
+   For example:
+
+   nums = [1, 2, 7, 3, 4, 5]
+
+   Replace the element at index 2.
+
+   Previous element = 2
+
+   Next element = 3
+
+   Since 2 ≤ 3, we can replace 7 with either 2 or 3.
+
+   Left subarray length = 2
+
+   Right subarray length = 3
+
+   Replaced element = 1
+
+   Total length = 2 + 1 + 3 = 6
+7. Handle boundary conditions.
+
+   If i is the first index, there is no left subarray. We can only extend the right subarray.
+
+   If i is the last index, there is no right subarray. We can only extend the left subarray.
+
+   Therefore, always check the index boundaries before accessing neighboring elements.
+8. Update the maximum answer.
+
+   For every possible replacement position, calculate the maximum achievable length among all valid situations.
+
+   Update ans whenever a larger length is found.
+9. Return the final answer.
+
+   After considering every possible replacement position, return ans.
+
+Solution:
+
+```
+class Solution {
+public:
+    int longestSubarray(vector<int>& nums) {
+        int n = nums.size();
+
+        if (n <= 2) {
+            return n;
+        }
+
+        vector<int> left(n, 1);
+        vector<int> right(n, 1);
+
+        for (int i = 1; i < n; i++) {
+            if (nums[i] >= nums[i - 1]) {
+                left[i] = left[i - 1] + 1;
+            }
+        }
+
+        for (int i = n - 2; i >= 0; i--) {
+            if (nums[i] <= nums[i + 1]) {
+                right[i] = right[i + 1] + 1;
+            }
+        }
+
+        int ans = *max_element(left.begin(), left.end());
+
+        for (int i = 0; i < n; i++) {
+            int l = (i > 0) ? left[i - 1] : 0;
+            int r = (i < n - 1) ? right[i + 1] : 0;
+
+            ans = max(ans, l + 1);
+            ans = max(ans, r + 1);
+
+            if (i > 0 && i < n - 1 &&
+                nums[i - 1] <= nums[i + 1]) {
+                ans = max(ans, l + 1 + r);
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+nums = [1, 2, 7, 3, 4, 5]
+
+n = 6
+
+Step 1: Calculate the left DP array.
+
+Initially:
+
+left = [1, 1, 1, 1, 1, 1]
+
+| Index | Element | Comparison       | left[i] |
+| ----- | ------- | ---------------- | ------- |
+| 0     | 1       | Starting element | 1       |
+| 1     | 2       | 2 ≥ 1            | 2       |
+| 2     | 7       | 7 ≥ 2            | 3       |
+| 3     | 3       | 3 ≥ 7 is false   | 1       |
+| 4     | 4       | 4 ≥ 3            | 2       |
+| 5     | 5       | 5 ≥ 4            | 3       |
+
+Final left array:
+
+left = [1, 2, 3, 1, 2, 3]
+
+Step 2: Calculate the right DP array.
+
+Initially:
+
+right = [1, 1, 1, 1, 1, 1]
+
+| Index | Element | Comparison     | right[i] |
+| ----- | ------- | -------------- | -------- |
+| 5     | 5       | Last element   | 1        |
+| 4     | 4       | 4 ≤ 5          | 2        |
+| 3     | 3       | 3 ≤ 4          | 3        |
+| 2     | 7       | 7 ≤ 3 is false | 1        |
+| 1     | 2       | 2 ≤ 7          | 2        |
+| 0     | 1       | 1 ≤ 2          | 3        |
+
+Final right array:
+
+right = [3, 2, 1, 3, 2, 1]
+
+Step 3: Initialize the answer.
+
+ans = maximum value in left
+
+ans = 3
+
+Step 4: Consider every replacement position.
+
+| Index | Element | Left Length | Right Length | Can Connect Both? | Maximum Length |
+| ----- | ------- | ----------- | ------------ | ----------------- | -------------- |
+| 0     | 1       | 0           | 2            | Boundary          | 3              |
+| 1     | 2       | 1           | 1            | Yes               | 3              |
+| 2     | 7       | 2           | 3            | Yes               | 6              |
+| 3     | 3       | 3           | 2            | No                | 4              |
+| 4     | 4       | 1           | 1            | Yes               | 3              |
+| 5     | 5       | 2           | 0            | Boundary          | 3              |
+
+The maximum length is obtained by replacing the element at index 2.
+
+Original array
+
+## **1**
+
+## **2**
+
+## **7**
+
+## **3**
+
+## **4**
+
+## **5**
+
+Non-decreasing array after replacement
+
+## **1**
+
+## **2**
+
+## **3**
+
+## **3**
+
+## **4**
+
+## **5**
+
+Final Answer: 6
+
+**Why Do We Check nums[i - 1] ≤ nums[i + 1]?**
+
+This is the most important condition in the problem.
+
+Suppose the array is:
+
+nums = [1, 2, 9, 4, 5]
+
+We want to replace 9 with some integer x.
+
+The resulting array would be:
+
+[1, 2, x, 4, 5]
+
+To make the entire array non-decreasing:
+
+2 ≤ x ≤ 4
+
+We can choose x = 2, 3, or 4.
+
+Therefore, both sides can be connected successfully.
+
+Now consider:
+
+nums = [5, 6, 9, 2, 3]
+
+Suppose we replace 9 with x.
+
+The resulting array would be:
+
+[5, 6, x, 2, 3]
+
+To connect both sides:
+
+6 ≤ x ≤ 2
+
+No integer satisfies this condition.
+
+Therefore, we cannot connect both sides by replacing 9.
+
+However, we can still extend either the left subarray or the right subarray independently.
+
+This is why checking only the combined length is insufficient. We must consider all three replacement situations.
+
+**Why Do We Add 1 to the Combined Length?**
+
+The replaced element is not removed from the array. It remains present with a different value.
+
+Suppose:
+
+Left subarray length = 4
+
+Right subarray length = 3
+
+The replaced element contributes one additional position.
+
+Therefore:
+
+Total length = 4 + 1 + 3 = 8
+
+If the question asked us to delete one element instead of replacing it, the combined length would be 4 + 3 = 7.
+
+This distinction is important.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+Consider any optimal non-decreasing subarray obtained after at most one replacement.
+
+If no element is replaced inside that subarray, it is already represented by the original left DP array.
+
+Otherwise, suppose index i is replaced.
+
+The resulting subarray must belong to one of three categories:
+
+- It contains the replaced element and elements only to its left.
+- It contains the replaced element and elements only to its right.
+- It contains the replaced element and elements on both sides.
+
+The left and right DP arrays give the maximum possible lengths of the unchanged portions.
+
+When connecting both portions, the neighboring elements must satisfy nums[i - 1] ≤ nums[i + 1].
+
+Since the algorithm considers every replacement index and every possible category, it cannot miss the optimal answer.
+
+**Complexity Analysis:**
+
+Let N represent the total number of elements in nums.
+
+Time Complexity: O(N)
+
+Calculating the left DP array requires O(N) time.
+
+Calculating the right DP array requires O(N) time.
+
+Finding the maximum original subarray length requires O(N) time.
+
+Checking every possible replacement position requires O(N) time.
+
+Therefore:
+
+Total Time Complexity = O(N) + O(N) + O(N) + O(N)
+
+Final Time Complexity: O(N)
+
+Space Complexity: O(N)
+
+The left DP array requires O(N) space.
+
+The right DP array requires O(N) space.
+
+Therefore:
+
+Final Auxiliary Space Complexity: O(N)
+
+**Alternative Approach: Space-Optimized Dynamic Programming**
+
+We can further optimize the solution to O(1) auxiliary space by calculating the required DP states during a single traversal.
+
+Instead of storing complete left and right arrays, we maintain three important values.
+
+1. original
+
+   Represents the length of the longest non-decreasing subarray ending at the previous index without performing any replacement.
+2. previousOriginal
+
+   Represents the length of the longest non-decreasing subarray ending two indices before the current index, without performing any replacement.
+3. modified
+
+   Represents the length of the longest non-decreasing subarray ending at the previous index after at most one replacement, where the previous element itself remains unchanged.
+
+For every index i, we consider the following situations.
+
+Case 1: Keep the current element unchanged without performing any replacement.
+
+If nums[i] ≥ nums[i - 1], extend the original subarray.
+
+`currentOriginal = original + 1;`
+
+Otherwise, start a new subarray of length 1.
+
+Case 2: Keep the current element unchanged and extend a previously modified subarray.
+
+If nums[i] ≥ nums[i - 1], we can extend the previously modified subarray because its last element remains unchanged.
+
+`currentModified = modified + 1;`
+
+Case 3: Replace the previous element.
+
+If nums[i - 2] ≤ nums[i], we can replace nums[i - 1] with a suitable integer and connect both sides.
+
+`currentModified = max(currentModified, previousOriginal + 2);`
+
+The additional 2 represents the replaced previous element and the current unchanged element.
+
+Case 4: Replace the current element.
+
+We can always replace the current element with the previous element's value and extend the original non-decreasing subarray.
+
+The resulting length is:
+
+`original + 1`
+
+However, this value is used only to update the answer because our modified DP state requires its last element to remain unchanged.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int longestSubarray(vector<int>& nums) {
+        int n = nums.size();
+
+        if (n <= 2) {
+            return n;
+        }
+
+        int original = 1;
+        int previousOriginal = 0;
+        int modified = 1;
+
+        int ans = 1;
+
+        for (int i = 1; i < n; i++) {
+            int currentOriginal = 1;
+            int currentModified = 2;
+
+            if (nums[i] >= nums[i - 1]) {
+                currentOriginal = original + 1;
+                currentModified = modified + 1;
+            }
+
+            if (i >= 2 && nums[i - 2] <= nums[i]) {
+                currentModified = max(
+                    currentModified,
+                    previousOriginal + 2
+                );
+            }
+
+            ans = max({
+                ans,
+                currentOriginal,
+                currentModified,
+                original + 1
+            });
+
+            previousOriginal = original;
+            original = currentOriginal;
+            modified = currentModified;
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run of Space-Optimized Approach:**
+
+nums = [1, 2, 7, 3, 4, 5]
+
+Initially:
+
+original = 1
+
+previousOriginal = 0
+
+modified = 1
+
+ans = 1
+
+| Index | Element | Original Length | Modified Length | Maximum Answer |
+| ----- | ------- | --------------- | --------------- | -------------- |
+| 0     | 1       | 1               | 1               | 1              |
+| 1     | 2       | 2               | 2               | 2              |
+| 2     | 7       | 3               | 3               | 3              |
+| 3     | 3       | 1               | 4               | 4              |
+| 4     | 4       | 2               | 5               | 5              |
+| 5     | 5       | 3               | 6               | 6              |
+
+At index 3, we encounter the element 3.
+
+Since 3 is smaller than 7, the original non-decreasing subarray cannot continue.
+
+However:
+
+nums[1] ≤ nums[3]
+
+2 ≤ 3
+
+Therefore, we can replace nums[2], which is 7, with a suitable integer.
+
+currentModified = previousOriginal + 2
+
+currentModified = 2 + 2 = 4
+
+The modified subarray can now continue through elements 4 and 5.
+
+Final Answer: 6
+
+Time Complexity: O(N)
+
+Auxiliary Space Complexity: O(1)
+
+**Comparison Between Approaches:**
+
+| Property                  | Brute Force   | Prefix and Suffix DP   | Space-Optimized DP |
+| ------------------------- | ------------- | ---------------------- | ------------------ |
+| Time complexity           | O(N²)         | O(N)                   | O(N)               |
+| Auxiliary space           | O(1)          | O(N)                   | O(1)               |
+| DP arrays required        | No            | Two                    | No                 |
+| Modifies original array   | Not necessary | No                     | No                 |
+| Implementation difficulty | Easy          | Easy                   | Moderate           |
+| Number of traversals      | Multiple      | Multiple linear passes | Single pass        |
+
+The prefix and suffix DP approach is easier to understand, while the space-optimized DP approach achieves the best possible time and auxiliary space complexity.
+
+**Edge Cases:**
+
+| Input           | Output | Explanation                    |
+| --------------- | ------ | ------------------------------ |
+| [5]             | 1      | Single element                 |
+| [5,1]           | 2      | Replace either element         |
+| [1,2,3,4,5]     | 5      | Already non-decreasing         |
+| [5,4,3,2,1]     | 2      | Strictly decreasing array      |
+| [3,3,3,3]       | 4      | Equal elements are allowed     |
+| [9,1,2,3]       | 4      | Replace the first element      |
+| [1,2,3,0]       | 4      | Replace the last element       |
+| [1,2,7,3,4,5]   | 6      | Connect both subarrays         |
+| [5,6,1,2]       | 3      | Both sides cannot be connected |
+| [-5,-3,10,-2,0] | 5      | Replace 10 with -2             |
+
+**Important Points:**
+
+- A subarray must contain contiguous elements.
+- Non-decreasing means equal elements are also allowed.
+- At most one replacement means zero replacements are permitted.
+- The replacement value can be any integer, including negative values.
+- We do not need to determine the actual replacement value.
+- The left DP array stores non-decreasing subarray lengths ending at each index.
+- The right DP array stores non-decreasing subarray lengths starting at each index.
+- Both sides can be connected only when nums[i - 1] ≤ nums[i + 1].
+- Always consider extending either side independently.
+- The replaced element contributes one additional position.
+- Any array containing two elements can be made non-decreasing using at most one replacement.
+- Neither solution modifies the original array.
+- The function signature `longestSubarray(vector<int>& nums)` is assumed because the exact function signature was not provided.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Dynamic Programming, Prefix and Suffix Computation, Non-Decreasing Subarrays, Greedy Replacement, and Space Optimization.
+
+The main prefix DP transition is:
+
+`left[i] = left[i - 1] + 1;`
+
+The main suffix DP transition is:
+
+`right[i] = right[i + 1] + 1;`
+
+The main connection condition is:
+
+`nums[i - 1] <= nums[i + 1]`
+
+The main combined length calculation is:
+
+`left[i - 1] + 1 + right[i + 1]`
+
+The central observation is that replacing one element can extend an existing non-decreasing subarray or connect two separate non-decreasing subarrays.
+
+By calculating the maximum possible lengths on both sides, we avoid trying every possible replacement value.
+
+The prefix and suffix approach solves the problem in O(N) time and O(N) auxiliary space, while the space-optimized Dynamic Programming approach solves it optimally in O(N) time and O(1) auxiliary space.
