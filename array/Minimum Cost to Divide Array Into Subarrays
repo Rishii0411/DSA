@@ -1,0 +1,690 @@
+2026-12-18|Minimum Cost to Divide Array Into Subarrays
+
+Question:
+
+You are given two integer arrays, nums and cost, of the same size, and an integer k.
+
+You can divide nums into subarrays.
+
+The cost of the ith subarray consisting of elements nums[l..r] is:
+
+(nums[0] + nums[1] + ... + nums[r] + k × i) × (cost[l] + cost[l + 1] + ... + cost[r])
+
+Note that i represents the order of the subarray: 1 for the first subarray, 2 for the second, and so on.
+
+Return the minimum total cost possible from any valid division.
+
+Approach:
+
+We can efficiently solve this problem using suffix-based Dynamic Programming and Prefix Sums.
+
+1. Understand the brute force approach.
+
+   Between every pair of consecutive elements, we have two choices:
+   - Divide the array at that position.
+   - Continue the current subarray.
+
+   For an array containing n elements, there are n - 1 possible division positions.
+
+   Therefore, the total number of possible divisions is:
+
+   2^(n - 1)
+
+   Checking every possible division would require exponential time.
+
+   We need a more efficient approach that avoids repeatedly solving the same subproblems.
+2. Create prefix sum arrays.
+
+   The cost formula repeatedly requires the prefix sum of nums and the sum of a particular range in cost.
+
+   Create two prefix sum arrays of size n + 1.
+
+   `vector<long long> prefixNums(n + 1, 0);`
+
+   `vector<long long> prefixCost(n + 1, 0);`
+
+   Calculate them using:
+
+   `prefixNums[i + 1] = prefixNums[i] + nums[i];`
+
+   `prefixCost[i + 1] = prefixCost[i] + cost[i];`
+
+   Using these arrays, we can calculate the required sums in constant time.
+
+   Sum of nums from index 0 to r:
+
+   `prefixNums[r + 1]`
+
+   Sum of cost from index l to r:
+
+   `prefixCost[r + 1] - prefixCost[l]`
+
+   Sum of cost from index l to the end of the array:
+
+   `prefixCost[n] - prefixCost[l]`
+3. Understand the difficulty with normal Dynamic Programming.
+
+   A straightforward DP solution would maintain two states:
+
+   `dp[index][subarrayNumber]`
+
+   Here, index represents the current starting position, and subarrayNumber represents the order of the next subarray.
+
+   For every state, we would try all possible ending positions.
+
+   This would require:
+
+   Time Complexity: O(N³)
+
+   Space Complexity: O(N²)
+
+   However, we can eliminate the subarrayNumber state by transforming the cost formula.
+4. Transform the original cost formula.
+
+   Suppose we divide the array into three subarrays.
+
+   Let:
+
+   C1 = Sum of cost elements in the first subarray.
+
+   C2 = Sum of cost elements in the second subarray.
+
+   C3 = Sum of cost elements in the third subarray.
+
+   The contribution of k to the total cost is:
+
+   k × C1 + 2k × C2 + 3k × C3
+
+   We can rewrite this expression as:
+
+   k × (C1 + C2 + C3)
+   - k × (C2 + C3)
+   - k × C3
+
+   Both expressions are mathematically equivalent.
+
+   This gives us the most important observation in the problem.
+
+   Instead of multiplying k by the subarray number, we can charge k multiplied by the sum of all remaining cost elements whenever a new subarray begins.
+
+   Therefore, if a new subarray starts at index l, its contribution involving k becomes:
+
+   `k * (prefixCost[n] - prefixCost[l])`
+
+   This expression no longer depends on the subarray number.
+5. Understand the transformed cost.
+
+   Suppose we select a subarray starting at index l and ending at index r.
+
+   Its contribution to the transformed total cost becomes:
+
+   `prefixNums[r + 1] * (prefixCost[r + 1] - prefixCost[l])`
+
+   Plus:
+
+   `k * (prefixCost[n] - prefixCost[l])`
+
+   The first part represents the contribution of nums.
+
+   The second part accounts for the contribution of k to the current subarray and all subsequent subarrays.
+
+   Although the individual transformed costs may differ from the original individual subarray costs, their total is exactly the same.
+6. Define the Dynamic Programming state.
+
+   Create a DP array of size n + 1.
+
+   `vector<long long> dp(n + 1, LLONG_MAX);`
+
+   Here, dp[i] represents the minimum transformed cost required to divide the suffix starting at index i and ending at index n - 1.
+
+   Our final answer will be:
+
+   `dp[0]`
+
+   Because dp[0] represents the minimum cost of dividing the entire array.
+7. Initialize the base case.
+
+   If we have reached index n, there are no remaining elements to divide.
+
+   Therefore, the cost is zero.
+
+   `dp[n] = 0;`
+8. Traverse the array from right to left.
+
+   Start from index n - 1 and move toward index 0.
+
+   For every starting index i, consider all possible ending positions j, where j ranges from i to n - 1.
+
+   This allows us to consider every possible first subarray of the remaining suffix.
+9. Calculate the cost of selecting the current subarray.
+
+   For a subarray starting at i and ending at j, calculate:
+
+   `long long segmentCost = prefixCost[j + 1] - prefixCost[i];`
+
+   The contribution of nums is:
+
+   `prefixNums[j + 1] * segmentCost`
+
+   The contribution of k is:
+
+   `k * (prefixCost[n] - prefixCost[i])`
+
+   The minimum cost of dividing the remaining elements is:
+
+   `dp[j + 1]`
+10. Apply the DP transition.
+
+    Combine all three contributions.
+
+    \\[\
+    dp[i]=\min\_{i\leq j\<n}\
+    \begin{cases}\
+    Pj+1\\\
+    +k(C[n]-C[i])\\\
+    +dp[j+1]\
+    \end{cases}\
+    \\]
+
+    Here:
+
+    P = Prefix sum array of nums.
+
+    C = Prefix sum array of cost.
+
+    In C++, the transition becomes:
+
+    `dp[i] = min(dp[i], prefixNums[j + 1] * segmentCost + remainingCost + dp[j + 1]);`
+
+    We select the ending position that produces the minimum total cost.
+11. Return the final answer.
+
+    After calculating all DP states, return dp[0].
+
+Solution:
+
+```
+class Solution {
+public:
+    long long minimumCost(vector<int>& nums,
+                          vector<int>& cost, int k) {
+        int n = nums.size();
+
+        vector<long long> prefixNums(n + 1, 0);
+        vector<long long> prefixCost(n + 1, 0);
+
+        for (int i = 0; i < n; i++) {
+            prefixNums[i + 1] = prefixNums[i] + nums[i];
+            prefixCost[i + 1] = prefixCost[i] + cost[i];
+        }
+
+        vector<long long> dp(n + 1, LLONG_MAX);
+
+        dp[n] = 0;
+
+        for (int i = n - 1; i >= 0; i--) {
+            long long remainingCost =
+                1LL * k * (prefixCost[n] - prefixCost[i]);
+
+            for (int j = i; j < n; j++) {
+                long long segmentCost =
+                    prefixCost[j + 1] - prefixCost[i];
+
+                long long currentCost =
+                    prefixNums[j + 1] * segmentCost
+                    + remainingCost
+                    + dp[j + 1];
+
+                dp[i] = min(dp[i], currentCost);
+            }
+        }
+
+        return dp[0];
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+nums = [3, 1, 4]
+
+cost = [4, 6, 6]
+
+k = 1
+
+n = 3
+
+Step 1: Calculate the prefix sum arrays.
+
+| Index | prefixNums | prefixCost |
+| ----- | ---------- | ---------- |
+| 0     | 0          | 0          |
+| 1     | 3          | 4          |
+| 2     | 4          | 10         |
+| 3     | 8          | 16         |
+
+Therefore:
+
+prefixNums = [0, 3, 4, 8]
+
+prefixCost = [0, 4, 10, 16]
+
+Step 2: Initialize the DP array.
+
+dp = [INF, INF, INF, 0]
+
+Since no elements remain after index 2:
+
+dp[3] = 0
+
+Step 3: Calculate dp[2].
+
+The remaining subarray is [4].
+
+Contribution of k:
+
+remainingCost = 1 × (16 - 10) = 6
+
+The only possible ending position is j = 2.
+
+segmentCost = 16 - 10 = 6
+
+currentCost = 8 × 6 + 6 + dp[3]
+
+\= 48 + 6 + 0
+
+\= 54
+
+Therefore:
+
+dp[2] = 54
+
+Updated DP array:
+
+dp = [INF, INF, 54, 0]
+
+Step 4: Calculate dp[1].
+
+The remaining elements are [1, 4].
+
+Contribution of k:
+
+remainingCost = 1 × (16 - 4) = 12
+
+There are two possible ending positions.
+
+Case 1: j = 1
+
+Select the subarray [1].
+
+segmentCost = 10 - 4 = 6
+
+currentCost = 4 × 6 + 12 + dp[2]
+
+\= 24 + 12 + 54
+
+\= 90
+
+Case 2: j = 2
+
+Select the subarray [1, 4].
+
+segmentCost = 16 - 4 = 12
+
+currentCost = 8 × 12 + 12 + dp[3]
+
+\= 96 + 12 + 0
+
+\= 108
+
+Select the minimum:
+
+dp[1] = min(90, 108)
+
+dp[1] = 90
+
+Updated DP array:
+
+dp = [INF, 90, 54, 0]
+
+Step 5: Calculate dp[0].
+
+The remaining elements are [3, 1, 4].
+
+Contribution of k:
+
+remainingCost = 1 × (16 - 0) = 16
+
+There are three possible ending positions.
+
+Case 1: j = 0
+
+Select the subarray [3].
+
+segmentCost = 4 - 0 = 4
+
+currentCost = 3 × 4 + 16 + dp[1]
+
+\= 12 + 16 + 90
+
+\= 118
+
+Case 2: j = 1
+
+Select the subarray [3, 1].
+
+segmentCost = 10 - 0 = 10
+
+currentCost = 4 × 10 + 16 + dp[2]
+
+\= 40 + 16 + 54
+
+\= 110
+
+Case 3: j = 2
+
+Select the entire subarray [3, 1, 4].
+
+segmentCost = 16 - 0 = 16
+
+currentCost = 8 × 16 + 16 + dp[3]
+
+\= 128 + 16 + 0
+
+\= 144
+
+Select the minimum:
+
+dp[0] = min(118, 110, 144)
+
+dp[0] = 110
+
+Final DP array:
+
+dp = [110, 90, 54, 0]
+
+Final Answer: 110
+
+**Complete DP Execution:**
+
+| Starting Index | Ending Index | Segment Cost Sum | Contribution of k | Remaining DP Cost | Total |
+| -------------- | ------------ | ---------------- | ----------------- | ----------------- | ----- |
+| 2              | 2            | 6                | 6                 | 0                 | 54    |
+| 1              | 1            | 6                | 12                | 54                | 90    |
+| 1              | 2            | 12               | 12                | 0                 | 108   |
+| 0              | 0            | 4                | 16                | 90                | 118   |
+| 0              | 1            | 10               | 16                | 54                | 110   |
+| 0              | 2            | 16               | 16                | 0                 | 144   |
+
+The optimal division is:
+
+[3, 1] and [4]
+
+**Verification Using the Original Cost Formula:**
+
+| Division      | Individual Costs | Total Cost |
+| ------------- | ---------------- | ---------- |
+| [3,1,4]       | 144              | 144        |
+| [3], [1,4]    | 16 + 120         | 136        |
+| [3,1], [4]    | 50 + 60          | 110        |
+| [3], [1], [4] | 16 + 36 + 66     | 118        |
+
+The minimum possible total cost is 110.
+
+**Why Does the Mathematical Transformation Work?**
+
+This is the most important concept in the entire problem.
+
+Suppose the array is divided into four subarrays having corresponding cost sums C1, C2, C3, and C4.
+
+According to the original formula, the contribution involving k is:
+
+\\[ kC_1+2kC_2+3kC_3+4kC_4 \\]
+
+We can rearrange this expression as:
+
+\\[ \begin{aligned} &k(C_1+C_2+C_3+C_4)\\\ +&k(C_2+C_3+C_4)\\\ +&k(C_3+C_4)\\\ +&kC_4 \end{aligned} \\]
+
+Notice how many times each cost sum appears.
+
+| Cost Sum | Number of Appearances | Total Contribution |
+| -------- | --------------------- | ------------------ |
+| C1       | 1                     | k × C1             |
+| C2       | 2                     | 2k × C2            |
+| C3       | 3                     | 3k × C3            |
+| C4       | 4                     | 4k × C4            |
+
+Both expressions produce exactly the same result.
+
+Therefore, whenever we start a new subarray, we can add k multiplied by the sum of all remaining cost elements.
+
+This eliminates the dependency on the subarray number and allows us to reduce the DP state from two dimensions to one dimension.
+
+**Why Do We Traverse From Right to Left?**
+
+Our DP transition depends on:
+
+`dp[j + 1]`
+
+This represents the minimum cost of dividing the elements that appear after the current subarray.
+
+For example, when calculating dp[0], we may require:
+
+dp[1], dp[2], dp[3], and so on.
+
+By traversing from right to left, all these states are already calculated before they are needed.
+
+This is known as Bottom-Up Dynamic Programming.
+
+**Why Can't We Use a Simple Greedy Algorithm?**
+
+Selecting the cheapest possible current subarray does not necessarily minimize the total cost.
+
+For the example:
+
+nums = [3, 1, 4]
+
+cost = [4, 6, 6]
+
+k = 1
+
+The first subarray [3] has a cost of only 16.
+
+The first subarray [3, 1] has a cost of 50.
+
+A greedy algorithm might choose [3] because its immediate cost is smaller.
+
+However, even the best possible division of the remaining elements results in a total cost of 118.
+
+Choosing [3, 1] instead results in a total cost of 110.
+
+Therefore, we must consider both the current cost and the minimum possible future cost.
+
+Dynamic Programming handles this dependency correctly.
+
+**Alternative Approach: Prefix-Based Dynamic Programming**
+
+We can also solve the problem by traversing from left to right.
+
+Instead of defining dp[i] as the minimum transformed cost of dividing the suffix starting at index i, define it as the minimum transformed cost of dividing the first i elements.
+
+Suppose the last subarray starts at index j and ends at index i - 1.
+
+The contribution of this subarray becomes:
+
+\\[ P[i]\(C[i]-C[j])+k(C[n]-C[j]) \\]
+
+The minimum transformed cost of the preceding elements is dp[j].
+
+Therefore, the DP transition becomes:
+
+\\[ dp[i]=\min\_{0\leq j\<i} \left( dp[j]+P[i]\(C[i]-C[j]) +k(C[n]-C[j]) \right) \\]
+
+The base case is:
+
+`dp[0] = 0;`
+
+The final answer is:
+
+`dp[n]`
+
+Here, dp[i] stores transformed costs, which include some charges for future elements. It does not represent the original cost of dividing the prefix in isolation.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    long long minimumCost(vector<int>& nums,
+                          vector<int>& cost, int k) {
+        int n = nums.size();
+
+        vector<long long> prefixNums(n + 1, 0);
+        vector<long long> prefixCost(n + 1, 0);
+
+        for (int i = 0; i < n; i++) {
+            prefixNums[i + 1] = prefixNums[i] + nums[i];
+            prefixCost[i + 1] = prefixCost[i] + cost[i];
+        }
+
+        vector<long long> dp(n + 1, LLONG_MAX);
+
+        dp[0] = 0;
+
+        for (int i = 1; i <= n; i++) {
+            for (int j = 0; j < i; j++) {
+                long long segmentCost =
+                    prefixCost[i] - prefixCost[j];
+
+                long long remainingCost =
+                    1LL * k * (prefixCost[n] - prefixCost[j]);
+
+                dp[i] = min(
+                    dp[i],
+                    dp[j] + prefixNums[i] * segmentCost
+                    + remainingCost
+                );
+            }
+        }
+
+        return dp[n];
+    }
+};
+```
+
+Both approaches use the same mathematical transformation and achieve the same time and space complexity.
+
+**Why Does the Algorithm Guarantee the Minimum Cost?**
+
+For every starting index i, the suffix-based DP considers every possible ending position j of the current subarray.
+
+Once we select the current subarray, the remaining elements form an independent DP subproblem under the transformed cost formula.
+
+The algorithm combines the transformed cost of the current subarray with the minimum possible cost of dividing the remaining elements.
+
+Since every valid division has some first subarray, and we consider every possible first subarray, no valid division is missed.
+
+Taking the minimum among all these possibilities guarantees the globally minimum total cost.
+
+**Complexity Analysis:**
+
+Let N represent the total number of elements in nums.
+
+Time Complexity: O(N²)
+
+Calculating both prefix sum arrays requires O(N) time.
+
+The outer DP loop processes N starting positions.
+
+For each starting position, the inner loop considers every possible ending position.
+
+The total number of DP transitions is:
+
+\\[ N+(N-1)+(N-2)+\cdots+1 \\]
+
+\\[ =\frac{N(N+1)}{2} \\]
+
+Each transition requires O(1) time because prefix sums allow us to calculate range sums directly.
+
+Final Time Complexity: O(N²)
+
+Space Complexity: O(N)
+
+The prefixNums array requires O(N) space.
+
+The prefixCost array requires O(N) space.
+
+The DP array requires O(N) space.
+
+Therefore:
+
+O(N) + O(N) + O(N) = O(N)
+
+Final Auxiliary Space Complexity: O(N)
+
+**Comparison Between Approaches:**
+
+| Property                    | Brute Force | DP With Subarray Number | Transformed DP |
+| --------------------------- | ----------- | ----------------------- | -------------- |
+| Time complexity             | O(N × 2^N)  | O(N³)                   | O(N²)          |
+| Auxiliary space             | O(N)        | O(N²)                   | O(N)           |
+| Tracks subarray number      | Yes         | Yes                     | No             |
+| Uses prefix sums            | Optional    | Yes                     | Yes            |
+| Avoids repeated subproblems | No          | Yes                     | Yes            |
+| Mathematical transformation | No          | No                      | Yes            |
+
+**Edge Cases:**
+
+| nums    | cost    | k   | Output |
+| ------- | ------- | --- | ------ |
+| [5]     | [3]     | 2   | 21     |
+| [1,2]   | [1,1]   | 1   | 7      |
+| [3,1,4] | [4,6,6] | 1   | 110    |
+| [1,1,1] | [1,1,1] | 100 | 309    |
+| [1,2,3] | [1,1,1] | 1   | 16     |
+| [1,2,3] | [1,1,1] | 0   | 10     |
+| [5,5]   | [0,0]   | 10  | 0      |
+
+**Implementation Notes:**
+
+The solution uses the standard function signature `minimumCost(vector<int>& nums, vector<int>& cost, int k)`.
+
+Since the input constraints were not provided, the implementation assumes that the prefix sums, intermediate products, and final answer fit within a signed 64-bit integer. The O(N²) solution is suitable for moderate array sizes; substantially larger inputs may require further optimization using the Convex Hull Trick.
+
+Neither solution modifies the original arrays.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Dynamic Programming, Prefix Sums, Mathematical Cost Transformation, Array Partitioning, and Optimal Substructure.
+
+The original contribution involving k is:
+
+\\[ kC_1+2kC_2+3kC_3+\cdots+mkC_m \\]
+
+The transformed contribution is:
+
+\\[ k\sum\_{i=1}^{m}\sum\_{j=i}^{m}C_j \\]
+
+The main prefix sum calculation is:
+
+`prefixNums[i + 1] = prefixNums[i] + nums[i];`
+
+The main range sum calculation is:
+
+`prefixCost[j + 1] - prefixCost[i]`
+
+The main mathematical transformation is:
+
+`k * (prefixCost[n] - prefixCost[i])`
+
+The main DP transition is:
+
+`dp[i] = min(dp[i], currentCost + dp[j + 1]);`
+
+Here, currentCost represents the transformed cost of the selected subarray before adding the remaining DP cost.
+
+The central observation is that we do not need to explicitly track the position number of every subarray. Instead, whenever a new subarray begins, we can charge k multiplied by the sum of all remaining cost elements.
+
+By utilizing this mathematical property, we eliminate an entire dimension from the Dynamic Programming state, reducing the time complexity from O(N³) to O(N²) and the auxiliary space complexity from O(N²) to O(N).
