@@ -1,0 +1,800 @@
+2026-12-18|Lexicographically Smallest Shortest Path in a Weighted Graph
+
+Question:
+
+Given an undirected weighted graph with V vertices numbered from 1 to V, represented by an adjacency list adj[][][], where adj[u] contains pairs [v, w] representing an undirected edge between vertices u and v with weight w.
+
+You are also given two vertices src and dest. Find the shortest path from src to dest.
+
+- If multiple shortest paths exist with the same total weight, return the one whose sequence of vertices is lexicographically smallest.
+- If no path exists between src and dest, return -1.
+
+Note: The graph contains only positive-weighted edges, and the adjacency list follows 1-based indexing.
+
+Approach:
+
+We can efficiently solve this problem in two phases.
+
+Phase 1: Calculate the shortest distance from every vertex to dest using Dijkstra's Algorithm.
+
+Phase 2: Reconstruct the lexicographically smallest shortest path using a greedy approach.
+
+1\. Understand why normal Dijkstra's Algorithm is insufficient.
+
+&#x20;  Normally, we run Dijkstra's Algorithm from src and maintain a parent array to reconstruct the shortest path.
+
+&#x20;  However, when multiple shortest paths exist, choosing the smallest immediate parent does not necessarily produce the lexicographically smallest complete path.
+
+&#x20;  For example:
+
+&#x20;  Path 1 = [1, 2, 5, 6]
+
+&#x20;  Path 2 = [1, 3, 4, 6]
+
+&#x20;  Suppose both paths have the same total weight.
+
+&#x20;  If we choose the smaller parent of vertex 6, we choose vertex 4 instead of vertex 5.
+
+&#x20;  This produces Path 2.
+
+&#x20;  However, Path 1 is lexicographically smaller because 2 is smaller than 3.
+
+&#x20;  Therefore, selecting the smallest parent while running Dijkstra's Algorithm is not sufficient.
+
+2\. Run Dijkstra's Algorithm from the destination.
+
+&#x20;  Instead of calculating the shortest distance from src to every vertex, calculate the shortest distance from dest to every vertex.
+
+&#x20;  Since the graph is undirected, the shortest distance from dest to vertex u is equal to the shortest distance from vertex u to dest.
+
+&#x20;  Therefore:
+
+&#x20;  dist[u] = Minimum cost required to reach dest from vertex u.
+
+3\. Create the distance array.
+
+&#x20;  Since the vertices follow 1-based indexing, create a distance array of size V + 1.
+
+`vector<long long> dist(V + 1, LLONG_MAX);`
+
+&#x20;  Initially, every vertex has an infinite distance because we have not discovered any paths.
+
+&#x20;  Set the distance of the destination to zero.
+
+`dist[dest] = 0;`
+
+4\. Create a min heap.
+
+&#x20;  Dijkstra's Algorithm uses a min heap to process the vertex having the smallest currently known distance.
+
+&#x20;  Each heap entry contains:
+
+&#x20;  (distance, vertex)
+
+&#x20;  Insert the destination into the min heap.
+
+`pq.push({0, dest});`
+
+5\. Perform Dijkstra's Algorithm.
+
+&#x20;  While the priority queue is not empty, extract the vertex having the minimum distance.
+
+&#x20;  Suppose:
+
+&#x20;  node = Current vertex.
+
+&#x20;  d = Current shortest distance.
+
+&#x20;  Traverse every neighboring vertex and its corresponding edge weight.
+
+&#x20;  For an edge connecting node and v with weight w, calculate:
+
+`d + w`
+
+&#x20;  If this distance is smaller than the previously stored distance of v, update it.
+
+`if (d + w < dist[v])`
+
+&#x20;  The relaxation operation becomes:
+
+`dist[v] = d + w;`
+
+&#x20;  Insert the updated distance into the priority queue.
+
+6\. Check whether the destination is reachable.
+
+&#x20;  After completing Dijkstra's Algorithm, check the distance of src.
+
+&#x20;  If:
+
+`dist[src] == LLONG_MAX`
+
+&#x20;  It means no path exists between src and dest.
+
+Therefore, return -1.
+
+7. Start reconstructing the shortest path.
+
+   Create a vector to store the final path.
+
+   `vector<int> path;`
+
+   Start from src.
+
+   `int node = src;`
+
+   Insert src into the path.
+
+   `path.push_back(src);`
+8. Identify neighboring vertices that belong to a shortest path.
+
+   Suppose we are currently at vertex u.
+
+   Consider a neighboring vertex v connected through an edge having weight w.
+
+   We can move from u to v without increasing the minimum total path weight only if:
+
+   `dist[u] == w + dist[v]`
+
+   This is the most important condition in the problem.
+
+   It means that travelling from u to v and then following a shortest path from v to dest produces exactly the shortest possible distance from u to dest.
+
+   For example:
+
+   dist[u] = 10
+
+   Edge weight from u to v = 3
+
+   dist[v] = 7
+
+   Since:
+
+   10 = 3 + 7
+
+   Vertex v is a valid next vertex on a shortest path.
+
+   However, if dist[v] = 9, the total cost becomes:
+
+   3 + 9 = 12
+
+   This is greater than dist[u], so choosing vertex v would not produce a shortest path.
+9. Select the smallest valid neighboring vertex.
+
+   There may be multiple neighboring vertices satisfying the shortest path condition.
+
+   Among all such vertices, select the one having the smallest vertex number.
+
+   This greedy choice ensures that the resulting path is lexicographically smallest.
+
+   Initialize:
+
+   `int nextNode = -1;`
+
+   Whenever a valid neighboring vertex is found, update nextNode if its vertex number is smaller than the previously selected vertex.
+10. Move to the selected vertex.
+
+    After examining all neighboring vertices, move to nextNode.
+
+    `node = nextNode;`
+
+    Insert it into the path.
+
+    `path.push_back(node);`
+11. Continue until the destination is reached.
+
+    Repeat the same process until:
+
+    `node == dest`
+
+    Since every edge has a strictly positive weight, the distance to the destination decreases after every selected edge.
+
+    Therefore, the path cannot contain a cycle, and the reconstruction process will eventually reach dest.
+12. Return the final path.
+
+    The resulting path has the minimum possible total weight and is lexicographically smallest among all shortest paths.
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<int> shortestPath(int V,
+                             vector<vector<vector<int>>>& adj,
+                             int src, int dest) {
+
+        vector<long long> dist(V + 1, LLONG_MAX);
+
+        priority_queue<
+            pair<long long, int>,
+            vector<pair<long long, int>>,
+            greater<pair<long long, int>>
+        > pq;
+
+        dist[dest] = 0;
+        pq.push({0, dest});
+
+        while (!pq.empty()) {
+            long long d = pq.top().first;
+            int node = pq.top().second;
+            pq.pop();
+
+            if (d != dist[node]) {
+                continue;
+            }
+
+            for (auto& edge : adj[node]) {
+                int v = edge[0];
+                int w = edge[1];
+
+                if (d + w < dist[v]) {
+                    dist[v] = d + w;
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+
+        if (dist[src] == LLONG_MAX) {
+            return {-1};
+        }
+
+        vector<int> path;
+        int node = src;
+
+        path.push_back(node);
+
+        while (node != dest) {
+            int nextNode = -1;
+
+            for (auto& edge : adj[node]) {
+                int v = edge[0];
+                int w = edge[1];
+
+                if (dist[v] != LLONG_MAX &&
+                    dist[node] == w + dist[v]) {
+
+                    if (nextNode == -1 || v < nextNode) {
+                        nextNode = v;
+                    }
+                }
+            }
+
+            node = nextNode;
+            path.push_back(node);
+        }
+
+        return path;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+V = 6
+
+src = 1
+
+dest = 6
+
+The graph contains the following weighted edges:
+
+| Vertex U | Vertex V | Weight |
+| -------- | -------- | ------ |
+| 1        | 2        | 2      |
+| 1        | 3        | 2      |
+| 2        | 4        | 2      |
+| 2        | 5        | 2      |
+| 3        | 4        | 2      |
+| 4        | 6        | 3      |
+| 5        | 6        | 3      |
+| 1        | 6        | 10     |
+
+The adjacency list is:
+
+adj[1] = [[2,2], [3,2], [6,10]]
+
+adj[2] = [[1,2], [4,2], [5,2]]
+
+adj[3] = [[1,2], [4,2]]
+
+adj[4] = [[2,2], [3,2], [6,3]]
+
+adj[5] = [[2,2], [6,3]]
+
+adj[6] = [[4,3], [5,3], [1,10]]
+
+**Phase 1: Perform Dijkstra's Algorithm from destination 6.**
+
+Initially:
+
+dist[1] = INF
+
+dist[2] = INF
+
+dist[3] = INF
+
+dist[4] = INF
+
+dist[5] = INF
+
+dist[6] = 0
+
+Priority Queue = [(0,6)]
+
+Step 1: Process vertex 6.
+
+Its neighboring vertices are 4, 5, and 1.
+
+Update their distances:
+
+dist[4] = 0 + 3 = 3
+
+dist[5] = 0 + 3 = 3
+
+dist[1] = 0 + 10 = 10
+
+Step 2: Process vertex 4.
+
+Current distance = 3
+
+Update its neighboring vertices:
+
+dist[2] = 3 + 2 = 5
+
+dist[3] = 3 + 2 = 5
+
+Step 3: Process vertex 5.
+
+Current distance = 3
+
+The distance to vertex 2 through vertex 5 is:
+
+3 + 2 = 5
+
+Vertex 2 already has distance 5, so no update is required.
+
+Step 4: Process vertex 2.
+
+Current distance = 5
+
+Calculate the distance to vertex 1:
+
+5 + 2 = 7
+
+Since 7 is smaller than the previously stored distance of 10:
+
+dist[1] = 7
+
+Step 5: Process vertex 3.
+
+Current distance = 5
+
+The distance to vertex 1 through vertex 3 is:
+
+5 + 2 = 7
+
+Vertex 1 already has distance 7, so no update is required.
+
+Step 6: Process vertex 1.
+
+Current distance = 7
+
+No further improvements are possible.
+
+Final distance array:
+
+| Vertex | Shortest Distance to Destination 6 |
+| ------ | ---------------------------------- |
+| 1      | 7                                  |
+| 2      | 5                                  |
+| 3      | 5                                  |
+| 4      | 3                                  |
+| 5      | 3                                  |
+| 6      | 0                                  |
+
+The shortest possible distance from src to dest is 7.
+
+**Phase 2: Reconstruct the lexicographically smallest shortest path.**
+
+Step 1: Start from vertex 1.
+
+Current path = [1]
+
+dist[1] = 7
+
+Examine all neighboring vertices.
+
+| Neighbor | Edge Weight | Remaining Distance | Total Cost | Valid? |
+| -------- | ----------- | ------------------ | ---------- | ------ |
+| 2        | 2           | 5                  | 7          | Yes    |
+| 3        | 2           | 5                  | 7          | Yes    |
+| 6        | 10          | 0                  | 10         | No     |
+
+Both vertices 2 and 3 belong to shortest paths.
+
+Since 2 is smaller than 3, choose vertex 2.
+
+Current path = [1, 2]
+
+Step 2: Process vertex 2.
+
+dist[2] = 5
+
+| Neighbor | Edge Weight | Remaining Distance | Total Cost | Valid? |
+| -------- | ----------- | ------------------ | ---------- | ------ |
+| 1        | 2           | 7                  | 9          | No     |
+| 4        | 2           | 3                  | 5          | Yes    |
+| 5        | 2           | 3                  | 5          | Yes    |
+
+Both vertices 4 and 5 belong to shortest paths.
+
+Since 4 is smaller than 5, choose vertex 4.
+
+Current path = [1, 2, 4]
+
+Step 3: Process vertex 4.
+
+dist[4] = 3
+
+| Neighbor | Edge Weight | Remaining Distance | Total Cost | Valid? |
+| -------- | ----------- | ------------------ | ---------- | ------ |
+| 2        | 2           | 5                  | 7          | No     |
+| 3        | 2           | 5                  | 7          | No     |
+| 6        | 3           | 0                  | 3          | Yes    |
+
+Only vertex 6 satisfies the shortest path condition.
+
+Choose vertex 6.
+
+Current path = [1, 2, 4, 6]
+
+Since we have reached the destination, stop.
+
+Final Answer:
+
+[1, 2, 4, 6]
+
+Total Weight = 2 + 2 + 3 = 7
+
+**Comparison of All Shortest Paths:**
+
+| Path      | Total Weight | Lexicographical Rank |
+| --------- | ------------ | -------------------- |
+| [1,2,4,6] | 7            | 1                    |
+| [1,2,5,6] | 7            | 2                    |
+| [1,3,4,6] | 7            | 3                    |
+
+Therefore, [1,2,4,6] is the required answer.
+
+**Why Do We Run Dijkstra's Algorithm From the Destination?**
+
+When reconstructing the path from src, we need to know whether choosing a particular neighboring vertex will still allow us to reach dest using the minimum possible total weight.
+
+Running Dijkstra's Algorithm from dest gives us exactly this information.
+
+For every vertex u:
+
+dist[u] = Shortest remaining distance from u to dest.
+
+This allows us to make the correct decision at every step without running Dijkstra's Algorithm repeatedly.
+
+Since the graph is undirected, we can directly use the original adjacency list.
+
+If the graph were directed, we would need to run Dijkstra's Algorithm from dest using the reversed graph.
+
+**Why Does the Condition dist[u] == w + dist[v] Work?**
+
+Suppose the shortest distance from vertex u to dest is 12.
+
+There are three neighboring vertices.
+
+| Neighbor | Edge Weight | Distance to Destination | Total Cost |
+| -------- | ----------- | ----------------------- | ---------- |
+| 2        | 4           | 8                       | 12         |
+| 3        | 2           | 10                      | 12         |
+| 4        | 3           | 11                      | 14         |
+
+Vertices 2 and 3 are valid choices because choosing either one maintains the shortest total distance of 12.
+
+Vertex 4 is invalid because choosing it increases the total distance to 14.
+
+Among the valid choices, vertex 2 is lexicographically smaller.
+
+Therefore, we choose vertex 2.
+
+This condition ensures that we never sacrifice the shortest path property while trying to obtain the lexicographically smallest sequence.
+
+**Why Does the Greedy Approach Guarantee the Lexicographically Smallest Path?**
+
+Lexicographical ordering compares sequences from left to right.
+
+Suppose two shortest paths share the same prefix:
+
+Path 1 = [1, 2, 4, ...]
+
+Path 2 = [1, 2, 5, ...]
+
+At the first differing position, Path 1 contains vertex 4 and Path 2 contains vertex 5.
+
+Since 4 is smaller than 5, Path 1 is lexicographically smaller regardless of which vertices appear afterward.
+
+Therefore, at every step, selecting the smallest neighboring vertex that can still lead to a shortest path is always optimal.
+
+The shortest path condition guarantees minimum total weight, while the greedy selection guarantees minimum lexicographical order.
+
+**Why Are Positive Edge Weights Important?**
+
+For every selected edge:
+
+dist[u] = w + dist[v]
+
+Rearranging:
+
+dist[v] = dist[u] - w
+
+Since every edge weight is strictly positive:
+
+dist[v] is strictly smaller than dist[u].
+
+For example:
+
+dist[1] = 7
+
+dist[2] = 5
+
+dist[4] = 3
+
+dist[6] = 0
+
+The remaining distance continuously decreases.
+
+Therefore:
+
+- No vertex can be visited twice during path reconstruction.
+- The reconstructed path cannot contain a cycle.
+- A separate visited array is unnecessary.
+- The reconstruction must eventually reach the destination.
+
+If zero-weight edges were allowed, this simple greedy reconstruction could get stuck in a cycle between vertices having equal distances.
+
+The positive-weight guarantee prevents that problem.
+
+**Why Don't We Sort the Adjacency List?**
+
+One possible approach is to sort the neighbors of every vertex according to their vertex numbers.
+
+During reconstruction, we could then choose the first neighbor satisfying the shortest path condition.
+
+However, sorting introduces unnecessary additional work.
+
+Instead, we simply examine all neighbors and maintain the smallest valid vertex number.
+
+The condition is:
+
+`if (nextNode == -1 || v < nextNode)`
+
+This produces the same lexicographical result without sorting or modifying the adjacency list.
+
+**What Happens If the Source and Destination Are the Same?**
+
+Suppose:
+
+src = 3
+
+dest = 3
+
+The shortest distance is zero.
+
+Initially:
+
+path = [3]
+
+The reconstruction loop does not execute because node is already equal to dest.
+
+Final Answer:
+
+[3]
+
+**What Happens If the Destination Is Unreachable?**
+
+Consider:
+
+V = 5
+
+Edges = [[1,2,4], [2,3,5], [4,5,2]]
+
+src = 1
+
+dest = 5
+
+The graph contains two disconnected components:
+
+Component 1: 1 - 2 - 3
+
+Component 2: 4 - 5
+
+After running Dijkstra's Algorithm from vertex 5:
+
+dist[1] = INF
+
+dist[2] = INF
+
+dist[3] = INF
+
+dist[4] = 2
+
+dist[5] = 0
+
+Since dist[src] remains infinite, no path exists.
+
+Final Answer:
+
+[-1]
+
+**Why Don't We Store Complete Paths Inside the Priority Queue?**
+
+Another possible approach is to store the complete path along with its distance in every priority queue entry.
+
+We could then compare complete paths whenever two distances are equal.
+
+Although this can be implemented correctly, it introduces additional overhead because complete vectors must be copied, stored, and compared.
+
+A single path can contain up to V vertices.
+
+The destination-based Dijkstra approach avoids this overhead entirely.
+
+We only store:
+
+(distance, vertex)
+
+The actual path is constructed once after all shortest distances are calculated.
+
+**Complexity Analysis:**
+
+Let:
+
+V = Total number of vertices.
+
+E = Total number of undirected edges.
+
+Phase 1: Dijkstra's Algorithm
+
+Initializing the distance array requires O(V) time.
+
+Every undirected edge is examined at most twice during the processing of finalized vertices.
+
+Each successful relaxation inserts an entry into the priority queue.
+
+Priority queue insertion and removal require logarithmic time.
+
+Time Complexity: O(V + E log(E + 1))
+
+For a simple graph, this is commonly expressed as:
+
+O((V + E) log V)
+
+Phase 2: Greedy Path Reconstruction
+
+Since every selected edge has a positive weight, the remaining distance strictly decreases.
+
+Therefore, every vertex in the reconstructed path is visited at most once.
+
+For each selected vertex, we examine its adjacency list.
+
+The sum of the degrees of all vertices in an undirected graph is 2 × E.
+
+Therefore, the total reconstruction work is bounded by:
+
+O(V + E)
+
+Final Time Complexity: O(V + E log(E + 1))
+
+For a simple graph:
+
+O((V + E) log V)
+
+Space Complexity:
+
+The distance array requires O(V) space.
+
+The priority queue can contain O(E) entries in the worst case.
+
+The resulting path can contain at most V vertices.
+
+Final Auxiliary Space Complexity: O(V + E)
+
+Output Space Complexity: O(V)
+
+The original adjacency list is excluded from the auxiliary space calculation.
+
+**Comparison Between Approaches:**
+
+| Property                                   | Normal Dijkstra + Parent | Dijkstra + Complete Paths      | Destination Dijkstra + Greedy |
+| ------------------------------------------ | ------------------------ | ------------------------------ | ----------------------------- |
+| Finds shortest distance                    | Yes                      | Yes                            | Yes                           |
+| Guarantees lexicographically smallest path | No                       | Yes, with correct tie-breaking | Yes                           |
+| Stores complete paths in heap              | No                       | Yes                            | No                            |
+| Requires parent array                      | Yes                      | No                             | No                            |
+| Requires adjacency sorting                 | No                       | No                             | No                            |
+| Path comparison overhead                   | Low                      | High                           | Low                           |
+| Efficient path reconstruction              | Yes                      | Additional overhead            | Yes                           |
+
+**Edge Cases:**
+
+| Situation                                           | Expected Result                                     |
+| --------------------------------------------------- | --------------------------------------------------- |
+| Source and destination are identical                | [src]                                               |
+| Destination is unreachable                          | [-1]                                                |
+| Only one path exists                                | Return that path                                    |
+| Multiple shortest paths exist                       | Lexicographically smallest path                     |
+| Direct edge is more expensive than an indirect path | Select the indirect path                            |
+| All edges have equal weights                        | Minimum-edge path with lexicographical tie-breaking |
+| Multiple edges connect the same vertices            | Consider their individual weights                   |
+| Graph contains cycles                               | Handled by Dijkstra's Algorithm                     |
+| Adjacency list is unsorted                          | No problem                                          |
+| Edge weights are very large                         | Handled using long long                             |
+
+**Important Points:**
+
+- The graph is undirected and weighted.
+- Vertices follow 1-based indexing.
+- Every edge has a strictly positive weight.
+- Dijkstra's Algorithm is suitable for finding shortest distances.
+- Run Dijkstra's Algorithm from dest instead of src.
+- The distance array stores the minimum remaining cost to reach dest.
+- Use long long to prevent integer overflow while calculating distances.
+- Skip outdated priority queue entries.
+- Return -1 if src is unreachable from dest.
+- A neighboring vertex is valid only when dist[u] == w + dist[v].
+- Always select the smallest vertex number among valid neighbors.
+- Choosing the smallest immediate parent does not necessarily produce the lexicographically smallest path.
+- No parent array is required.
+- No adjacency list sorting is required.
+- No separate visited array is required during path reconstruction.
+- Positive edge weights prevent cycles during reconstruction.
+- The original adjacency list remains unchanged.
+- The function signature `shortestPath(int V, vector<vector<vector<int>>>& adj, int src, int dest)` is assumed because the exact signature was not provided.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Dijkstra's Algorithm, Shortest Path Relaxation, Priority Queue, Greedy Algorithm, Reverse Distance Computation, and Lexicographical Ordering.
+
+The main distance initialization operation is:
+
+`dist[dest] = 0;`
+
+The main Dijkstra relaxation condition is:
+
+`if (d + w < dist[v])`
+
+The main shortest path reconstruction condition is:
+
+`dist[node] == w + dist[v]`
+
+The main lexicographical selection condition is:
+
+`if (nextNode == -1 || v < nextNode)`
+
+The entire algorithm can be summarized as:
+
+Run Dijkstra's Algorithm From the Destination
+
+Calculate the Shortest Remaining Distance of Every Vertex
+
+Check Whether the Source Is Reachable
+
+Start Path Reconstruction From the Source
+
+Identify Neighbors That Preserve the Shortest Distance
+
+Select the Smallest Valid Neighbor
+
+Repeat Until the Destination Is Reached
+
+Return the Lexicographically Smallest Shortest Path
+
+The central observation is that Dijkstra's Algorithm determines which neighboring vertices can lead to a shortest path, while the greedy algorithm determines which of those vertices should be selected to obtain the lexicographically smallest sequence.
+
+By combining these two algorithms, we avoid storing or comparing complete paths inside the priority queue and solve the problem efficiently in O((V + E) log V) time for a simple graph and O(V + E) auxiliary space.
