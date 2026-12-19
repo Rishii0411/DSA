@@ -1,0 +1,542 @@
+2026-12-19|Minimize the Heights II
+
+Question:
+
+Given an array arr[] representing the heights of n towers and a positive integer k, perform exactly one of the following operations on each tower exactly once:
+
+- Increase its height by k.
+- Decrease its height by k.
+
+After performing the operation on every tower, the height of any tower must not become negative.
+
+Return the minimum possible difference between the heights of the tallest and the shortest towers after modifying all the towers.
+
+Approach:
+
+We can efficiently solve this problem by sorting the array and considering every possible partition between the towers whose heights will be increased and those whose heights will be decreased.
+
+1. Understand the brute force approach.
+
+   For every tower, we have two possible operations:
+
+   Increase its height by k or decrease its height by k.
+
+   For N towers, there can be up to 2^N possible combinations.
+
+   We could examine every valid combination and calculate the difference between the maximum and minimum heights.
+
+   However, this would require exponential time.
+
+   Therefore, we need a more efficient approach.
+2. Sort the array.
+
+   Sort all the tower heights in ascending order.
+
+   `sort(arr.begin(), arr.end());`
+
+   After sorting:
+   - arr[0] represents the shortest tower.
+   - arr[n - 1] represents the tallest tower.
+
+   Sorting allows us to divide the towers into two groups based on their heights.
+3. Initialize the answer.
+
+   Initially, calculate the difference between the tallest and shortest towers.
+
+   `int ans = arr[n - 1] - arr[0];`
+
+   This difference is achievable even though every tower must be modified.
+
+   If we increase every tower by k, the difference remains unchanged.
+
+   Maximum height = arr[n - 1] + k
+
+   Minimum height = arr[0] + k
+
+   Difference = arr[n - 1] - arr[0]
+
+   Therefore, the original difference is always a valid upper bound.
+4. Understand the partition strategy.
+
+   After sorting, consider a partition at index i.
+
+   Increase every tower before index i by k.
+
+   Decrease every tower from index i onward by k.
+
+   For example:
+
+   arr = [1, 5, 8, 10]
+
+   k = 2
+
+   Suppose i = 2.
+
+   Left group = [1, 5]
+
+   Right group = [8, 10]
+
+   Increase the left group:
+
+   [3, 7]
+
+   Decrease the right group:
+
+   [6, 8]
+
+   Modified array = [3, 7, 6, 8]
+
+   We will examine every possible partition to determine which produces the minimum difference.
+5. Check whether decreasing the right group is valid.
+
+   The smallest element in the right group is arr[i].
+
+   If:
+
+   `arr[i] - k < 0`
+
+   Then decreasing this tower would produce a negative height.
+
+   Therefore, this partition is invalid and must be skipped.
+
+   `if (arr[i] - k < 0) continue;`
+
+   Since the array is sorted, if arr[i] - k is non-negative, every subsequent tower can also be decreased safely.
+6. Calculate the minimum height after modification.
+
+   The minimum height can come from either of the two groups.
+
+   In the left group, every tower is increased by k.
+
+   Therefore, its minimum height is:
+
+   `arr[0] + k`
+
+   In the right group, every tower is decreased by k.
+
+   Therefore, its minimum height is:
+
+   `arr[i] - k`
+
+   The overall minimum height becomes:
+
+   `int minHeight = min(arr[0] + k, arr[i] - k);`
+7. Calculate the maximum height after modification.
+
+   The maximum height can also come from either group.
+
+   In the left group, the largest tower is arr[i - 1].
+
+   After increasing its height:
+
+   `arr[i - 1] + k`
+
+   In the right group, the largest tower is arr[n - 1].
+
+   After decreasing its height:
+
+   `arr[n - 1] - k`
+
+   The overall maximum height becomes:
+
+   `int maxHeight = max(arr[i - 1] + k, arr[n - 1] - k);`
+8. Calculate the current difference.
+
+   Once we know the maximum and minimum heights, calculate:
+
+   `int diff = maxHeight - minHeight;`
+9. Update the minimum answer.
+
+   Compare the current difference with the previously calculated minimum difference.
+
+   `ans = min(ans, diff);`
+10. Return the final answer.
+
+    Continue checking every possible partition from index 1 to n - 1.
+
+    After examining all valid partitions, return ans.
+
+Solution:
+
+```
+class Solution {
+public:
+    int getMinDiff(vector<int>& arr, int k) {
+        int n = arr.size();
+
+        if (n <= 1) {
+            return 0;
+        }
+
+        sort(arr.begin(), arr.end());
+
+        int ans = arr[n - 1] - arr[0];
+
+        for (int i = 1; i < n; i++) {
+            if (arr[i] - k < 0) {
+                continue;
+            }
+
+            int minHeight = min(
+                arr[0] + k,
+                arr[i] - k
+            );
+
+            int maxHeight = max(
+                arr[i - 1] + k,
+                arr[n - 1] - k
+            );
+
+            ans = min(ans, maxHeight - minHeight);
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+arr = [1, 5, 8, 10]
+
+k = 2
+
+n = 4
+
+Step 1: Sort the array.
+
+arr = [1, 5, 8, 10]
+
+Step 2: Initialize the answer.
+
+ans = arr[3] - arr[0]
+
+ans = 10 - 1
+
+ans = 9
+
+Step 3: Consider partition at i = 1.
+
+Increase all elements before index 1.
+
+Decrease all elements from index 1 onward.
+
+Modified array = [3, 3, 6, 8]
+
+Check validity:
+
+arr[1] - k = 5 - 2 = 3
+
+The partition is valid.
+
+Calculate minimum height:
+
+minHeight = min(1 + 2, 5 - 2)
+
+minHeight = min(3, 3)
+
+minHeight = 3
+
+Calculate maximum height:
+
+maxHeight = max(1 + 2, 10 - 2)
+
+maxHeight = max(3, 8)
+
+maxHeight = 8
+
+Difference = 8 - 3 = 5
+
+Update answer:
+
+ans = min(9, 5) = 5
+
+Step 4: Consider partition at i = 2.
+
+Modified array = [3, 7, 6, 8]
+
+Calculate minimum height:
+
+minHeight = min(1 + 2, 8 - 2)
+
+minHeight = min(3, 6) = 3
+
+Calculate maximum height:
+
+maxHeight = max(5 + 2, 10 - 2)
+
+maxHeight = max(7, 8) = 8
+
+Difference = 8 - 3 = 5
+
+Update answer:
+
+ans = min(5, 5) = 5
+
+Step 5: Consider partition at i = 3.
+
+Modified array = [3, 7, 10, 8]
+
+Calculate minimum height:
+
+minHeight = min(1 + 2, 10 - 2)
+
+minHeight = min(3, 8) = 3
+
+Calculate maximum height:
+
+maxHeight = max(8 + 2, 10 - 2)
+
+maxHeight = max(10, 8) = 10
+
+Difference = 10 - 3 = 7
+
+Update answer:
+
+ans = min(5, 7) = 5
+
+**Complete Execution:**
+
+| Partition    | Modified Array | Minimum | Maximum | Difference |
+| ------------ | -------------- | ------- | ------- | ---------- |
+| Increase all | [3,7,10,12]    | 3       | 12      | 9          |
+| i = 1        | [3,3,6,8]      | 3       | 8       | 5          |
+| i = 2        | [3,7,6,8]      | 3       | 8       | 5          |
+| i = 3        | [3,7,10,8]     | 3       | 10      | 7          |
+
+Final Answer: 5
+
+**Why Does the Greedy Partition Strategy Work?**
+
+Suppose we have two towers with heights a and b, where a ≤ b.
+
+Assume we decrease the smaller tower and increase the larger tower.
+
+Their modified heights become:
+
+a - k and b + k
+
+The difference between these towers becomes:
+
+(b + k) - (a - k)
+
+\= b - a + 2k
+
+Instead, suppose we increase the smaller tower and decrease the larger tower.
+
+Their modified heights become:
+
+a + k and b - k
+
+Both of these modified heights lie within the original modified range from a - k to b + k.
+
+Therefore, swapping their operations cannot increase the overall difference between the tallest and shortest towers.
+
+The swap is also valid because if a - k is non-negative, then b - k must also be non-negative, since b ≥ a.
+
+By repeatedly applying this observation, we can transform an optimal solution into one where:
+
+- All smaller towers are increased by k.
+- All larger towers are decreased by k.
+
+Therefore, there must exist an optimal solution corresponding to one of the partitions in the sorted array.
+
+This is why we do not need to examine all 2^N possible combinations.
+
+**Why Do We Check Both Groups for the Minimum and Maximum?**
+
+Consider:
+
+arr = [1, 5, 8, 10]
+
+k = 6
+
+Suppose we partition at index 2.
+
+Increase the left group:
+
+[7, 11]
+
+Decrease the right group:
+
+[2, 4]
+
+Modified array = [7, 11, 2, 4]
+
+Notice that the shortest tower now belongs to the right group, while the tallest tower belongs to the left group.
+
+Minimum height = 2
+
+Maximum height = 11
+
+Difference = 9
+
+Although the original array was sorted, the modified array is not necessarily sorted.
+
+Therefore, we must calculate the minimum and maximum by considering the boundaries of both groups.
+
+Minimum height:
+
+`min(arr[0] + k, arr[i] - k)`
+
+Maximum height:
+
+`max(arr[i - 1] + k, arr[n - 1] - k)`
+
+**Dry Run With Negative Height Restrictions:**
+
+Consider:
+
+arr = [1, 3, 6, 10]
+
+k = 5
+
+Initially:
+
+ans = 10 - 1 = 9
+
+| Partition    | Modified Array | Valid? | Difference |
+| ------------ | -------------- | ------ | ---------- |
+| Increase all | [6,8,11,15]    | Yes    | 9          |
+| i = 1        | [6,-2,1,5]     | No     | -          |
+| i = 2        | [6,8,1,5]      | Yes    | 7          |
+| i = 3        | [6,8,11,5]     | Yes    | 6          |
+
+The partition at index 1 is invalid because decreasing the tower of height 3 by 5 produces -2.
+
+The optimal modified array is:
+
+[6, 8, 11, 5]
+
+Minimum height = 5
+
+Maximum height = 11
+
+Final Answer = 11 - 5 = 6
+
+**Why Is the Original Difference a Valid Initial Answer?**
+
+The question requires modifying every tower exactly once.
+
+Therefore, we cannot simply leave the array unchanged.
+
+However, increasing every tower by k preserves the original difference.
+
+For example:
+
+arr = [2, 4, 6]
+
+k = 10
+
+Original difference = 6 - 2 = 4
+
+Increase every tower by 10.
+
+Modified array = [12, 14, 16]
+
+New difference = 16 - 12 = 4
+
+Since increasing a non-negative tower height never produces a negative height, this operation is always valid.
+
+Therefore, initializing the answer with the original difference is correct.
+
+**Complexity Analysis:**
+
+Let N represent the total number of towers.
+
+Time Complexity: O(N log N)
+
+Sorting the array requires O(N log N) time.
+
+Traversing every possible partition requires O(N) time.
+
+Calculating the minimum and maximum heights for each partition requires O(1) time.
+
+Therefore:
+
+Total Time Complexity = O(N log N) + O(N)
+
+Final Time Complexity: O(N log N)
+
+Space Complexity: O(1), excluding sorting overhead.
+
+The greedy traversal uses only a constant number of additional variables.
+
+No additional arrays, hash maps, queues, or Dynamic Programming tables are required.
+
+The typical C++ `std::sort()` implementation uses O(log N) stack space.
+
+Final Auxiliary Space Complexity:
+
+- Greedy traversal: O(1)
+- Including typical sorting stack: O(log N)
+
+**Edge Cases:**
+
+| arr            | k  | Output | Explanation                                        |
+| -------------- | -- | ------ | -------------------------------------------------- |
+| [5]            | 3  | 0      | Only one tower                                     |
+| [5,5,5]        | 2  | 0      | Increase all towers equally                        |
+| [1,5,8,10]     | 2  | 5      | Optimal partition                                  |
+| [1,3,6,10]     | 5  | 6      | Skip negative heights                              |
+| [2,4,6]        | 10 | 4      | Increase all towers                                |
+| [1,10]         | 4  | 1      | Modified heights [5,6]                             |
+| [1,5]          | 2  | 0      | Both heights become 3                              |
+| [0,4,8]        | 4  | 4      | Zero height is allowed                             |
+| [3,9,12,16,20] | 3  | 11     | Increase smaller towers and decrease larger towers |
+
+**Important Points:**
+
+- Every tower must be modified exactly once.
+- We cannot leave an individual tower unchanged.
+- Every tower must either be increased or decreased by k.
+- Negative resulting heights are not allowed.
+- A resulting height of zero is allowed.
+- Sorting helps identify smaller and larger towers.
+- Increasing every tower preserves the original difference.
+- The optimal solution can always be represented using a partition in the sorted array.
+- Every tower before the partition is increased by k.
+- Every tower from the partition onward is decreased by k.
+- Skip partitions where arr[i] - k is negative.
+- The modified array is not necessarily sorted.
+- The minimum and maximum heights must be calculated using both groups.
+- A single tower always produces a difference of zero.
+- No actual modification of individual tower heights is necessary.
+- The implementation sorts the original input array, changing its order.
+- The standard GFG function signature `getMinDiff(vector<int>& arr, int k)` is used. The implementation assumes non-negative original heights and that the modified heights fit within the integer range; otherwise, use long long for height calculations.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Sorting, Greedy Algorithm, Partition-Based Optimization, and Minimum-Maximum Boundary Calculation.
+
+The main sorting operation is:
+
+`sort(arr.begin(), arr.end());`
+
+The main initial answer calculation is:
+
+`ans = arr[n - 1] - arr[0];`
+
+The main negative height restriction is:
+
+`if (arr[i] - k < 0) continue;`
+
+The main minimum height calculation is:
+
+`minHeight = min(arr[0] + k, arr[i] - k);`
+
+The main maximum height calculation is:
+
+`maxHeight = max(arr[i - 1] + k, arr[n - 1] - k);`
+
+The main answer update operation is:
+
+`ans = min(ans, maxHeight - minHeight);`
+
+The central observation is that increasing smaller towers and decreasing larger towers can bring their heights closer together.
+
+Instead of examining exponentially many combinations, sorting allows us to reduce the problem to checking only N - 1 possible partitions, along with the case where all towers are increased.
+
+By utilizing this greedy property, we reduce the time complexity from exponential O(N × 2^N) to O(N log N), using O(1) additional space for the greedy traversal.
