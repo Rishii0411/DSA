@@ -1,0 +1,417 @@
+2026-12-19|Check If String Is a Prefix of Array
+
+Question:
+
+Given a string s and an array of strings words, determine whether s is a prefix string of words.
+
+A string s is a prefix string of words if s can be made by concatenating the first k strings in words for some positive k no larger than words.length.
+
+Return true if s is a prefix string of words, or false otherwise.
+
+Approach:
+
+We can efficiently solve this problem using the Two Pointer Technique and character-by-character comparison.
+
+1. Understand the brute force approach.
+
+   We could create an empty string and repeatedly concatenate the strings from words.
+
+   After adding each complete word, compare the resulting string with s.
+
+   However, this approach requires additional memory to store the concatenated string.
+
+   We can avoid this additional memory by directly comparing characters.
+2. Initialize a pointer.
+
+   Create an integer pointer called index.
+
+   `int index = 0;`
+
+   This pointer represents the position of the next character in s that needs to be matched.
+
+   Initially, no characters have been matched.
+3. Traverse the words array.
+
+   Start from the first word and process every word in its original order.
+
+   `for (const string& word : words)`
+
+   We cannot skip any word because the question requires concatenating strings from the beginning of the array.
+4. Traverse every character of the current word.
+
+   For each word, compare its characters with the corresponding characters in s.
+
+   `for (char ch : word)`
+
+   There are two possible situations.
+
+   Case 1: The characters match.
+
+   If the current character of word is equal to s[index], we have successfully matched another character.
+
+   Move the pointer forward.
+
+   `index++;`
+
+   Case 2: The characters do not match.
+
+   If the current character is different from s[index], return false immediately.
+
+   Since we cannot skip or modify characters, no subsequent word can correct this mismatch.
+5. Check whether the current word exceeds the length of s.
+
+   Before accessing s[index], check whether index has already reached the length of s.
+
+   The condition is:
+
+   `if (index == n || s[index] != ch)`
+
+   If index equals n while characters remain in the current word, it means that completing the word would make the concatenated string longer than s.
+
+   Therefore, return false.
+6. Check whether the entire string has been matched.
+
+   After completely processing the current word, check:
+
+   `if (index == n) return true;`
+
+   If index equals the length of s, all characters have been successfully matched using complete words.
+
+   Therefore, s is a valid prefix string.
+
+   It is important to perform this check after completing the current word, not inside the character traversal loop.
+7. Handle insufficient characters.
+
+   If all the words have been processed but some characters of s remain unmatched, it means that concatenating all the available words is insufficient to form s.
+
+   Therefore, return false.
+
+Solution:
+
+```
+class Solution {
+public:
+    bool isPrefixString(string s, vector<string>& words) {
+        int n = s.size();
+        int index = 0;
+
+        for (const string& word : words) {
+            for (char ch : word) {
+                if (index == n || s[index] != ch) {
+                    return false;
+                }
+
+                index++;
+            }
+
+            if (index == n) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+s = "iloveleetcode"
+
+words = ["i", "love", "leetcode", "apples"]
+
+n = 13
+
+Initially:
+
+index = 0
+
+Step 1: Process the word "i".
+
+Compare 'i' with s[0].
+
+Both characters match.
+
+index = 1
+
+Since index is not equal to n, continue.
+
+Step 2: Process the word "love".
+
+| Character | Character in s | Index After Matching |
+| --------- | -------------- | -------------------- |
+| l         | l              | 2                    |
+| o         | o              | 3                    |
+| v         | v              | 4                    |
+| e         | e              | 5                    |
+
+All characters match successfully.
+
+index = 5
+
+Since index is not equal to n, continue.
+
+Step 3: Process the word "leetcode".
+
+| Character | Character in s | Index After Matching |
+| --------- | -------------- | -------------------- |
+| l         | l              | 6                    |
+| e         | e              | 7                    |
+| e         | e              | 8                    |
+| t         | t              | 9                    |
+| c         | c              | 10                   |
+| o         | o              | 11                   |
+| d         | d              | 12                   |
+| e         | e              | 13                   |
+
+After completely processing the word:
+
+index = 13
+
+n = 13
+
+Since index equals n, return true.
+
+There is no need to process the remaining word "apples".
+
+Final Answer: true
+
+**Dry Run With an Invalid Prefix String:**
+
+Consider:
+
+s = "abc"
+
+words = ["ab", "cd"]
+
+n = 3
+
+Initially:
+
+index = 0
+
+Process the first word "ab".
+
+- Match 'a' with s[0]. Update index to 1.
+- Match 'b' with s[1]. Update index to 2.
+
+Process the second word "cd".
+
+- Match 'c' with s[2]. Update index to 3.
+- The character 'd' still remains in the current word.
+- Since index equals n, return false.
+
+Although the first three characters match s, the second word has not been completely processed.
+
+Final Answer: false
+
+**Why Must We Match Complete Words?**
+
+Consider:
+
+s = "apple"
+
+words = ["app", "les"]
+
+Concatenating the first word produces:
+
+"app"
+
+Concatenating the first two words produces:
+
+"apples"
+
+Neither result is equal to "apple".
+
+If we returned true immediately after matching the character 'e', the algorithm would incorrectly accept a partial word.
+
+Therefore, the following condition must be placed outside the inner loop:
+
+`if (index == n) return true;`
+
+This ensures that the entire string s has been matched exactly at a word boundary.
+
+**Why Can We Return False Immediately After a Character Mismatch?**
+
+Consider:
+
+s = "abcdef"
+
+words = ["abc", "xyz", "def"]
+
+The first word "abc" matches successfully.
+
+However, while processing the second word:
+
+Expected character = 'd'
+
+Actual character = 'x'
+
+Since the characters are different, it is impossible to form s.
+
+Even though the third word contains "def", we cannot skip the second word.
+
+Therefore, returning false immediately is correct.
+
+**Alternative Approach: String Concatenation**
+
+We can also solve this problem by maintaining an additional string called result.
+
+Start with an empty string and concatenate every word one by one.
+
+After each concatenation:
+
+- If result equals s, return true.
+- If the length of result exceeds the length of s, return false.
+- Otherwise, continue concatenating the remaining words.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    bool isPrefixString(string s, vector<string>& words) {
+        string result = "";
+
+        for (const string& word : words) {
+            result += word;
+
+            if (result == s) {
+                return true;
+            }
+
+            if (result.size() > s.size()) {
+                return false;
+            }
+        }
+
+        return false;
+    }
+};
+```
+
+This approach is simple to understand, but it creates an additional string and may repeatedly compare characters that were already matched during previous iterations.
+
+The character-by-character approach avoids both problems.
+
+**Why Does the Two Pointer Approach Guarantee the Correct Answer?**
+
+The pointer index always represents the number of characters successfully matched from the beginning of s.
+
+While traversing words, every character is compared in its original order.
+
+If a mismatch occurs, no valid concatenation containing that word can equal s.
+
+If the entire string is matched exactly after completing a word, we have successfully concatenated a positive number of complete words from the beginning of the array.
+
+If all words are exhausted before matching the entire string, no valid prefix string exists.
+
+Therefore, the algorithm correctly handles every possible situation.
+
+**Complexity Analysis:**
+
+Let:
+
+N = Length of string s.
+
+M = Number of strings in words.
+
+L = Total number of characters across all strings in words.
+
+Time Complexity: O(min(N, L) + 1) for non-empty words.
+
+Every successfully matched character increments index by one.
+
+The algorithm terminates immediately when a mismatch occurs, the length of s is exceeded, or the entire string is successfully matched.
+
+Therefore, at most N + 1 character comparisons are required.
+
+Under the standard constraint that every word is non-empty:
+
+Final Worst-Case Time Complexity: O(N)
+
+If empty words are permitted, the general upper bound is O(M + min(N, L)).
+
+Space Complexity: O(1)
+
+The algorithm uses only a constant number of additional variables.
+
+No additional string, array, or hash map is required.
+
+Final Auxiliary Space Complexity: O(1), excluding the copy of s created by the standard pass-by-value function signature.
+
+To avoid that copy as well, we can accept s using `const string& s`.
+
+**Complexity of the Concatenation Approach:**
+
+Time Complexity: O(L + M × N) as a general upper bound.
+
+Concatenating strings requires time proportional to the number of characters appended.
+
+Repeated string equality checks can require O(N) time per comparison in general, although C++ string equality checks can reject unequal lengths immediately. Consequently, for this particular implementation with non-empty words, the actual amortized time is O(L).
+
+Auxiliary Space Complexity: O(L) in the worst case, because an additional concatenated string is maintained.
+
+**Comparison Between Approaches:**
+
+| Property                               | String Concatenation | Character Matching |
+| -------------------------------------- | -------------------- | ------------------ |
+| Additional string required             | Yes                  | No                 |
+| Auxiliary space                        | O(L)                 | O(1)               |
+| Detects character mismatch immediately | No                   | Yes                |
+| Processes unnecessary characters       | Possible             | No                 |
+| Requires complete words                | Yes                  | Yes                |
+| Modifies original input                | No                   | No                 |
+| Implementation difficulty              | Easy                 | Easy               |
+
+**Edge Cases:**
+
+| s        | words                | Output | Explanation                     |
+| -------- | -------------------- | ------ | ------------------------------- |
+| "abc"    | ["abc"]              | true   | Single complete word            |
+| "abc"    | ["a","b","c"]        | true   | All words form s                |
+| "abc"    | ["a","bc","d"]       | true   | First two words form s          |
+| "abc"    | ["abcd"]             | false  | Partial word is not allowed     |
+| "abc"    | ["ab","cd"]          | false  | Last word exceeds s             |
+| "abcdef" | ["abc","de"]         | false  | Insufficient characters         |
+| "abc"    | ["x","abc"]          | false  | Cannot skip the first word      |
+| "abc"    | ["ab","x","c"]       | false  | Character mismatch              |
+| "aaa"    | ["a","a","a","a"]    | true   | First three words form s        |
+| "hello"  | ["he","llo","world"] | true   | Remaining words are unnecessary |
+
+**Important Points:**
+
+- A prefix string must be formed using the first k complete words.
+- The value of k must be positive.
+- We cannot skip, rearrange, or modify any word.
+- We cannot select a partial word.
+- The pointer index represents the number of successfully matched characters.
+- Return false immediately when a character mismatch occurs.
+- Always check the string boundary before accessing s[index].
+- Check whether the entire string has been matched only after processing a complete word.
+- Remaining words do not need to be processed after finding a valid prefix string.
+- The character-matching approach does not require an additional concatenated string.
+- Neither solution modifies the original input.
+- The standard LeetCode function signature `isPrefixString(string s, vector<string>& words)` is used. The simplified O(N) time complexity assumes the standard constraint that every word is non-empty.
+
+**Key Concept:**
+
+The most important concepts used in this problem are String Traversal, Two Pointer Technique, Prefix Matching, Greedy Character Comparison, and Boundary Checking.
+
+The main character validation condition is:
+
+`if (index == n || s[index] != ch)`
+
+The main pointer update operation is:
+
+`index++;`
+
+The main successful matching condition is:
+
+`if (index == n) return true;`
+
+The central observation is that we do not need to construct the concatenated string. We only need to verify whether the characters of consecutive complete words match the characters of s in exactly the same order.
+
+By directly comparing characters and checking complete word boundaries, we solve the problem efficiently in O(N) worst-case time and O(1) auxiliary space under the standard non-empty word constraints.
