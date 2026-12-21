@@ -1,0 +1,1026 @@
+2026-12-21|Check if an Original String Exists Given Two Encoded Strings
+
+Question:
+
+An original string, consisting of lowercase English letters, can be encoded by the following steps:
+
+- Arbitrarily split it into a sequence of some number of non-empty substrings.
+- Arbitrarily choose some elements, possibly none, of the sequence and replace each with its length as a numeric string.
+- Concatenate the sequence as the encoded string.
+
+For example, one way to encode an original string "abcdefghijklmnop" might be:
+
+Split it as a sequence:
+
+["ab", "cdefghijklmn", "o", "p"]
+
+Choose the second and third elements to be replaced by their lengths:
+
+["ab", "12", "1", "p"]
+
+Concatenate the elements to obtain:
+
+"ab121p"
+
+Given two encoded strings s1 and s2, consisting of lowercase English letters and digits 1-9 inclusive, return true if there exists an original string that could be encoded as both s1 and s2. Otherwise, return false.
+
+Note: The number of consecutive digits in s1 and s2 does not exceed 3.
+
+Approach:
+
+We can efficiently solve this problem using a three-dimensional Dynamic Programming state with DFS and Memoization.
+
+1. Understand why directly decoding the strings is inefficient.
+
+   Consider:
+
+   s1 = "a999b"
+
+   The number 999 could represent 999 unknown lowercase characters.
+
+   Each unknown character has 26 possible values.
+
+   Generating every possible original string would require an enormous amount of time and memory.
+
+   However, we do not actually need to know the values of these unknown characters.
+
+   We only need to determine whether the characters represented by both encoded strings can be matched.
+2. Introduce the difference variable.
+
+   Instead of constructing the decoded strings, maintain a variable called diff.
+
+   The variable diff represents the difference between the decoded lengths of the portions of s1 and s2 that have already been processed.
+
+   diff = Processed decoded length of s1 - Processed decoded length of s2
+
+   There are three possible situations.
+
+   Case 1: diff = 0
+
+   Both strings have processed the same number of decoded characters.
+
+   Therefore, their next characters are aligned.
+
+   Case 2: diff > 0
+
+   String s1 has extra unmatched unknown characters.
+
+   String s2 must consume these characters to balance the difference.
+
+   Case 3: diff is negative.
+
+   String s2 has extra unmatched unknown characters.
+
+   String s1 must consume these characters to balance the difference.
+
+   This variable allows us to track unmatched characters without storing the decoded strings.
+3. Define the Dynamic Programming state.
+
+   Define a recursive function:
+
+   `dfs(i, j, diff)`
+
+   Here:
+   - i represents the current index in s1.
+   - j represents the current index in s2.
+   - diff represents the difference between their processed decoded lengths.
+
+   The function returns true if the remaining portions of both encoded strings can represent the same original string while balancing the current difference.
+
+   Initially, neither string has been processed.
+
+   Therefore, the initial function call is:
+
+   `dfs(0, 0, 0)`
+4. Handle the base case.
+
+   If both strings have been completely processed:
+
+   `i == s1.size() && j == s2.size()`
+
+   We must check whether their decoded lengths are balanced.
+
+   If diff equals zero, both strings have been successfully matched.
+
+   Otherwise, one string represents additional unmatched characters.
+
+   Therefore:
+
+   `return diff == 0;`
+5. Handle digits in s1.
+
+   Suppose the current character in s1 is a digit.
+
+   We must consider every possible numeric interpretation starting at index i.
+
+   For example:
+
+   s1 = "123a"
+
+   Starting from index 0, we can select:
+   - "1", representing 1 unknown character.
+   - "12", representing 12 unknown characters.
+   - "123", representing 123 unknown characters.
+
+   We calculate the numeric value incrementally:
+
+   `num = num * 10 + (s1[p] - '0');`
+
+   Since these unknown characters belong to s1, increase diff by num.
+
+   The recursive transition becomes:
+
+   `dfs(p + 1, j, diff + num)`
+
+   Notice that selecting "1" does not prevent us from interpreting the remaining "23" as another number in a later recursive call.
+
+   This automatically considers every possible partition of consecutive digits.
+6. Handle digits in s2.
+
+   Similarly, if the current character in s2 is a digit, consider every possible numeric interpretation.
+
+   Calculate:
+
+   `num = num * 10 + (s2[p] - '0');`
+
+   Since these unknown characters belong to s2, decrease diff by num.
+
+   The recursive transition becomes:
+
+   `dfs(i, p + 1, diff - num)`
+
+   By exploring all numeric prefixes, we handle every possible way in which consecutive digits could have been generated.
+7. Handle the situation where diff is positive.
+
+   If diff > 0, string s1 has additional unmatched unknown characters.
+
+   Suppose:
+
+   diff = 3
+
+   The next character of s2 is 'a'.
+
+   Since an unknown character from s1 can represent any lowercase letter, it can match 'a'.
+
+   Therefore, consume one character from s2 and decrease diff by one.
+
+   The recursive transition becomes:
+
+   `dfs(i, j + 1, diff - 1)`
+
+   We do not move i because the extra unknown characters from s1 have already been processed numerically.
+8. Handle the situation where diff is negative.
+
+   If diff is negative, string s2 has additional unmatched unknown characters.
+
+   Suppose:
+
+   diff = -2
+
+   The next character of s1 is 'b'.
+
+   An unknown character from s2 can match 'b'.
+
+   Therefore, consume one character from s1 and increase diff by one.
+
+   The recursive transition becomes:
+
+   `dfs(i + 1, j, diff + 1)`
+
+   This moves diff closer to zero.
+9. Handle the situation where diff equals zero.
+
+   If diff == 0, both strings are currently aligned.
+
+   If their next characters are lowercase letters, those letters must be identical.
+
+   For example:
+
+   s1[i] = 'a'
+
+   s2[j] = 'a'
+
+   Both characters match, so move both pointers forward.
+
+   `dfs(i + 1, j + 1, 0)`
+
+   However, if:
+
+   s1[i] = 'a'
+
+   s2[j] = 'b'
+
+   These characters cannot represent the same original character.
+
+   Therefore, this particular recursive path cannot produce a valid answer.
+10. Optimize numeric processing.
+
+    When diff is positive, s1 already has unmatched characters.
+
+    We only need to process additional numbers from s2 to reduce or balance this difference.
+
+    Similarly, when diff is negative, we only need to process additional numbers from s1.
+
+    Therefore:
+    - Process digits from s1 only when diff is less than or equal to zero.
+    - Process digits from s2 only when diff is greater than or equal to zero.
+
+    When diff equals zero, either string can process its next numeric value.
+
+    This optimization avoids unnecessarily increasing the number of unmatched characters on the same side.
+
+    It also keeps the difference variable within a small range.
+11. Use Memoization to avoid repeated calculations.
+
+    Different numeric interpretations can lead to the same state.
+
+    For example, multiple recursive paths may reach:
+
+    `dfs(5, 7, 3)`
+
+    Without memoization, we would repeatedly calculate the same result.
+
+    We can maintain a hash set containing states that have already been explored unsuccessfully.
+
+    If a state is present in the hash set, immediately return false.
+
+    Since the result of a state depends only on i, j, and diff, there is no need to process the same unsuccessful state again.
+12. Return the final answer.
+
+    Start the recursive process using:
+
+    `dfs(0, 0, 0)`
+
+    If any combination of numeric interpretations and character matching successfully consumes both strings with diff equal to zero, return true.
+
+    Otherwise, return false.
+
+Solution:
+
+```
+class Solution {
+private:
+    string s1, s2;
+    int n, m;
+
+    unordered_set<long long> failed;
+
+    bool isDigit(char ch) {
+        return ch >= '1' && ch <= '9';
+    }
+
+    bool dfs(int i, int j, int diff) {
+        if (i == n && j == m) {
+            return diff == 0;
+        }
+
+        long long key =
+            (1LL * i * (m + 1) + j) * 2001
+            + diff + 1000;
+
+        if (failed.count(key)) {
+            return false;
+        }
+
+        if (diff <= 0 && i < n && isDigit(s1[i])) {
+            int num = 0;
+
+            for (int p = i; p < n && isDigit(s1[p]); p++) {
+                num = num * 10 + (s1[p] - '0');
+
+                if (dfs(p + 1, j, diff + num)) {
+                    return true;
+                }
+            }
+        }
+
+        if (diff >= 0 && j < m && isDigit(s2[j])) {
+            int num = 0;
+
+            for (int p = j; p < m && isDigit(s2[p]); p++) {
+                num = num * 10 + (s2[p] - '0');
+
+                if (dfs(i, p + 1, diff - num)) {
+                    return true;
+                }
+            }
+        }
+
+        if (diff > 0 && j < m && !isDigit(s2[j])) {
+            if (dfs(i, j + 1, diff - 1)) {
+                return true;
+            }
+        }
+
+        if (diff < 0 && i < n && !isDigit(s1[i])) {
+            if (dfs(i + 1, j, diff + 1)) {
+                return true;
+            }
+        }
+
+        if (diff == 0 && i < n && j < m &&
+            !isDigit(s1[i]) && !isDigit(s2[j]) &&
+            s1[i] == s2[j]) {
+
+            if (dfs(i + 1, j + 1, 0)) {
+                return true;
+            }
+        }
+
+        failed.insert(key);
+
+        return false;
+    }
+
+public:
+    bool possiblyEquals(string s1, string s2) {
+        this->s1 = s1;
+        this->s2 = s2;
+
+        n = s1.size();
+        m = s2.size();
+
+        failed.clear();
+
+        return dfs(0, 0, 0);
+    }
+};
+```
+
+**Understanding All DP Transitions:**
+
+| Condition                         | Operation                          | Next State            |
+| --------------------------------- | ---------------------------------- | --------------------- |
+| Digit in s1 and diff ≤ 0          | Interpret a numeric prefix         | dfs(p+1, j, diff+num) |
+| Digit in s2 and diff ≥ 0          | Interpret a numeric prefix         | dfs(i, p+1, diff-num) |
+| diff > 0 and letter in s2         | Match an unknown character from s1 | dfs(i, j+1, diff-1)   |
+| diff is negative and letter in s1 | Match an unknown character from s2 | dfs(i+1, j, diff+1)   |
+| diff = 0 and identical letters    | Match both letters                 | dfs(i+1, j+1, 0)      |
+| Both strings exhausted            | Check decoded length balance       | diff == 0             |
+
+**Dry Run:**
+
+Consider:
+
+s1 = "a2c"
+
+s2 = "1b1c"
+
+n = 3
+
+m = 4
+
+Step 1: Start the recursion.
+
+dfs(0, 0, 0)
+
+Current character in s1 = 'a'
+
+Current character in s2 = '1'
+
+Since s2 contains a digit, interpret it as one unknown character.
+
+diff = 0 - 1 = -1
+
+Next state:
+
+dfs(0, 1, -1)
+
+Step 2: Match the character 'a'.
+
+Since diff is negative, s2 has one unmatched unknown character.
+
+This unknown character can represent 'a'.
+
+Consume 'a' from s1.
+
+diff = -1 + 1 = 0
+
+Next state:
+
+dfs(1, 1, 0)
+
+Step 3: Process the digit '2' from s1.
+
+The number 2 represents two unknown characters.
+
+diff = 0 + 2 = 2
+
+Next state:
+
+dfs(2, 1, 2)
+
+Step 4: Match the character 'b' from s2.
+
+Since diff is positive, s1 has two unmatched unknown characters.
+
+One of these unknown characters can represent 'b'.
+
+diff = 2 - 1 = 1
+
+Next state:
+
+dfs(2, 2, 1)
+
+Step 5: Process the digit '1' from s2.
+
+This digit represents one unknown character.
+
+It matches the remaining unknown character from s1.
+
+diff = 1 - 1 = 0
+
+Next state:
+
+dfs(2, 3, 0)
+
+Step 6: Match the remaining letters.
+
+s1[2] = 'c'
+
+s2[3] = 'c'
+
+Both characters are equal.
+
+Move both pointers forward.
+
+Next state:
+
+dfs(3, 4, 0)
+
+Step 7: Check the base case.
+
+i = n = 3
+
+j = m = 4
+
+diff = 0
+
+Both strings have been completely processed, and no unmatched characters remain.
+
+Final Answer: true
+
+**Complete Recursive Execution:**
+
+| i | j | diff | Operation               |
+| - | - | ---- | ----------------------- |
+| 0 | 0 | 0    | Initial state           |
+| 0 | 1 | -1   | Process digit 1 from s2 |
+| 1 | 1 | 0    | Match 'a'               |
+| 2 | 1 | 2    | Process digit 2 from s1 |
+| 2 | 2 | 1    | Match 'b'               |
+| 2 | 3 | 0    | Process digit 1 from s2 |
+| 3 | 4 | 0    | Match 'c'               |
+
+One possible original string is "abbc".
+
+**Visualizing the Matching Process:**
+
+s1
+
+## **a**
+
+## **?**
+
+## **?**
+
+## **c**
+
+s2
+
+## **?**
+
+## **b**
+
+## **?**
+
+## **c**
+
+Original
+
+## **a**
+
+## **b**
+
+## **b**
+
+## **c**
+
+Every fixed character is compatible, and every unknown position can be assigned a suitable lowercase letter.
+
+**Dry Run With Multiple Numeric Interpretations:**
+
+Consider:
+
+s1 = "l123e"
+
+s2 = "44"
+
+The numeric portion "123" can represent different lengths.
+
+| Interpretation | Unknown Characters | Total Length Including l and e |
+| -------------- | ------------------ | ------------------------------ |
+| 123            | 123                | 125                            |
+| 1 + 23         | 24                 | 26                             |
+| 12 + 3         | 15                 | 17                             |
+| 1 + 2 + 3      | 6                  | 8                              |
+
+Similarly, "44" can be interpreted as:
+
+- 44 unknown characters.
+- 4 + 4 = 8 unknown characters.
+
+If we interpret s1 as:
+
+"l" + 1 unknown + 2 unknown + 3 unknown + "e"
+
+Its decoded length becomes:
+
+1 + 1 + 2 + 3 + 1 = 8
+
+If we interpret s2 as:
+
+4 unknown + 4 unknown
+
+Its decoded length also becomes 8.
+
+Possible representations:
+
+s1 = "l??????e"
+
+s2 = "????????"
+
+Both can represent the original string "leetcode".
+
+Final Answer: true
+
+This example demonstrates why exploring all numeric partitions is necessary.
+
+**Dry Run With an Invalid Match:**
+
+Consider:
+
+s1 = "a5b"
+
+s2 = "c5b"
+
+Initially:
+
+dfs(0, 0, 0)
+
+diff = 0
+
+Current character in s1 = 'a'
+
+Current character in s2 = 'c'
+
+Both characters are lowercase letters, but they are different.
+
+Since diff equals zero, there are no unmatched unknown characters available to absorb either letter.
+
+Therefore, these two characters must match directly.
+
+Since 'a' is not equal to 'c', the recursive state fails.
+
+Final Answer: false
+
+**Why Can't We Always Interpret Consecutive Digits as a Single Number?**
+
+Consider:
+
+s1 = "12"
+
+s2 = "abc"
+
+If we interpret "12" as the number twelve, s1 represents twelve unknown characters.
+
+However, s2 contains only three characters.
+
+This interpretation fails.
+
+But "12" can also represent two separately encoded substrings:
+
+"1" + "2"
+
+Total decoded length:
+
+1 + 2 = 3
+
+Therefore:
+
+s1 = "???"
+
+s2 = "abc"
+
+Both can represent "abc".
+
+Final Answer: true
+
+This is why the following loop is necessary:
+
+```
+for (int p = i; p < n && isDigit(s1[p]); p++) {
+    num = num * 10 + (s1[p] - '0');
+
+    if (dfs(p + 1, j, diff + num)) {
+        return true;
+    }
+}
+```
+
+The loop explores every possible numeric prefix, while recursion explores the remaining digits.
+
+**Why Do We Need the Difference Variable?**
+
+Suppose:
+
+s1 = "5"
+
+s2 = "2abc"
+
+The first string represents five unknown characters.
+
+The second string represents two unknown characters followed by 'a', 'b', and 'c'.
+
+The matching process becomes:
+
+| Operation         | diff |
+| ----------------- | ---- |
+| Initially         | 0    |
+| Process 5 from s1 | 5    |
+| Process 2 from s2 | 3    |
+| Match 'a' from s2 | 2    |
+| Match 'b' from s2 | 1    |
+| Match 'c' from s2 | 0    |
+
+Both strings are exhausted, and diff equals zero.
+
+Therefore, both strings can represent the original string "xxabc".
+
+Without diff, we would need to explicitly expand the numbers into unknown characters.
+
+The difference variable allows us to represent potentially hundreds of unknown characters using a single integer.
+
+**Why Do We Restrict Numeric Processing Based on diff?**
+
+Suppose diff = 10.
+
+This means s1 already has ten unmatched unknown characters.
+
+Processing another number from s1 would only increase the number of unmatched characters.
+
+Instead, we should allow s2 to catch up by processing either a number or a lowercase letter.
+
+Similarly, when diff is negative, we should allow s1 to catch up.
+
+This restriction does not eliminate any valid solution because we can always process the lagging string first without changing the relative order of characters within either encoded string.
+
+Once the lagging string catches up or moves ahead, we can continue processing the other string.
+
+This optimization significantly reduces the number of reachable DP states.
+
+**Why Is the Difference Limited to a Small Range?**
+
+The problem guarantees that there are at most three consecutive digits.
+
+Therefore, the largest possible numeric value is:
+
+999
+
+We only add a numeric value from s1 when diff ≤ 0.
+
+We only subtract a numeric value from s2 when diff ≥ 0.
+
+Consequently, diff can never become greater than 999 or smaller than -999.
+
+Matching individual letters always moves diff toward zero.
+
+Therefore, the reachable range is:
+
+-999 ≤ diff ≤ 999
+
+We use an offset of 1000 to convert negative differences into non-negative values.
+
+`diff + 1000`
+
+This gives us a convenient range for storing DP states.
+
+**Understanding the Hash Set Key:**
+
+We need to store three values:
+
+i, j, and diff
+
+Instead of creating a custom hash function for a tuple, we combine these values into a single unique integer.
+
+```
+long long key =
+    (1LL * i * (m + 1) + j) * 2001
+    + diff + 1000;
+```
+
+The first part:
+
+`i * (m + 1) + j`
+
+Uniquely represents the pair of indices i and j.
+
+Multiplying by 2001 reserves enough space for every possible difference value.
+
+Adding diff + 1000 stores the difference within that reserved space.
+
+This allows us to store each unsuccessful DP state in an unordered_set without collisions between different encoded state keys.
+
+The hash table itself can still have ordinary hash collisions, which C++ handles internally.
+
+**Alternative Approach: Three-Dimensional DP Array**
+
+Instead of using a hash set, we can use a three-dimensional DP array.
+
+Define:
+
+`dp[i][j][diff + 1000]`
+
+Each state can have three possible values:
+
+- -1: The state has not been calculated.
+- 0: The state cannot produce a valid original string.
+- 1: The state can produce a valid original string.
+
+Since the difference is bounded between -999 and 999, we can allocate 2001 positions for the difference dimension.
+
+Using signed char instead of int reduces the memory required by the DP array.
+
+Alternative Solution:
+
+```
+class Solution {
+private:
+    string s1, s2;
+    int n, m;
+
+    vector<vector<vector<signed char>>> dp;
+
+    bool isDigit(char ch) {
+        return ch >= '1' && ch <= '9';
+    }
+
+    bool dfs(int i, int j, int diff) {
+        if (i == n && j == m) {
+            return diff == 0;
+        }
+
+        signed char& ans = dp[i][j][diff + 1000];
+
+        if (ans != -1) {
+            return ans;
+        }
+
+        if (diff <= 0 && i < n && isDigit(s1[i])) {
+            int num = 0;
+
+            for (int p = i; p < n && isDigit(s1[p]); p++) {
+                num = num * 10 + (s1[p] - '0');
+
+                if (dfs(p + 1, j, diff + num)) {
+                    return ans = 1;
+                }
+            }
+        }
+
+        if (diff >= 0 && j < m && isDigit(s2[j])) {
+            int num = 0;
+
+            for (int p = j; p < m && isDigit(s2[p]); p++) {
+                num = num * 10 + (s2[p] - '0');
+
+                if (dfs(i, p + 1, diff - num)) {
+                    return ans = 1;
+                }
+            }
+        }
+
+        if (diff > 0 && j < m && !isDigit(s2[j])) {
+            if (dfs(i, j + 1, diff - 1)) {
+                return ans = 1;
+            }
+        }
+
+        if (diff < 0 && i < n && !isDigit(s1[i])) {
+            if (dfs(i + 1, j, diff + 1)) {
+                return ans = 1;
+            }
+        }
+
+        if (diff == 0 && i < n && j < m &&
+            !isDigit(s1[i]) && !isDigit(s2[j]) &&
+            s1[i] == s2[j]) {
+
+            if (dfs(i + 1, j + 1, 0)) {
+                return ans = 1;
+            }
+        }
+
+        return ans = 0;
+    }
+
+public:
+    bool possiblyEquals(string s1, string s2) {
+        this->s1 = s1;
+        this->s2 = s2;
+
+        n = s1.size();
+        m = s2.size();
+
+        dp.assign(
+            n + 1,
+            vector<vector<signed char>>(
+                m + 1,
+                vector<signed char>(2001, -1)
+            )
+        );
+
+        return dfs(0, 0, 0);
+    }
+};
+```
+
+The three-dimensional DP array provides constant-time state lookup without hash table overhead.
+
+However, it allocates memory for all possible states, including states that may never be visited.
+
+The hash set approach stores only unsuccessful states that are actually encountered.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+Every encoded string consists of fixed lowercase letters and numeric strings representing unknown characters.
+
+The algorithm considers every possible interpretation of the numeric portions.
+
+Whenever one string has extra unknown characters, those characters can match any lowercase characters or unknown characters from the other string.
+
+Whenever both strings are aligned, their fixed lowercase letters must match exactly.
+
+The difference variable maintains the number of unmatched decoded characters throughout the process.
+
+Every recursive transition preserves the order of characters in both encoded strings.
+
+If both strings are completely processed and diff equals zero, all fixed letters and unknown characters have been matched consistently.
+
+Therefore, a common original string must exist.
+
+Conversely, if a common original string exists, its numeric partition choices and character matches are represented by the recursive transitions.
+
+Since the algorithm explores all necessary possibilities, it will eventually find a successful state.
+
+**Complexity Analysis:**
+
+Let:
+
+N = Length of s1.
+
+M = Length of s2.
+
+D = Number of possible difference values.
+
+L = Maximum number of consecutive digits.
+
+Here:
+
+L = 3
+
+D = 1999 reachable difference values.
+
+We allocate 2001 positions for convenience.
+
+Time Complexity: O(N × M × D × L)
+
+There are three components in each DP state:
+
+- Index i has N + 1 possible values.
+- Index j has M + 1 possible values.
+- diff has at most D possible values.
+
+Therefore, the total number of possible states is:
+
+(N + 1) × (M + 1) × D
+
+For every state, we examine at most three numeric prefixes from each string and perform a constant number of character-matching operations.
+
+Since L = 3 is constant:
+
+Time Complexity: O(N × M × D)
+
+Since D is approximately 2000:
+
+Final Time Complexity: O(N × M × 2000)
+
+For the hash set approach, this is an expected time complexity because hash table operations take expected constant time.
+
+Under the fixed constraints on consecutive digits, this can also be expressed asymptotically as O(N × M).
+
+Space Complexity: O(N × M × D)
+
+The memoization structure can store at most O(N × M × D) states.
+
+The recursive call stack requires O(N + M) space because every recursive transition advances at least one of the two indices.
+
+Therefore:
+
+Final Auxiliary Space Complexity: O(N × M × D)
+
+For the hash set approach, if S represents the actual number of unsuccessful states visited, its memory usage is O(S + N + M).
+
+**Comparison Between Approaches:**
+
+| Property                     | Brute Force Decoding    | DFS + Hash Set          | DFS + 3D DP  |
+| ---------------------------- | ----------------------- | ----------------------- | ------------ |
+| Time complexity              | Exponential             | O(N × M × D) expected   | O(N × M × D) |
+| Auxiliary space              | Potentially exponential | O(N × M × D) worst case | O(N × M × D) |
+| Constructs original strings  | Yes                     | No                      | No           |
+| Handles numeric ambiguity    | Yes                     | Yes                     | Yes          |
+| Stores only visited states   | No                      | Yes                     | No           |
+| State lookup                 | Not applicable          | Expected O(1)           | O(1)         |
+| Avoids repeated calculations | No                      | Yes                     | Yes          |
+
+**Edge Cases:**
+
+| s1                     | s2     | Output | Explanation                        |
+| ---------------------- | ------ | ------ | ---------------------------------- |
+| "abc"                  | "abc"  | true   | Identical strings                  |
+| "abc"                  | "abd"  | false  | Fixed character mismatch           |
+| "3"                    | "abc"  | true   | Three unknown characters           |
+| "2"                    | "abc"  | false  | Different decoded lengths          |
+| "12"                   | "abc"  | true   | Interpret as 1 + 2                 |
+| "123"                  | "6"    | true   | Interpret as 1 + 2 + 3             |
+| "a2c"                  | "1b1c" | true   | Compatible unknown characters      |
+| "a5b"                  | "c5b"  | false  | First letters differ               |
+| "l123e"                | "44"   | true   | Both can represent "leetcode"      |
+| "internationalization" | "i18n" | true   | Eighteen unknown middle characters |
+| "a1"                   | "1a"   | true   | Both can represent "aa"            |
+| "999"                  | "999"  | true   | Identical numeric interpretations  |
+| "a2"                   | "3"    | true   | Both can represent "abc"           |
+| "a"                    | "2"    | false  | Different decoded lengths          |
+
+**Important Points:**
+
+- The original string contains only lowercase English letters.
+- Digits represent lengths of replaced substrings, not actual characters.
+- Consecutive digits may represent multiple separately encoded substrings.
+- Every possible numeric partition must be considered.
+- Constructing all possible original strings is unnecessary.
+- The DP state consists of two string indices and a decoded length difference.
+- A positive diff indicates unmatched unknown characters from s1.
+- A negative diff indicates unmatched unknown characters from s2.
+- A zero diff indicates that both strings are aligned.
+- Unknown characters can match any lowercase English letter.
+- Fixed characters must match exactly when both strings are aligned.
+- Numeric processing must respect the order of characters in each string.
+- The maximum numeric value is 999 because at most three consecutive digits are allowed.
+- Restricting numeric processing based on diff keeps its value bounded.
+- Memoization prevents repeated exploration of identical states.
+- Both strings must be completely processed before returning true.
+- The final difference must equal zero.
+- Neither solution modifies the caller's original strings.
+- The standard LeetCode function signature `possiblyEquals(string s1, string s2)` is used.
+- The difference bound and DP dimensions rely on the given restriction of at most three consecutive digits.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Dynamic Programming, DFS, Backtracking, Memoization, Numeric String Parsing, State Compression, and Wildcard Character Matching.
+
+The main DP state is:
+
+`dfs(i, j, diff)`
+
+The main numeric conversion operation is:
+
+`num = num * 10 + (s1[p] - '0');`
+
+The main numeric transition for s1 is:
+
+`dfs(p + 1, j, diff + num)`
+
+The main numeric transition for s2 is:
+
+`dfs(i, p + 1, diff - num)`
+
+The main character-matching transition when diff is positive is:
+
+`dfs(i, j + 1, diff - 1)`
+
+The main character-matching transition when diff is negative is:
+
+`dfs(i + 1, j, diff + 1)`
+
+The main direct character-matching transition is:
+
+`dfs(i + 1, j + 1, 0)`
+
+The main base condition is:
+
+`if (i == n && j == m) return diff == 0;`
+
+The central observation is that we do not need to reconstruct the original string. We only need to track how many unmatched unknown characters are available from either encoded string.
+
+By maintaining this difference and exploring every possible numeric interpretation using memoized DFS, we transform an exponential decoding problem into a bounded Dynamic Programming problem with O(N × M × D) time and O(N × M × D) worst-case auxiliary space.
