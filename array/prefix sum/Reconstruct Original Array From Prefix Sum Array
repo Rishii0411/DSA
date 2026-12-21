@@ -1,0 +1,426 @@
+2026-12-21|Reconstruct Original Array From Prefix Sum Array
+
+Question:
+
+Given an array presum[] representing the prefix sums of an original array, reconstruct and return the original array.
+
+The prefix sum at index i represents the sum of all elements from index 0 to i in the original array.
+
+Approach:
+
+We can efficiently solve this problem using the Reverse Prefix Sum Technique.
+
+1. Understand how prefix sums are calculated.
+
+   Suppose arr is the original array.
+
+   The prefix sum at index i is calculated as:
+
+   presum[i] = arr[0] + arr[1] + ... + arr[i]
+
+   Similarly, the prefix sum at index i - 1 is:
+
+   presum[i - 1] = arr[0] + arr[1] + ... + arr[i - 1]
+
+   If we subtract the previous prefix sum from the current prefix sum, all the common elements cancel out.
+
+   Therefore:
+
+   `arr[i] = presum[i] - presum[i - 1];`
+
+   This allows us to reconstruct each original element in constant time.
+2. Handle the first element separately.
+
+   The first prefix sum contains only the first element of the original array.
+
+   Therefore:
+
+   `arr[0] = presum[0];`
+
+   No subtraction is required because there is no previous prefix sum.
+3. Create an array to store the original elements.
+
+   Let n represent the size of the prefix sum array.
+
+   Create an array of the same size.
+
+   `vector<int> arr(n);`
+4. Traverse the prefix sum array.
+
+   Start from index 1 and continue until index n - 1.
+
+   For every index i, subtract the previous prefix sum from the current prefix sum.
+
+   `arr[i] = presum[i] - presum[i - 1];`
+
+   Store the calculated value in the original array.
+5. Return the reconstructed array.
+
+   After processing every element, arr contains all the original elements in their correct order.
+
+   Return arr.
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<int> findArray(vector<int>& presum) {
+        int n = presum.size();
+
+        if (n == 0) {
+            return {};
+        }
+
+        vector<int> arr(n);
+
+        arr[0] = presum[0];
+
+        for (int i = 1; i < n; i++) {
+            arr[i] = presum[i] - presum[i - 1];
+        }
+
+        return arr;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+presum = [2, 6, 9, 14, 20]
+
+n = 5
+
+Step 1: Create the original array.
+
+arr = [0, 0, 0, 0, 0]
+
+Step 2: Initialize the first element.
+
+arr[0] = presum[0] = 2
+
+Updated array:
+
+arr = [2, 0, 0, 0, 0]
+
+Step 3: Process index 1.
+
+arr[1] = presum[1] - presum[0]
+
+\= 6 - 2
+
+\= 4
+
+Updated array:
+
+arr = [2, 4, 0, 0, 0]
+
+Step 4: Process index 2.
+
+arr[2] = presum[2] - presum[1]
+
+\= 9 - 6
+
+\= 3
+
+Updated array:
+
+arr = [2, 4, 3, 0, 0]
+
+Step 5: Process index 3.
+
+arr[3] = presum[3] - presum[2]
+
+\= 14 - 9
+
+\= 5
+
+Updated array:
+
+arr = [2, 4, 3, 5, 0]
+
+Step 6: Process index 4.
+
+arr[4] = presum[4] - presum[3]
+
+\= 20 - 14
+
+\= 6
+
+Updated array:
+
+arr = [2, 4, 3, 5, 6]
+
+Complete Execution:
+
+| Index | Current Prefix Sum | Previous Prefix Sum | Original Element |
+| ----- | ------------------ | ------------------- | ---------------- |
+| 0     | 2                  | 0                   | 2                |
+| 1     | 6                  | 2                   | 4                |
+| 2     | 9                  | 6                   | 3                |
+| 3     | 14                 | 9                   | 5                |
+| 4     | 20                 | 14                  | 6                |
+
+Final Answer: [2, 4, 3, 5, 6]
+
+**Why Does Subtracting Consecutive Prefix Sums Work?**
+
+Suppose the original array is:
+
+arr = [a, b, c, d]
+
+The corresponding prefix sum array becomes:
+
+presum = [a, a+b, a+b+c, a+b+c+d]
+
+To recover the element at index 2:
+
+arr[2] = presum[2] - presum[1]
+
+\= (a + b + c) - (a + b)
+
+\= c
+
+All the previously accumulated elements cancel out, leaving only the original element at the current index.
+
+Mathematically:
+
+\\[ P[i]=\sum\_{j=0}^{i}arr[j] \\]
+
+\\[ P[i-1]=\sum\_{j=0}^{i-1}arr[j] \\]
+
+Subtracting both equations:
+
+\\[ \boxed{arr[i]=P[i]-P[i-1]} \\]
+
+This property works regardless of whether the original elements are positive, negative, or zero.
+
+**Alternative Approach: In-Place Reconstruction Using Backward Traversal**
+
+We can further optimize the solution by reconstructing the original array directly inside the given prefix sum array.
+
+This eliminates the need to create a separate array.
+
+However, we must traverse from right to left instead of left to right.
+
+The main operation becomes:
+
+`presum[i] -= presum[i - 1];`
+
+Starting from the last index ensures that the previous prefix sum has not been modified before we use it.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    vector<int> findArray(vector<int>& presum) {
+        int n = presum.size();
+
+        for (int i = n - 1; i >= 1; i--) {
+            presum[i] -= presum[i - 1];
+        }
+
+        return presum;
+    }
+};
+```
+
+**Dry Run of In-Place Approach:**
+
+presum = [2, 6, 9, 14, 20]
+
+| Index | Operation   | Updated Array    |
+| ----- | ----------- | ---------------- |
+| 4     | 20 - 14 = 6 | [2, 6, 9, 14, 6] |
+| 3     | 14 - 9 = 5  | [2, 6, 9, 5, 6]  |
+| 2     | 9 - 6 = 3   | [2, 6, 3, 5, 6]  |
+| 1     | 6 - 2 = 4   | [2, 4, 3, 5, 6]  |
+
+The first element remains unchanged.
+
+Final Answer: [2, 4, 3, 5, 6]
+
+**Why Can't We Directly Modify the Array From Left to Right?**
+
+Consider:
+
+presum = [2, 6, 9, 14, 20]
+
+Suppose we perform the subtraction directly from left to right.
+
+At index 1:
+
+presum[1] = 6 - 2 = 4
+
+Updated array:
+
+[2, 4, 9, 14, 20]
+
+At index 2:
+
+presum[2] = 9 - 4 = 5
+
+However, the correct original element should be:
+
+9 - 6 = 3
+
+The problem occurs because presum[1] has already been modified.
+
+We have lost the original prefix sum required for the next calculation.
+
+Traversing from right to left avoids this problem because the previous prefix sum always remains unchanged when it is needed.
+
+A forward in-place traversal is also possible if we store the previous original prefix sum in a separate variable.
+
+**Alternative Approach: In-Place Forward Traversal**
+
+Instead of traversing backward, we can maintain a variable called previous to store the previous unmodified prefix sum.
+
+Before modifying the current element, save its original value.
+
+After calculating the difference, update previous with the saved prefix sum.
+
+```
+class Solution {
+public:
+    vector<int> findArray(vector<int>& presum) {
+        int previous = 0;
+
+        for (int& current : presum) {
+            int temp = current;
+
+            current = current - previous;
+
+            previous = temp;
+        }
+
+        return presum;
+    }
+};
+```
+
+Initially, previous is zero, so the first element automatically remains unchanged.
+
+This approach also handles an empty array without requiring a separate condition.
+
+**Handling Negative Numbers:**
+
+The prefix sum array does not necessarily have to be increasing.
+
+For example:
+
+presum = [5, 2, 6, 1]
+
+Reconstruct the original array:
+
+arr[0] = 5
+
+arr[1] = 2 - 5 = -3
+
+arr[2] = 6 - 2 = 4
+
+arr[3] = 1 - 6 = -5
+
+Final Answer: [5, -3, 4, -5]
+
+A decreasing prefix sum simply indicates that the corresponding original element is negative.
+
+Similarly, two consecutive equal prefix sums indicate that the corresponding original element is zero.
+
+**Complexity Analysis:**
+
+Let N represent the total number of elements in the prefix sum array.
+
+Time Complexity: O(N)
+
+We traverse the prefix sum array exactly once.
+
+For every element, we perform a constant-time subtraction.
+
+Therefore:
+
+Final Time Complexity: O(N)
+
+Space Complexity:
+
+For the first approach, we create an additional array of size N to store the reconstructed elements.
+
+Output Space Complexity: O(N)
+
+Auxiliary Space Complexity: O(1), excluding the returned output array.
+
+For the in-place approaches, we directly modify the given array and use only a constant number of additional variables.
+
+Auxiliary Space Complexity: O(1), excluding any copy created when returning the vector by value.
+
+**Comparison Between Approaches:**
+
+| Property                         | Separate Array | Backward Traversal | Forward Traversal |
+| -------------------------------- | -------------- | ------------------ | ----------------- |
+| Time complexity                  | O(N)           | O(N)               | O(N)              |
+| Auxiliary space excluding output | O(1)           | O(1)               | O(1)              |
+| Separate result array            | Yes            | No                 | No                |
+| Modifies original input          | No             | Yes                | Yes               |
+| Stores previous prefix sum       | No             | No                 | Yes               |
+| Traversal direction              | Forward        | Backward           | Forward           |
+
+The separate array approach is preferable when the original prefix sum array must remain unchanged.
+
+The backward traversal approach is particularly simple when modifying the input array is allowed.
+
+**Edge Cases:**
+
+| Prefix Sum Array | Original Array  | Explanation                |
+| ---------------- | --------------- | -------------------------- |
+| [5]              | [5]             | Single element             |
+| [1,3,6,10]       | [1,2,3,4]       | Increasing elements        |
+| [5,10,15,20]     | [5,5,5,5]       | Equal original elements    |
+| [4,4,4,4]        | [4,0,0,0]       | Repeated prefix sums       |
+| [0,0,0]          | [0,0,0]         | All elements are zero      |
+| [5,2,6,1]        | [5,-3,4,-5]     | Negative original elements |
+| [-1,-3,-6]       | [-1,-2,-3]      | All negative elements      |
+| [10,0,10,0]      | [10,-10,10,-10] | Alternating elements       |
+| []               | []              | Empty array                |
+
+**Important Points:**
+
+- A prefix sum represents the cumulative sum of elements from the beginning of an array.
+- The first element of the original array is equal to the first prefix sum.
+- Every subsequent original element is the difference between two consecutive prefix sums.
+- The original array can be uniquely reconstructed from its prefix sum array.
+- Sorting is not required.
+- The prefix sum array does not need to be increasing.
+- Negative original elements are supported.
+- Equal consecutive prefix sums produce an original element of zero.
+- Backward traversal prevents overwriting required prefix sums during in-place reconstruction.
+- Forward in-place traversal requires storing the previous unmodified prefix sum.
+- All three approaches achieve optimal O(N) time complexity.
+- The function name `findArray` is assumed because the exact function signature was not provided.
+- The implementations assume that the reconstructed elements fit within the C++ int range. If larger values are permitted, use long long for subtraction and storage.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Prefix Sum, Reverse Prefix Sum, Difference Array, Linear Traversal, and In-Place Array Modification.
+
+The original prefix sum formula is:
+
+`presum[i] = presum[i - 1] + arr[i];`
+
+The reverse prefix sum formula is:
+
+`arr[i] = presum[i] - presum[i - 1];`
+
+The first element initialization is:
+
+`arr[0] = presum[0];`
+
+The main in-place reconstruction operation is:
+
+`presum[i] -= presum[i - 1];`
+
+The central observation is that prefix sum construction uses addition, while reconstructing the original array uses subtraction to reverse that addition.
+
+By subtracting consecutive prefix sums, we can recover every original element independently and solve the problem in optimal O(N) time and O(1) auxiliary space, excluding the returned array.
