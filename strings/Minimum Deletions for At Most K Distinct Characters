@@ -1,0 +1,539 @@
+2026-12-22|Minimum Deletions for At Most K Distinct Characters
+
+Question:
+
+You are given a string s consisting of lowercase English letters, and an integer k.
+
+Your task is to delete some, possibly none, of the characters in the string so that the number of distinct characters in the resulting string is at most k.
+
+Return the minimum number of deletions required to achieve this.
+
+Approach:
+
+We can efficiently solve this problem using a frequency array and a greedy strategy.
+
+1. Create a frequency array.
+
+   Since the string contains only lowercase English letters, there are at most 26 possible distinct characters.
+
+   Create an array of size 26 initialized with zero.
+
+   `vector<int> freq(26, 0);`
+
+   Each index represents a lowercase English letter.
+
+   Index 0 represents 'a'.
+
+   Index 1 represents 'b'.
+
+   Index 25 represents 'z'.
+2. Count the frequency of every character.
+
+   Traverse the string and increment the frequency of each character.
+
+   `freq[ch - 'a']++;`
+
+   For example:
+
+   s = "aaabbc"
+
+   Frequency array:
+
+   freq = [3, 2, 1, 0, 0, ..., 0]
+3. Count the number of distinct characters.
+
+   Create a variable called distinct and initialize it with zero.
+
+   Traverse the frequency array.
+
+   Whenever a frequency is greater than zero, increment distinct.
+
+   `if (f > 0) distinct++;`
+
+   A positive frequency indicates that the corresponding character exists in the string.
+4. Check whether deletions are required.
+
+   If the current number of distinct characters is already less than or equal to k, the string satisfies the required condition.
+
+   Therefore:
+
+   `if (distinct <= k) return 0;`
+
+   No characters need to be deleted.
+5. Calculate how many distinct characters must be removed.
+
+   Suppose the string contains distinct different characters.
+
+   We need to retain at most k distinct characters.
+
+   Therefore, the number of distinct characters that must be completely removed is:
+
+   `int remove = distinct - k;`
+
+   For example:
+
+   distinct = 5
+
+   k = 2
+
+   remove = 5 - 2 = 3
+
+   We must completely remove three different types of characters.
+6. Sort the frequency array.
+
+   Sort all frequencies in ascending order.
+
+   `sort(freq.begin(), freq.end());`
+
+   Sorting allows us to process the characters having the smallest frequencies first.
+
+   For example:
+
+   Original positive frequencies = [5, 2, 4, 1, 3]
+
+   Sorted positive frequencies = [1, 2, 3, 4, 5]
+
+   Removing characters with frequencies 1, 2, and 3 requires fewer deletions than removing characters with frequencies 3, 4, and 5.
+7. Apply the greedy strategy.
+
+   Traverse the sorted frequency array.
+
+   Ignore frequencies equal to zero because those characters are not present in the original string.
+
+   For every positive frequency:
+
+   Add its frequency to the total number of deletions.
+
+   `ans += f;`
+
+   Decrease the number of distinct characters that still need to be removed.
+
+   `remove--;`
+8. Stop when enough distinct characters have been removed.
+
+   Once remove becomes zero, the resulting string contains exactly k distinct characters.
+
+   There is no benefit in deleting additional characters because our objective is to minimize the number of deletions.
+9. Return the final answer.
+
+   Return ans, which represents the minimum number of individual character deletions required.
+
+Solution:
+
+```
+class Solution {
+public:
+    int minDeletion(string s, int k) {
+        vector<int> freq(26, 0);
+
+        for (char ch : s) {
+            freq[ch - 'a']++;
+        }
+
+        int distinct = 0;
+
+        for (int f : freq) {
+            if (f > 0) {
+                distinct++;
+            }
+        }
+
+        if (distinct <= k) {
+            return 0;
+        }
+
+        sort(freq.begin(), freq.end());
+
+        int remove = distinct - k;
+        int ans = 0;
+
+        for (int f : freq) {
+            if (f == 0) {
+                continue;
+            }
+
+            ans += f;
+            remove--;
+
+            if (remove == 0) {
+                break;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+s = "aaaabbbccde"
+
+k = 2
+
+Step 1: Calculate the frequency of every character.
+
+| Character | Frequency |
+| --------- | --------- |
+| a         | 4         |
+| b         | 3         |
+| c         | 2         |
+| d         | 1         |
+| e         | 1         |
+
+Total number of distinct characters = 5
+
+Step 2: Calculate the number of distinct characters to remove.
+
+remove = distinct - k
+
+remove = 5 - 2
+
+remove = 3
+
+We must completely remove three distinct characters.
+
+Step 3: Sort the positive frequencies.
+
+Before sorting:
+
+[4, 3, 2, 1, 1]
+
+After sorting:
+
+[1, 1, 2, 3, 4]
+
+Initially:
+
+ans = 0
+
+remove = 3
+
+Step 4: Remove character 'd'.
+
+Frequency = 1
+
+ans = 0 + 1 = 1
+
+remove = 3 - 1 = 2
+
+Remaining string = "aaaabbbcce"
+
+Step 5: Remove character 'e'.
+
+Frequency = 1
+
+ans = 1 + 1 = 2
+
+remove = 2 - 1 = 1
+
+Remaining string = "aaaabbbcc"
+
+Step 6: Remove character 'c'.
+
+Frequency = 2
+
+ans = 2 + 2 = 4
+
+remove = 1 - 1 = 0
+
+Remaining string = "aaaabbb"
+
+Since remove equals zero, stop.
+
+Complete Execution:
+
+| Character Removed | Deletions | Total Deletions | Remaining Distinct Characters |
+| ----------------- | --------- | --------------- | ----------------------------- |
+| Initially         | 0         | 0               | 5                             |
+| d                 | 1         | 1               | 4                             |
+| e                 | 1         | 2               | 3                             |
+| c                 | 2         | 4               | 2                             |
+
+Final resulting string = "aaaabbb"
+
+Final Answer: 4
+
+**Why Must We Delete All Occurrences of a Character?**
+
+Consider:
+
+s = "aaabbc"
+
+k = 2
+
+Suppose we delete one occurrence of 'a'.
+
+Resulting string = "aabbc"
+
+The remaining distinct characters are still:
+
+'a', 'b', and 'c'
+
+Number of distinct characters = 3
+
+Therefore, deleting one occurrence of 'a' does not help reduce the number of distinct characters.
+
+Even if we delete another occurrence of 'a':
+
+Resulting string = "abbc"
+
+The number of distinct characters remains 3.
+
+Only after deleting every occurrence of 'a' does the number of distinct characters decrease.
+
+This means that partially deleting a character's occurrences is unnecessary when our only objective is to reduce the number of distinct characters.
+
+**Why Does the Greedy Algorithm Work?**
+
+Suppose the string contains five distinct characters with the following frequencies:
+
+[1, 2, 3, 5, 7]
+
+Let k = 2.
+
+We must remove three distinct characters.
+
+Consider the following possible choices:
+
+| Frequencies Removed | Total Deletions |
+| ------------------- | --------------- |
+| 1, 2, 3             | 6               |
+| 1, 2, 5             | 8               |
+| 1, 3, 7             | 11              |
+| 3, 5, 7             | 15              |
+
+Every choice removes exactly three distinct characters.
+
+However, removing the three smallest frequencies requires the minimum number of deletions.
+
+We can also prove this using an exchange argument.
+
+Suppose a solution removes a character having frequency 7 but retains another character having frequency 2.
+
+Instead of removing the character having frequency 7, we can remove the character having frequency 2.
+
+The number of remaining distinct characters does not change, but the total number of deletions decreases by:
+
+7 - 2 = 5
+
+Therefore, an optimal solution never needs to remove a higher-frequency character while retaining a lower-frequency character.
+
+This proves that removing the characters with the smallest frequencies first is always optimal.
+
+**Alternative Approach: Keep the K Most Frequent Characters**
+
+Instead of finding which characters should be deleted, we can find which characters should be retained.
+
+To minimize deletions, we should maximize the number of characters that remain in the resulting string.
+
+Therefore, we can retain the k characters having the highest frequencies and delete everything else.
+
+For example:
+
+s = "aaaabbbccde"
+
+k = 2
+
+Frequencies in descending order:
+
+[4, 3, 2, 1, 1]
+
+Keep the two largest frequencies:
+
+4 + 3 = 7
+
+Original string length = 11
+
+Minimum deletions = 11 - 7 = 4
+
+This approach produces the same answer and requires slightly less code.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int minDeletion(string s, int k) {
+        vector<int> freq(26, 0);
+
+        for (char ch : s) {
+            freq[ch - 'a']++;
+        }
+
+        sort(freq.rbegin(), freq.rend());
+
+        int keep = 0;
+
+        for (int i = 0; i < min(k, 26); i++) {
+            keep += freq[i];
+        }
+
+        return s.size() - keep;
+    }
+};
+```
+
+This implementation does not require separately counting the number of distinct characters.
+
+If k is greater than or equal to the number of distinct characters, all existing characters are retained, and the answer automatically becomes zero.
+
+Both approaches are equally efficient asymptotically.
+
+**Mathematical Representation:**
+
+Suppose there are D distinct characters having frequencies:
+
+\\[ f_1,f_2,f_3,\ldots,f_D \\]
+
+After sorting them in ascending order:
+
+\\[ f_1\leq f_2\leq \cdots\leq f_D \\]
+
+If D is less than or equal to k:
+
+\\[ \text{Answer}=0 \\]
+
+Otherwise, we must remove D - k distinct characters.
+
+The minimum number of deletions is:
+
+\\[ \text{Answer}=\sum\_{i=1}^{D-k}f_i \\]
+
+Alternatively, if we sort the frequencies in descending order:
+
+\\[ \text{Answer}=N-\sum\_{i=1}^{\min(k,D)}f_i \\]
+
+Here, N represents the original string length.
+
+Both formulas are mathematically equivalent.
+
+**Complexity Analysis:**
+
+Let:
+
+N = Length of the string.
+
+A = Number of possible characters in the alphabet.
+
+For lowercase English letters:
+
+A = 26
+
+Time Complexity:
+
+Counting the frequency of every character requires O(N) time.
+
+Counting distinct characters requires O(A) time.
+
+Sorting the frequency array requires O(A log A) time.
+
+Calculating the minimum deletions requires O(A) time.
+
+Therefore:
+
+Total Time Complexity = O(N + A log A)
+
+Since A = 26 is constant:
+
+O(N + 26 log 26)
+
+Final Time Complexity: O(N)
+
+Space Complexity:
+
+The frequency array contains exactly 26 elements.
+
+No additional data structure grows with the length of the string.
+
+Therefore:
+
+Space Complexity = O(26)
+
+Final Auxiliary Space Complexity: O(1), excluding the string copy created by the pass-by-value function signature.
+
+**Comparison Between Approaches:**
+
+| Property                   | Remove Least Frequent       | Keep Most Frequent           |
+| -------------------------- | --------------------------- | ---------------------------- |
+| Sorting order              | Ascending                   | Descending                   |
+| Counts distinct characters | Yes                         | Not required                 |
+| Main objective             | Minimize deleted characters | Maximize retained characters |
+| Time complexity            | O(N)                        | O(N)                         |
+| Auxiliary space            | O(1)                        | O(1)                         |
+| Modifies original string   | No                          | No                           |
+| Greedy algorithm           | Yes                         | Yes                          |
+
+**Edge Cases:**
+
+| String s                     | k  | Output | Explanation                         |
+| ---------------------------- | -- | ------ | ----------------------------------- |
+| "abc"                        | 2  | 1      | Remove any one character            |
+| "aabb"                       | 2  | 0      | Already satisfies the condition     |
+| "aaaa"                       | 1  | 0      | Only one distinct character         |
+| "aaaabbbccde"                | 2  | 4      | Remove c, d, and e                  |
+| "abcde"                      | 1  | 4      | Retain any one character            |
+| "aaabbc"                     | 1  | 3      | Retain all occurrences of a         |
+| "aabbcc"                     | 2  | 2      | All frequencies are equal           |
+| "abc"                        | 5  | 0      | k exceeds distinct count            |
+| "abc"                        | 0  | 3      | Delete every character              |
+| "aaaaab"                     | 1  | 1      | Remove the least frequent character |
+| "abcdefghijklmnopqrstuvwxyz" | 10 | 16     | Remove any 16 distinct characters   |
+
+**Important Points:**
+
+- The string contains only lowercase English letters.
+- There can be at most 26 distinct characters.
+- Distinct character count and total character count are different.
+- Removing some occurrences of a character does not necessarily reduce the distinct character count.
+- Every occurrence of a character must be deleted to completely remove that character.
+- If the number of distinct characters is already at most k, return zero.
+- Remove exactly distinct - k different characters when deletions are necessary.
+- Always prioritize characters having the smallest frequencies.
+- Alternatively, retain the k most frequent characters.
+- Characters having equal frequencies can be removed in any order.
+- Sorting the original string is unnecessary.
+- Sorting only 26 frequency values takes constant time relative to the string length.
+- No Dynamic Programming, Sliding Window, or Hash Map is required.
+- Neither solution modifies the original string.
+- The standard function name `minDeletion` is used, and the implementation assumes k is non-negative and the string length fits within the C++ int range.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Frequency Counting, Greedy Algorithm, Sorting, Character Removal, and Frequency-Based Optimization.
+
+The main frequency counting operation is:
+
+`freq[ch - 'a']++;`
+
+The main distinct character calculation is:
+
+`if (f > 0) distinct++;`
+
+The main early termination condition is:
+
+`if (distinct <= k) return 0;`
+
+The main sorting operation is:
+
+`sort(freq.begin(), freq.end());`
+
+The number of distinct characters to remove is:
+
+`int remove = distinct - k;`
+
+The main greedy operation is:
+
+`ans += f;`
+
+The alternative greedy formula is:
+
+`Minimum Deletions = Total Characters - Characters Retained`
+
+The central observation is that every distinct character contributes equally to the distinct character count, but removing different characters may require different numbers of deletions.
+
+Therefore, removing the least frequent characters first gives the maximum reduction in distinct characters for the minimum deletion cost.
+
+By combining Frequency Counting, Sorting, and the Greedy Algorithm, we solve the problem in optimal O(N) time and O(1) auxiliary space.
