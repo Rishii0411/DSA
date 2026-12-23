@@ -1,0 +1,752 @@
+2026-12-23|Total Appeal of A String
+
+Question:
+
+The appeal of a string is the number of distinct characters found in the string.
+
+For example, the appeal of "abbca" is 3 because it contains three distinct characters: 'a', 'b', and 'c'.
+
+Given a string s, return the total appeal of all of its substrings.
+
+A substring is a contiguous sequence of characters within a string.
+
+Approach:
+
+We can efficiently solve this problem using the Contribution Technique, Dynamic Programming, and Last Occurrence Tracking.
+
+1. Understand the brute force approach.
+
+   We could generate every possible substring using two nested loops.
+
+   For every starting index, maintain a set of distinct characters while extending the ending index.
+
+   Add the number of distinct characters to the total answer.
+
+   Since there are O(N²) substrings, this approach requires O(N²) time with constant-time character tracking.
+
+   Instead of processing every substring individually, we can calculate their combined appeal directly.
+2. Consider all substrings ending at a particular index.
+
+   Suppose:
+
+   s = "abbca"
+
+   At index 2, the current character is 'b'.
+
+   All substrings ending at index 2 are:
+   - "abb", appeal = 2
+   - "bb", appeal = 1
+   - "b", appeal = 1
+
+   Total appeal of substrings ending at index 2:
+
+   2 + 1 + 1 = 4
+
+   If we calculate the total appeal of all substrings ending at every index and add these values together, we obtain the required answer.
+3. Define the Dynamic Programming state.
+
+   Let dp[i] represent the total appeal of all substrings ending at index i.
+
+   Therefore, the final answer is:
+
+   `ans = dp[0] + dp[1] + ... + dp[n - 1];`
+
+   We do not need to store the entire DP array because the current state depends only on the previous state.
+
+   We can maintain a single variable called currAppeal.
+4. Understand the contribution of a newly processed character.
+
+   Suppose the current character is s[i].
+
+   Let prev represent the index of its most recent occurrence before index i.
+
+   When we extend the previous substrings by adding s[i], there are two possibilities.
+
+   Case 1: The substring already contains the current character.
+
+   Its appeal does not increase because the character is not new.
+
+   Case 2: The substring does not contain the current character.
+
+   Its appeal increases by one.
+
+   Therefore, we only need to count the substrings in which the current character appears as a new distinct character.
+5. Calculate the number of new contributions.
+
+   Suppose:
+
+   s = "abbca"
+
+   Current index = 4
+
+   Current character = 'a'
+
+   Previous occurrence of 'a' = 0
+
+   All substrings ending at index 4 are:
+
+   \| Starting Index | Substring | Does the New 'a' Increase Appeal? |\
+   \|---:|---|---|\
+   \| 0 | "abbca" | No |\
+   \| 1 | "bbca" | Yes |\
+   \| 2 | "bca" | Yes |\
+   \| 3 | "ca" | Yes |\
+   \| 4 | "a" | Yes |
+
+   The current character contributes one additional appeal to every substring starting after its previous occurrence.
+
+   Valid starting indices are:
+
+   prev + 1, prev + 2, ..., i
+
+   Number of such starting indices:
+
+   `i - prev`
+
+   Therefore, the new contribution is:
+
+   `i - last[s[i] - 'a']`
+6. Handle characters appearing for the first time.
+
+   If a character has never appeared before, its previous occurrence is considered -1.
+
+   Therefore:
+
+   New contribution = i - (-1)
+
+   New contribution = i + 1
+
+   This is correct because there are exactly i + 1 substrings ending at index i, and the current character is new to all of them.
+
+   For this reason, initialize every position of the last occurrence array with -1.
+
+   `vector<int> last(26, -1);`
+7. Derive the Dynamic Programming recurrence.
+
+   The total appeal of all substrings ending at the current index consists of:
+
+   Previous total appeal + New character contributions
+
+   Therefore:
+
+   `dp[i] = dp[i - 1] + i - last[s[i] - 'a'];`
+
+   Since only the previous DP state is required, we can optimize it to:
+
+   `currAppeal += i - last[s[i] - 'a'];`
+8. Update the final answer.
+
+   Add the total appeal of all substrings ending at the current index to the final answer.
+
+   `ans += currAppeal;`
+
+   This ensures that every substring contributes exactly once, according to its ending index.
+9. Update the last occurrence.
+
+   After calculating the contribution of the current character, update its most recent occurrence.
+
+   `last[s[i] - 'a'] = i;`
+
+   It is important to update this value after calculating the contribution.
+
+   Otherwise, we would lose the previous occurrence required for the calculation.
+10. Return the final answer.
+
+    After processing every character, ans contains the total appeal of all possible substrings.
+
+    Since the answer can become very large, use long long instead of int.
+
+Solution:
+
+```
+class Solution {
+public:
+    long long appealSum(string s) {
+        vector<int> last(26, -1);
+
+        long long currAppeal = 0;
+        long long ans = 0;
+
+        for (int i = 0; i < s.size(); i++) {
+            int ch = s[i] - 'a';
+
+            currAppeal += i - last[ch];
+
+            ans += currAppeal;
+
+            last[ch] = i;
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+s = "abbca"
+
+n = 5
+
+Initially:
+
+last[a] = -1
+
+last[b] = -1
+
+last[c] = -1
+
+currAppeal = 0
+
+ans = 0
+
+Step 1: Process index 0.
+
+Current character = 'a'
+
+Previous occurrence = -1
+
+New contribution = 0 - (-1) = 1
+
+currAppeal = 0 + 1 = 1
+
+ans = 0 + 1 = 1
+
+Update last[a] = 0
+
+Substrings ending at index 0:
+
+"a" = 1
+
+Step 2: Process index 1.
+
+Current character = 'b'
+
+Previous occurrence = -1
+
+New contribution = 1 - (-1) = 2
+
+currAppeal = 1 + 2 = 3
+
+ans = 1 + 3 = 4
+
+Update last[b] = 1
+
+Substrings ending at index 1:
+
+"ab" = 2
+
+"b" = 1
+
+Total appeal = 3
+
+Step 3: Process index 2.
+
+Current character = 'b'
+
+Previous occurrence = 1
+
+New contribution = 2 - 1 = 1
+
+currAppeal = 3 + 1 = 4
+
+ans = 4 + 4 = 8
+
+Update last[b] = 2
+
+Substrings ending at index 2:
+
+"abb" = 2
+
+"bb" = 1
+
+"b" = 1
+
+Total appeal = 4
+
+Step 4: Process index 3.
+
+Current character = 'c'
+
+Previous occurrence = -1
+
+New contribution = 3 - (-1) = 4
+
+currAppeal = 4 + 4 = 8
+
+ans = 8 + 8 = 16
+
+Update last[c] = 3
+
+Substrings ending at index 3:
+
+"abbc" = 3
+
+"bbc" = 2
+
+"bc" = 2
+
+"c" = 1
+
+Total appeal = 8
+
+Step 5: Process index 4.
+
+Current character = 'a'
+
+Previous occurrence = 0
+
+New contribution = 4 - 0 = 4
+
+currAppeal = 8 + 4 = 12
+
+ans = 16 + 12 = 28
+
+Update last[a] = 4
+
+Substrings ending at index 4:
+
+"abbca" = 3
+
+"bbca" = 3
+
+"bca" = 3
+
+"ca" = 2
+
+"a" = 1
+
+Total appeal = 12
+
+**Complete Execution:**
+
+| Index | Character | Previous Occurrence | New Contribution | currAppeal | ans |
+| ----- | --------- | ------------------- | ---------------- | ---------- | --- |
+| 0     | a         | -1                  | 1                | 1          | 1   |
+| 1     | b         | -1                  | 2                | 3          | 4   |
+| 2     | b         | 1                   | 1                | 4          | 8   |
+| 3     | c         | -1                  | 4                | 8          | 16  |
+| 4     | a         | 0                   | 4                | 12         | 28  |
+
+Total Appeal = 1 + 3 + 4 + 8 + 12
+
+Final Answer: 28
+
+**Why Does the Formula i - last[ch] Work?**
+
+Consider:
+
+s = "abaca"
+
+Current index = 4
+
+Current character = 'a'
+
+Previous occurrence of 'a' = 2
+
+Every substring ending at index 4 can start at any index from 0 to 4.
+
+| Starting Index | Substring | Additional Appeal |
+| -------------- | --------- | ----------------- |
+| 0              | "abaca"   | 0                 |
+| 1              | "baca"    | 0                 |
+| 2              | "aca"     | 0                 |
+| 3              | "ca"      | 1                 |
+| 4              | "a"       | 1                 |
+
+Substrings starting at or before index 2 already contain an occurrence of 'a'.
+
+Therefore, adding another 'a' does not increase their appeal.
+
+Only substrings starting at indices 3 and 4 receive an additional contribution.
+
+Number of new contributions = 4 - 2 = 2
+
+In general:
+
+New contribution = Current index - Previous occurrence index
+
+This is why tracking only the most recent occurrence of each character is sufficient.
+
+**Why Do We Add currAppeal Instead of Only the New Contribution?**
+
+Consider:
+
+s = "abc"
+
+At index 2, the current character is 'c'.
+
+Since 'c' has never appeared before:
+
+New contribution = 2 - (-1) = 3
+
+However, the substrings ending at index 2 are:
+
+"abc" = 3
+
+"bc" = 2
+
+"c" = 1
+
+Their total appeal is 6, not 3.
+
+The additional contribution of 'c' is only part of the answer. We must also include the appeal contributed by the previously processed characters.
+
+Previous currAppeal = 3
+
+New contribution = 3
+
+Updated currAppeal = 3 + 3 = 6
+
+Therefore, we must use:
+
+`currAppeal += i - last[ch];`
+
+Followed by:
+
+`ans += currAppeal;`
+
+**Alternative Approach: Direct Contribution Technique**
+
+We can also solve this problem without maintaining the currAppeal variable.
+
+Instead of calculating the total appeal of substrings ending at every index, calculate the complete contribution of each character occurrence to all possible substrings.
+
+Suppose:
+
+i = Current character index
+
+prev = Previous occurrence of the current character
+
+n = Length of the string
+
+To count the contribution of the current character occurrence without counting the same distinct character multiple times in a substring, we assign its contribution only to substrings where it is the first occurrence of that character.
+
+There are two independent choices.
+
+Starting index:
+
+The substring must start after the previous occurrence and at or before the current index.
+
+Number of possible starting indices:
+
+`i - prev`
+
+Ending index:
+
+The substring can end anywhere from the current index to n - 1.
+
+Number of possible ending indices:
+
+`n - i`
+
+Therefore, the total contribution of the current character occurrence is:
+
+`(i - prev) * (n - i)`
+
+We can directly add this contribution to the answer.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    long long appealSum(string s) {
+        int n = s.size();
+
+        vector<int> last(26, -1);
+
+        long long ans = 0;
+
+        for (int i = 0; i < n; i++) {
+            int ch = s[i] - 'a';
+
+            ans += 1LL * (i - last[ch]) * (n - i);
+
+            last[ch] = i;
+        }
+
+        return ans;
+    }
+};
+```
+
+This implementation is slightly shorter because it directly calculates each character occurrence's contribution to the final answer.
+
+**Dry Run of the Direct Contribution Approach:**
+
+s = "abbca"
+
+n = 5
+
+| Index | Character | Previous Occurrence | Starting Choices | Ending Choices | Contribution |
+| ----- | --------- | ------------------- | ---------------- | -------------- | ------------ |
+| 0     | a         | -1                  | 1                | 5              | 5            |
+| 1     | b         | -1                  | 2                | 4              | 8            |
+| 2     | b         | 1                   | 1                | 3              | 3            |
+| 3     | c         | -1                  | 4                | 2              | 8            |
+| 4     | a         | 0                   | 4                | 1              | 4            |
+
+Total Appeal = 5 + 8 + 3 + 8 + 4
+
+Final Answer: 28
+
+**Understanding the Direct Contribution Formula:**
+
+Consider:
+
+s = "abbca"
+
+Current index = 1
+
+Current character = 'b'
+
+Previous occurrence = -1
+
+Possible starting indices:
+
+0, 1
+
+Possible ending indices:
+
+1, 2, 3, 4
+
+The substrings starting at index 0 are:
+
+"ab", "abb", "abbc", "abbca"
+
+The substrings starting at index 1 are:
+
+"b", "bb", "bbc", "bbca"
+
+There are eight substrings in which this occurrence of 'b' is the first occurrence of 'b'.
+
+Therefore:
+
+Contribution = 2 × 4 = 8
+
+Even if another 'b' appears inside these substrings, it must not contribute again because appeal counts distinct characters, not total character occurrences.
+
+The previous occurrence restriction prevents this double counting.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+Every substring contributes one unit of appeal for each distinct character it contains.
+
+Consider any substring and any distinct character present inside it.
+
+That character has exactly one first occurrence within the substring.
+
+The direct contribution approach counts the character using that first occurrence.
+
+The condition that the starting index must be greater than the previous occurrence guarantees that the current occurrence is indeed the first occurrence inside the substring.
+
+The condition that the ending index must be at least the current index guarantees that the substring contains that character.
+
+Therefore, every distinct character in every substring is counted exactly once.
+
+No contribution is missed, and no contribution is counted twice.
+
+Consequently, the sum of all character contributions equals the total appeal of all substrings.
+
+**Brute Force Approach:**
+
+For comparison, we can solve the problem by generating all substrings and maintaining their distinct character counts.
+
+For every starting index, initialize a frequency array and extend the substring one character at a time.
+
+Whenever a character appears for the first time in the current substring, increase its appeal.
+
+```
+class Solution {
+public:
+    long long appealSum(string s) {
+        int n = s.size();
+
+        long long ans = 0;
+
+        for (int i = 0; i < n; i++) {
+            vector<int> freq(26, 0);
+
+            int distinct = 0;
+
+            for (int j = i; j < n; j++) {
+                int ch = s[j] - 'a';
+
+                if (freq[ch] == 0) {
+                    distinct++;
+                }
+
+                freq[ch]++;
+
+                ans += distinct;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+Although this solution is correct, it requires O(N²) time.
+
+For a string containing 100000 characters, the total number of non-empty substrings is:
+
+100000 × 100001 / 2
+
+\= 5,000,050,000
+
+Processing billions of substrings individually would be inefficient.
+
+The optimized contribution approach requires only 100000 iterations.
+
+**Why Do We Use long long Instead of int?**
+
+The number of substrings grows quadratically with the length of the string.
+
+Consider a string of length 100000 containing only the character 'a'.
+
+Every non-empty substring has an appeal of 1.
+
+Therefore:
+
+Total Appeal = 100000 × 100001 / 2
+
+\= 5,000,050,000
+
+The maximum value of a signed 32-bit integer is:
+
+2,147,483,647
+
+The answer exceeds this limit even when the string contains only one distinct character.
+
+Therefore, we must use long long to store the answer.
+
+In the direct contribution approach, we also use:
+
+`1LL * (i - last[ch]) * (n - i)`
+
+The 1LL ensures that multiplication is performed using 64-bit integers, preventing intermediate integer overflow.
+
+**Complexity Analysis:**
+
+Let N represent the length of the string.
+
+Time Complexity: O(N)
+
+Initializing the last occurrence array requires O(26) time.
+
+Traversing the string requires O(N) time.
+
+For every character, we perform constant-time operations:
+
+- Retrieve its previous occurrence.
+- Calculate its contribution.
+- Update the answer.
+- Update its last occurrence.
+
+Therefore:
+
+Total Time Complexity = O(N + 26)
+
+Final Time Complexity: O(N)
+
+Space Complexity: O(1)
+
+The last occurrence array contains exactly 26 elements because the string consists of lowercase English letters.
+
+The remaining variables require constant space.
+
+No additional DP array is required.
+
+Therefore:
+
+Final Auxiliary Space Complexity: O(1), excluding the string copy created by the pass-by-value function signature.
+
+Both optimized approaches achieve the same optimal time and auxiliary space complexity.
+
+**Comparison Between Approaches:**
+
+| Property                  | Brute Force | Optimized DP | Direct Contribution |
+| ------------------------- | ----------- | ------------ | ------------------- |
+| Time complexity           | O(N²)       | O(N)         | O(N)                |
+| Auxiliary space           | O(1)        | O(1)         | O(1)                |
+| Processes every substring | Yes         | No           | No                  |
+| Tracks last occurrence    | No          | Yes          | Yes                 |
+| Maintains current appeal  | Yes         | Yes          | No                  |
+| Suitable for large inputs | No          | Yes          | Yes                 |
+
+The direct contribution approach is particularly concise, while the Dynamic Programming approach makes it easier to understand how the total appeal grows at each index.
+
+**Edge Cases:**
+
+| String  | Output | Explanation                         |
+| ------- | ------ | ----------------------------------- |
+| "a"     | 1      | Only one substring                  |
+| "aa"    | 3      | Every substring has appeal 1        |
+| "aaa"   | 6      | Six substrings with appeal 1        |
+| "ab"    | 4      | Appeals are 1, 1, and 2             |
+| "abc"   | 10     | Every character is distinct         |
+| "abb"   | 8      | Contains repeated characters        |
+| "aba"   | 9      | First and last characters are equal |
+| "abbca" | 28     | Multiple repeated characters        |
+| "code"  | 20     | All characters are distinct         |
+| "aaaaa" | 15     | Every substring has appeal 1        |
+| "abcde" | 35     | All characters are distinct         |
+| ""      | 0      | No non-empty substrings             |
+
+**Important Points:**
+
+- Appeal represents the number of distinct characters, not the length of a substring.
+- Identical substrings occurring at different positions are counted separately.
+- Every substring must be contiguous.
+- Generating all substrings requires O(N²) time.
+- Only the most recent occurrence of each character needs to be tracked.
+- Initialize the last occurrence array with -1.
+- A character appearing for the first time contributes to every substring ending at its current index.
+- Repeated characters contribute only to substrings starting after their previous occurrence.
+- The new contribution is calculated using i - last[ch].
+- The DP state can be compressed into a single variable.
+- The direct contribution approach uses both starting and ending index choices.
+- Update the last occurrence only after calculating the contribution.
+- Use long long to prevent integer overflow.
+- Sorting, Sliding Window, and substring generation are unnecessary.
+- Both optimized approaches achieve optimal O(N) time.
+- Neither implementation modifies the original string.
+- The standard LeetCode function signature `appealSum(string s)` is used. The implementations assume the standard constraint that s contains only lowercase English letters.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Contribution Technique, Dynamic Programming, Last Occurrence Tracking, Combinatorial Counting, and Space Optimization.
+
+The main last occurrence initialization is:
+
+`vector<int> last(26, -1);`
+
+The main new contribution formula is:
+
+`i - last[ch]`
+
+The main Dynamic Programming recurrence is:
+
+`currAppeal += i - last[ch];`
+
+The main answer update operation is:
+
+`ans += currAppeal;`
+
+The direct contribution formula is:
+
+`ans += 1LL * (i - last[ch]) * (n - i);`
+
+The main last occurrence update is:
+
+`last[ch] = i;`
+
+The central observation is that instead of calculating how many distinct characters every substring contains, we can calculate how many substrings receive a contribution from each character occurrence.
+
+By reversing the way we count contributions and tracking previous occurrences, we avoid generating all possible substrings.
+
+This reduces the time complexity from O(N²) to optimal O(N), while requiring only O(1) auxiliary space.
