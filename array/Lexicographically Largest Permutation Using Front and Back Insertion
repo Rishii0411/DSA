@@ -1,0 +1,609 @@
+2026-12-23|Lexicographically Largest Permutation Using Front and Back Insertion
+
+Question:
+Given an array arr[] of positive integers, construct a result array with the lexicographically largest possible permutation under the following conditions:
+
+- The result array is initially empty.
+- Process the elements of arr[] from left to right.
+- For each processed element of arr[], insert it either at the beginning or at the end of the result array.
+
+Return the lexicographically largest possible result array.
+
+Approach:
+We can efficiently solve this problem using a Deque and a greedy insertion strategy.
+
+1. Understand the brute force approach.
+
+   For every element, we have two possible insertion positions: the beginning or the end.
+
+   Since the first element has only one distinct insertion outcome, an array of N elements can produce up to 2^(N - 1) possible arrangements.
+
+   We could generate every possible arrangement and select the lexicographically largest one.
+
+   However, this would require exponential time.
+
+   Instead, we can make an optimal greedy decision for every element.
+2. Understand why we use a Deque.
+
+   A normal vector supports efficient insertion at the end, but inserting an element at the beginning requires shifting existing elements.
+
+   A Deque, also known as a Double-Ended Queue, supports insertion at both ends in constant time.
+
+   The important operations are:
+
+   `dq.push_front(x);`
+
+   Inserts x at the beginning.
+
+   `dq.push_back(x);`
+
+   Inserts x at the end.
+
+   `dq.front();`
+
+   Returns the first element.
+
+   All three operations require O(1) time.
+3. Initialize an empty Deque.
+
+   Create a deque to store the result.
+
+   `deque<int> dq;`
+4. Traverse the original array.
+
+   Process every element from left to right.
+
+   `for (int x : arr)`
+
+   This ensures that we follow the order specified in the question.
+5. Handle the first element.
+
+   If the deque is empty, directly insert the current element.
+
+   `if (dq.empty())`
+
+   Since there are no existing elements, inserting at either end produces the same result.
+6. Compare the current element with the first element.
+
+   There are three possible situations.
+
+   Case 1: The current element is greater than the first element.
+
+   Suppose:
+
+   result = [5, 3, 2]
+
+   Current element = 7
+
+   Inserting at the beginning produces:
+
+   [7, 5, 3, 2]
+
+   Inserting at the end produces:
+
+   [5, 3, 2, 7]
+
+   Since 7 is greater than 5, inserting at the beginning produces the lexicographically larger array.
+
+   Therefore:
+
+   `dq.push_front(x);`
+
+   Case 2: The current element is smaller than the first element.
+
+   Suppose:
+
+   result = [5, 3, 2]
+
+   Current element = 4
+
+   Inserting at the beginning produces:
+
+   [4, 5, 3, 2]
+
+   Inserting at the end produces:
+
+   [5, 3, 2, 4]
+
+   Since 5 is greater than 4, inserting at the end produces the lexicographically larger array.
+
+   Therefore:
+
+   `dq.push_back(x);`
+
+   Case 3: The current element is equal to the first element.
+
+   Suppose:
+
+   result = [5, 3, 2]
+
+   Current element = 5
+
+   Inserting at the beginning produces:
+
+   [5, 5, 3, 2]
+
+   Inserting at the end produces:
+
+   [5, 3, 2, 5]
+
+   The first elements are equal, but at the second position, 5 is greater than 3.
+
+   Therefore, inserting at the beginning is better.
+
+   Since our greedy strategy always maintains the largest processed element at the beginning, inserting an equal element at the beginning is never worse than inserting it at the end.
+7. Combine the greedy conditions.
+
+   If the deque is empty or the current element is greater than or equal to its first element, insert at the beginning.
+
+   `if (dq.empty() || x >= dq.front())`
+
+   Otherwise, insert at the end.
+
+   This is the complete greedy decision.
+8. Convert the Deque into a vector.
+
+   Since the question requires returning an array, convert the deque into a vector.
+
+   `return vector<int>(dq.begin(), dq.end());`
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<int> largestPermutation(vector<int>& arr) {
+        deque<int> dq;
+
+        for (int x : arr) {
+            if (dq.empty() || x >= dq.front()) {
+                dq.push_front(x);
+            } else {
+                dq.push_back(x);
+            }
+        }
+
+        return vector<int>(dq.begin(), dq.end());
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+arr = [3, 1, 5, 2, 5, 4, 7, 6]
+
+Initially:
+
+dq = []
+
+Step 1: Process element 3.
+
+The deque is empty.
+
+Insert 3 at the beginning.
+
+dq = [3]
+
+Step 2: Process element 1.
+
+Current element = 1
+
+First element = 3
+
+Since 1 is smaller than 3, insert at the end.
+
+dq = [3, 1]
+
+Step 3: Process element 5.
+
+Current element = 5
+
+First element = 3
+
+Since 5 is greater than 3, insert at the beginning.
+
+dq = [5, 3, 1]
+
+Step 4: Process element 2.
+
+Current element = 2
+
+First element = 5
+
+Since 2 is smaller than 5, insert at the end.
+
+dq = [5, 3, 1, 2]
+
+Step 5: Process element 5.
+
+Current element = 5
+
+First element = 5
+
+Since both elements are equal, insert at the beginning.
+
+dq = [5, 5, 3, 1, 2]
+
+Step 6: Process element 4.
+
+Current element = 4
+
+First element = 5
+
+Insert at the end.
+
+dq = [5, 5, 3, 1, 2, 4]
+
+Step 7: Process element 7.
+
+Current element = 7
+
+First element = 5
+
+Insert at the beginning.
+
+dq = [7, 5, 5, 3, 1, 2, 4]
+
+Step 8: Process element 6.
+
+Current element = 6
+
+First element = 7
+
+Insert at the end.
+
+dq = [7, 5, 5, 3, 1, 2, 4, 6]
+
+Final Answer: [7, 5, 5, 3, 1, 2, 4, 6]
+
+**Complete Execution:**
+
+| Current Element | First Element | Operation  | Result Array      |
+| --------------- | ------------- | ---------- | ----------------- |
+| 3               | Empty         | Push front | [3]               |
+| 1               | 3             | Push back  | [3,1]             |
+| 5               | 3             | Push front | [5,3,1]           |
+| 2               | 5             | Push back  | [5,3,1,2]         |
+| 5               | 5             | Push front | [5,5,3,1,2]       |
+| 4               | 5             | Push back  | [5,5,3,1,2,4]     |
+| 7               | 5             | Push front | [7,5,5,3,1,2,4]   |
+| 6               | 7             | Push back  | [7,5,5,3,1,2,4,6] |
+
+**Why Do We Use Greater Than or Equal To Instead of Only Greater Than?**
+
+The equality condition is particularly important because the array may contain duplicate elements.
+
+Consider:
+
+arr = [5, 2, 5]
+
+After processing the first two elements:
+
+dq = [5, 2]
+
+Now process the last element 5.
+
+If we use only the greater-than condition:
+
+`x > dq.front()`
+
+Since 5 is not greater than 5, we insert it at the end.
+
+Result = [5, 2, 5]
+
+However, if we use the greater-than-or-equal-to condition:
+
+`x >= dq.front()`
+
+We insert it at the beginning.
+
+Result = [5, 5, 2]
+
+Comparing both arrays:
+
+[5, 5, 2]
+
+[5, 2, 5]
+
+The first elements are equal, but the second element of the first array is greater.
+
+Therefore, [5, 5, 2] is lexicographically larger.
+
+This is why using only the greater-than condition can produce an incorrect answer when duplicate elements are present.
+
+**Why Does the Greedy Algorithm Guarantee the Correct Answer?**
+
+Suppose R is the lexicographically largest arrangement of all elements processed so far.
+
+When a new element x arrives, there are only two possible operations:
+
+Insert at the beginning:
+
+\+ R
+
+Insert at the end:
+
+R + [x]
+
+If x is greater than the first element of R, inserting x at the beginning immediately produces a larger first element.
+
+If x is smaller than the first element of R, inserting x at the end preserves the larger first element.
+
+If x equals the first element of R, inserting it at the beginning extends the sequence of maximum-valued elements at the front.
+
+Since the first element of R is always the maximum processed element, every subsequent element is either equal to or smaller than it.
+
+Therefore, inserting an equal maximum at the beginning is never worse.
+
+Now suppose another arrangement A is lexicographically smaller than R.
+
+Adding the same element x to the beginning of both arrangements preserves their lexicographical ordering.
+
+Similarly, adding x to the end of both arrangements also preserves their ordering because both arrangements have the same length.
+
+Therefore:
+
+- Inserting x at the beginning of R is at least as good as inserting it at the beginning of A.
+- Inserting x at the end of R is at least as good as inserting it at the end of A.
+
+Consequently, we never need to retain a smaller intermediate arrangement in the hope that it will become better later.
+
+By making the best decision at every step, we maintain the lexicographically largest possible arrangement throughout the entire traversal.
+
+**Why Can't We Simply Sort the Array in Descending Order?**
+
+Consider:
+
+arr = [3, 1, 5, 2, 4]
+
+Sorting in descending order produces:
+
+[5, 4, 3, 2, 1]
+
+However, this arrangement cannot be constructed using the permitted operations.
+
+After processing the first four elements, the greedy result is:
+
+[5, 3, 1, 2]
+
+When processing 4, we can only produce one of the following arrangements:
+
+Insert at the beginning:
+
+[4, 5, 3, 1, 2]
+
+Insert at the end:
+
+[5, 3, 1, 2, 4]
+
+We cannot insert 4 between 5 and 3.
+
+Therefore, sorting violates the insertion restrictions of the problem.
+
+The objective is not to find the largest permutation among all possible permutations, but to find the largest permutation among the arrangements that can actually be constructed using the allowed operations.
+
+**Alternative Approach: Using an Array Without a Deque**
+
+We can also solve this problem in O(N) time without using a deque.
+
+Observe that every element belongs to one of two groups:
+
+- Elements inserted at the beginning.
+- Elements inserted at the end.
+
+The elements inserted at the beginning appear in reverse processing order.
+
+The elements inserted at the end appear in their original processing order.
+
+For example:
+
+arr = [3, 1, 5, 2, 5, 4, 7, 6]
+
+Elements selected for front insertion:
+
+[3, 5, 5, 7]
+
+Elements selected for back insertion:
+
+[1, 2, 4, 6]
+
+Reverse the front insertion elements:
+
+[7, 5, 5, 3]
+
+Combine both groups:
+
+[7, 5, 5, 3] + [1, 2, 4, 6]
+
+Final Answer:
+
+[7, 5, 5, 3, 1, 2, 4, 6]
+
+We can optimize this observation further by using a single result vector.
+
+Store the front insertion elements first, reverse them, and then append the remaining elements during a second traversal.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    vector<int> largestPermutation(vector<int>& arr) {
+        vector<int> ans;
+        ans.reserve(arr.size());
+
+        int maxSoFar = INT_MIN;
+
+        for (int x : arr) {
+            if (x >= maxSoFar) {
+                ans.push_back(x);
+                maxSoFar = x;
+            }
+        }
+
+        reverse(ans.begin(), ans.end());
+
+        maxSoFar = INT_MIN;
+
+        for (int x : arr) {
+            if (x >= maxSoFar) {
+                maxSoFar = x;
+            } else {
+                ans.push_back(x);
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+**Understanding the Alternative Approach:**
+
+The variable maxSoFar represents the largest element encountered so far.
+
+Whenever the current element is greater than or equal to maxSoFar, it would be inserted at the beginning in the deque approach.
+
+Otherwise, it would be inserted at the end.
+
+During the first traversal, we collect all elements belonging to the front insertion group.
+
+We then reverse these elements because every new front insertion appears before the previously inserted elements.
+
+During the second traversal, we collect all remaining elements and append them in their original order.
+
+This approach requires two traversals and one reversal, but it avoids allocating a separate deque.
+
+**Complexity Analysis:**
+
+Let N represent the total number of elements in the original array.
+
+Time Complexity of the Deque Approach: O(N)
+
+Traversing the original array requires O(N) time.
+
+For every element:
+
+- Accessing the first element requires O(1) time.
+- Inserting at the beginning requires O(1) time.
+- Inserting at the end requires O(1) time.
+
+Converting the deque into a vector requires O(N) time.
+
+Therefore:
+
+Total Time Complexity = O(N) + O(N)
+
+Final Time Complexity: O(N)
+
+Space Complexity of the Deque Approach: O(N)
+
+The deque stores N elements.
+
+An additional result vector of size N is created when returning the answer.
+
+Final Auxiliary Space Complexity: O(N), excluding the returned array.
+
+Time Complexity of the Alternative Approach: O(N)
+
+The first traversal requires O(N) time.
+
+Reversing the front insertion elements requires at most O(N) time.
+
+The second traversal requires O(N) time.
+
+Therefore:
+
+Total Time Complexity = O(N) + O(N) + O(N)
+
+Final Time Complexity: O(N)
+
+Space Complexity of the Alternative Approach: O(1), excluding the returned array.
+
+The alternative approach uses the result vector itself to construct the answer and requires only a constant number of additional variables.
+
+Both approaches achieve optimal linear time complexity because every input element must be processed at least once.
+
+**Comparison Between Approaches:**
+
+| Property                         | Deque Approach | Array Approach |
+| -------------------------------- | -------------- | -------------- |
+| Time complexity                  | O(N)           | O(N)           |
+| Auxiliary space excluding output | O(N)           | O(1)           |
+| Input traversals                 | 1              | 2              |
+| Additional reversal              | No             | Yes            |
+| Uses deque                       | Yes            | No             |
+| Handles duplicates               | Yes            | Yes            |
+| Modifies original array          | No             | No             |
+| Directly simulates operations    | Yes            | No             |
+
+The deque approach is more intuitive because it directly implements the operations described in the question.
+
+The array approach is more space-efficient because it constructs the result without maintaining a separate deque.
+
+**Edge Cases:**
+
+| Input Array | Output      | Explanation                                  |
+| ----------- | ----------- | -------------------------------------------- |
+| [5]         | [5]         | Single element                               |
+| [1,2,3,4,5] | [5,4,3,2,1] | Every element is inserted at the front       |
+| [5,4,3,2,1] | [5,4,3,2,1] | Subsequent elements are inserted at the back |
+| [5,5,5]     | [5,5,5]     | All elements are equal                       |
+| [5,2,5]     | [5,5,2]     | Equal maximum is inserted at the front       |
+| [1,5,2,4,3] | [5,1,2,4,3] | Mixed insertion operations                   |
+| [2,1,3,1,4] | [4,3,2,1,1] | Multiple increasing maximum values           |
+| [9,1,8,2,7] | [9,1,8,2,7] | First element is already the maximum         |
+| [2,2,1,2]   | [2,2,2,1]   | Duplicate maximum values                     |
+| []          | []          | Empty array                                  |
+
+**Important Points:**
+
+- Elements must be processed in their original left-to-right order.
+- Every element must appear exactly once in the result.
+- Insertion is allowed only at the beginning or the end.
+- Sorting the original array does not necessarily produce a valid answer.
+- Lexicographical comparison prioritizes earlier positions.
+- The first element of the result always contains the maximum processed value.
+- If the current element is greater than the first element, insert it at the beginning.
+- If the current element equals the first element, insert it at the beginning.
+- If the current element is smaller than the first element, insert it at the end.
+- Using only the greater-than condition can produce incorrect results for duplicate elements.
+- A deque supports efficient insertion at both ends.
+- Using a normal vector for repeated front insertion can lead to O(N²) time complexity.
+- Elements selected for front insertion appear in reverse processing order.
+- Elements selected for back insertion retain their original relative order.
+- Both optimized approaches achieve O(N) time complexity.
+- Neither implementation modifies the original input array.
+- The function name `largestPermutation` is assumed because the exact function signature was not provided.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Greedy Algorithm, Deque, Lexicographical Ordering, Running Maximum, and Front and Back Insertion.
+
+The main greedy condition is:
+
+`if (dq.empty() || x >= dq.front())`
+
+The main front insertion operation is:
+
+`dq.push_front(x);`
+
+The main back insertion operation is:
+
+`dq.push_back(x);`
+
+The main result conversion operation is:
+
+`return vector<int>(dq.begin(), dq.end());`
+
+The alternative running maximum condition is:
+
+`if (x >= maxSoFar)`
+
+The central observation is that lexicographical ordering gives higher importance to elements appearing earlier in the array.
+
+Therefore, whenever an incoming element is greater than or equal to the largest previously processed element, we should place it at the beginning. Otherwise, we should preserve the existing larger prefix by placing the element at the end.
+
+By combining this greedy property with a Deque, we reduce the problem from exponential O(N × 2^N) brute force complexity to optimal O(N) time. The alternative array-based implementation further reduces auxiliary space to O(1), excluding the returned array.
