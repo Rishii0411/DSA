@@ -1,0 +1,884 @@
+
+
+Algorithm Used: Matrix Exponentiation + Modular Arithmetic + Fermat's Little Theorem + Binary Exponentiation
+
+DATE(2026-12-25)|PROBLEM (Nth Term of a Multiplicative Sequence
+
+Humanized Description of the Problem
+
+You are given an integer n and an array arr of size k representing the first k terms of a sequence.
+
+Unlike the Fibonacci sequence, where subsequent terms are calculated by adding previous terms, this sequence calculates every new term by multiplying the previous k terms.
+
+For example:
+
+arr = [2, 3, 4]
+
+k = 3
+
+n = 5
+
+The first three terms are already given.
+
+F(0) = 2
+
+F(1) = 3
+
+F(2) = 4
+
+Now calculate the remaining terms.
+
+F(3) = F(2) × F(1) × F(0)
+
+\= 4 × 3 × 2
+
+\= 24
+
+F(4) = F(3) × F(2) × F(1)
+
+\= 24 × 4 × 3
+
+\= 288
+
+F(5) = F(4) × F(3) × F(2)
+
+\= 288 × 24 × 4
+
+\= 27648
+
+Final Answer: 27648
+
+The sequence becomes:
+
+[2, 3, 4, 24, 288, 27648, ...]
+
+Notice that the terms grow extremely quickly because every new term is calculated through multiplication.
+
+If n is very large, calculating every term individually can become inefficient.
+
+The interesting observation is that every term can be represented as a product of the initial array elements raised to certain powers.
+
+These powers follow an additive recurrence, which can be efficiently calculated using Matrix Exponentiation.
+
+Question:
+
+Given an integer n and an array arr[] of size k, representing the first k terms of a sequence, find the term F(n). Each subsequent term is defined as the product of the previous k terms.
+
+The sequence is defined as follows:
+
+- F(i) = arr[i], for 0 ≤ i < k.
+- F(i) = F(i - 1) × F(i - 2) × ... × F(i - k), for i ≥ k.
+
+Here, F(i) represents the term at index i.
+
+Since the answer can be very large, return it modulo 10⁹ + 7.
+
+Note: The sequence follows zero-based indexing.
+
+Approach:
+
+We can efficiently solve this problem using Matrix Exponentiation, Modular Arithmetic, and Fermat's Little Theorem.
+
+1. Handle the base case.
+
+   If n is smaller than k, the required term is already present in the given array.
+
+   Therefore:
+
+   `if (n < k) return arr[n] % MOD;`
+
+   No further calculations are required.
+2. Understand the brute force approach.
+
+   For every index from k to n, multiply the previous k terms and store the result.
+
+   For example:
+
+   arr = [2, 3, 4]
+
+   F(3) = 2 × 3 × 4
+
+   F(4) = 3 × 4 × 24
+
+   F(5) = 4 × 24 × 288
+
+   Calculating each new term requires k multiplications.
+
+   Therefore, the worst-case time complexity is O(N × K).
+
+   If n is extremely large, this approach will be inefficient.
+3. Represent every term using the initial array elements.
+
+   Suppose the initial array is:
+
+   arr = [a, b, c]
+
+   The first three terms are:
+
+   F(0) = a
+
+   F(1) = b
+
+   F(2) = c
+
+   Now calculate the subsequent terms symbolically.
+
+   F(3) = a × b × c
+
+   F(4) = b × c × (a × b × c)
+
+   F(4) = a × b² × c²
+
+   F(5) = c × (a × b × c) × (a × b² × c²)
+
+   F(5) = a² × b³ × c⁴
+
+   F(6) = (a × b × c) × (a × b² × c²) × (a² × b³ × c⁴)
+
+   F(6) = a⁴ × b⁶ × c⁷
+
+   Observe how the exponents change:
+
+   \| Index | Exponent of a | Exponent of b | Exponent of c |\
+   \|---:|---:|---:|---:|\
+   \| 0 | 1 | 0 | 0 |\
+   \| 1 | 0 | 1 | 0 |\
+   \| 2 | 0 | 0 | 1 |\
+   \| 3 | 1 | 1 | 1 |\
+   \| 4 | 1 | 2 | 2 |\
+   \| 5 | 2 | 3 | 4 |\
+   \| 6 | 4 | 6 | 7 |\
+   \| 7 | 7 | 11 | 13 |
+
+   Instead of calculating the actual sequence terms, we can calculate their exponents.
+4. Convert the multiplicative recurrence into an additive recurrence.
+
+   We know the mathematical property:
+
+   \\[\
+   a^x\times a^y=a^{x+y}\
+   \\]
+
+   Whenever we multiply two terms containing the same base, their exponents are added.
+
+   Suppose E(i, j) represents the exponent of arr[j] in F(i).
+
+   Then:
+
+   \\[\
+   F(i)=\prod\_{j=0}^{k-1}arr[j]^{E(i,j)}\
+   \\]
+
+   Since every term is the product of the previous k terms, the exponents satisfy:
+
+   \\[\
+   E(i,j)=\sum\_{t=1}^{k}E(i-t,j)\
+   \\]
+
+   Therefore, the original multiplicative recurrence becomes an additive recurrence for the exponents.
+
+   This is similar to a generalized Fibonacci sequence.
+
+   We can efficiently calculate these exponents using Matrix Exponentiation.
+5. Construct the transition matrix.
+
+   For a recurrence involving the previous k terms, construct a k × k matrix.
+
+   For k = 3, the transition matrix is:
+
+   \\[\
+   T=\
+   \begin{bmatrix}\
+   1&1&1\\\
+   1&0&0\\\
+   0&1&0\
+   \end{bmatrix}\
+   \\]
+
+   The first row contains only ones because the next exponent is calculated by adding the previous k exponents.
+
+   The remaining rows shift the previous exponent values down by one position.
+
+   In general:
+
+   \\[\
+   T=\
+   \begin{bmatrix}\
+   1&1&1&\cdots&1\\\
+   1&0&0&\cdots&0\\\
+   0&1&0&\cdots&0\\\
+   \vdots&\vdots&\vdots&\ddots&\vdots\\\
+   0&0&0&\cdots&0\
+   \end{bmatrix}\
+   \\]
+
+   More precisely, every position immediately below the main diagonal contains 1, and all other positions outside the first row contain 0.
+
+   The matrix can be constructed using:
+   ```
+   for (int i = 0; i < k; i++) {
+       T[0][i] = 1;
+   }
+
+   for (int i = 1; i < k; i++) {
+       T[i][i - 1] = 1;
+   }
+   ```
+6. Calculate the required matrix power.
+
+   The initial state contains the first k terms in reverse order:
+
+   F(k - 1), F(k - 2), ..., F(0)
+
+   Applying the transition matrix once advances the sequence by one position.
+
+   Since the initial state starts at index k - 1, we need:
+
+   \\[\
+   n-(k-1)=n-k+1\
+   \\]
+
+   transitions to reach index n.
+
+   Therefore, calculate:
+
+   \\[\
+   P=T^{n-k+1}\
+   \\]
+
+   The first row of P contains the required exponents of the initial terms in reverse order.
+
+   For example, if:
+
+   P[0] = [4, 3, 2]
+
+   Then:
+
+   F(n) = arr[2]⁴ × arr[1]³ × arr[0]²
+7. Understand why we use MOD - 1 for exponents.
+
+   The required answer is calculated modulo:
+
+   MOD = 1000000007
+
+   This is a prime number.
+
+   According to Fermat's Little Theorem, if a is not divisible by MOD:
+
+   \\[\
+   a^{MOD-1}\equiv1\pmod{MOD}\
+   \\]
+
+   Therefore:
+   # **\\[ a^x\bmod MOD**
+   a^{x\bmod(MOD-1)}\bmod MOD\
+   \\]
+
+   This means that we do not need to calculate the actual enormous exponents.
+
+   Instead, we can calculate every exponent modulo:
+
+   MOD - 1 = 1000000006
+
+   This prevents the exponent values from growing beyond manageable limits.
+
+   Consequently, all matrix multiplication operations are performed modulo MOD - 1, while the final sequence value is calculated modulo MOD.
+8. Handle elements divisible by MOD.
+
+   Fermat's Little Theorem cannot be directly applied when an initial array element is divisible by MOD.
+
+   For example:
+
+   arr = [1000000007, 2, 3]
+
+   F(3) = 1000000007 × 2 × 3
+
+   F(3) modulo MOD = 0
+
+   Every term from F(k) onward contains every initial element as a factor with a positive exponent.
+
+   Therefore, if any initial element is divisible by MOD and n is greater than or equal to k, the answer must be 0.
+
+   We can handle this case before performing Matrix Exponentiation.
+   ```
+   for (int x : arr) {
+       if (x % MOD == 0) {
+           return 0;
+       }
+   }
+   ```
+   This also prevents the incorrect evaluation of a positive exponent reduced to zero, which could otherwise produce 0⁰.
+9. Perform Matrix Exponentiation using Binary Exponentiation.
+
+   Instead of multiplying the transition matrix n - k + 1 times, use Binary Exponentiation.
+
+   Initialize the result matrix as an identity matrix.
+
+   While the exponent is greater than zero:
+   - If the exponent is odd, multiply the result matrix by the current matrix.
+   - Square the current matrix.
+   - Divide the exponent by two.
+
+   This reduces the number of matrix multiplications from O(N) to O(log N).
+
+   Each multiplication of two k × k matrices requires O(K³) time.
+
+   Therefore, Matrix Exponentiation requires O(K³ log N) time.
+10. Calculate the final answer using Modular Exponentiation.
+
+    After obtaining the powered matrix P, calculate:
+
+    \\[\
+    F(n)=\
+    \prod\_{i=0}^{k-1}\
+    arr[k-1-i]^{P[0][i]}\
+    \pmod{MOD}\
+    \\]
+
+    Use Binary Exponentiation to calculate each power efficiently.
+
+    Multiply every calculated power into the final answer and take modulo MOD.
+11. Return the final answer.
+
+    After processing all k initial elements, the answer contains the required term F(n) modulo 10⁹ + 7.
+
+Solution:
+
+```
+class Solution {
+    using ll = long long;
+    using Matrix = vector<vector<ll>>;
+
+    static constexpr ll MOD = 1000000007;
+    static constexpr ll EXP_MOD = MOD - 1;
+
+    Matrix multiply(const Matrix& A, const Matrix& B) {
+        int k = A.size();
+
+        Matrix C(k, vector<ll>(k, 0));
+
+        for (int i = 0; i < k; i++) {
+            for (int j = 0; j < k; j++) {
+                for (int t = 0; t < k; t++) {
+                    C[i][j] = (C[i][j] +
+                               A[i][t] * B[t][j]) % EXP_MOD;
+                }
+            }
+        }
+
+        return C;
+    }
+
+    Matrix matrixPower(Matrix base, ll exp) {
+        int k = base.size();
+
+        Matrix result(k, vector<ll>(k, 0));
+
+        for (int i = 0; i < k; i++) {
+            result[i][i] = 1;
+        }
+
+        while (exp > 0) {
+            if (exp & 1) {
+                result = multiply(result, base);
+            }
+
+            base = multiply(base, base);
+            exp >>= 1;
+        }
+
+        return result;
+    }
+
+    ll power(ll base, ll exp) {
+        ll result = 1;
+
+        base = (base % MOD + MOD) % MOD;
+
+        while (exp > 0) {
+            if (exp & 1) {
+                result = result * base % MOD;
+            }
+
+            base = base * base % MOD;
+            exp >>= 1;
+        }
+
+        return result;
+    }
+
+public:
+    int findNthTerm(long long n, vector<int>& arr) {
+        int k = arr.size();
+
+        if (n < k) {
+            return (arr[n] % MOD + MOD) % MOD;
+        }
+
+        for (int x : arr) {
+            if (x % MOD == 0) {
+                return 0;
+            }
+        }
+
+        Matrix T(k, vector<ll>(k, 0));
+
+        for (int i = 0; i < k; i++) {
+            T[0][i] = 1;
+        }
+
+        for (int i = 1; i < k; i++) {
+            T[i][i - 1] = 1;
+        }
+
+        Matrix P = matrixPower(T, n - k + 1);
+
+        ll ans = 1;
+
+        for (int i = 0; i < k; i++) {
+            ans = ans * power(arr[k - 1 - i],
+                              P[0][i]) % MOD;
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+arr = [2, 3, 4]
+
+n = 5
+
+k = 3
+
+Step 1: Check the base case.
+
+n = 5
+
+k = 3
+
+Since n is greater than or equal to k, we need to calculate the required term.
+
+Step 2: Construct the transition matrix.
+
+\\[ T= \begin{bmatrix} 1&1&1\\\ 1&0&0\\\ 0&1&0 \end{bmatrix} \\]
+
+Step 3: Calculate the required exponent.
+
+Matrix exponent = n - k + 1
+
+\= 5 - 3 + 1
+
+\= 3
+
+Therefore, we need to calculate T³.
+
+Step 4: Calculate T².
+
+\\[ T^2= \begin{bmatrix} 1&1&1\\\ 1&0&0\\\ 0&1&0 \end{bmatrix} \begin{bmatrix} 1&1&1\\\ 1&0&0\\\ 0&1&0 \end{bmatrix} \\]
+
+\\[ T^2= \begin{bmatrix} 2&2&1\\\ 1&1&1\\\ 1&0&0 \end{bmatrix} \\]
+
+Step 5: Calculate T³.
+
+\\[ T^3= \begin{bmatrix} 4&3&2\\\ 2&2&1\\\ 1&1&1 \end{bmatrix} \\]
+
+The first row contains:
+
+[4, 3, 2]
+
+Step 6: Associate the exponents with the initial array elements in reverse order.
+
+| Initial Element | Exponent | Calculated Power |
+| --------------- | -------- | ---------------- |
+| arr[2] = 4      | 4        | 256              |
+| arr[1] = 3      | 3        | 27               |
+| arr[0] = 2      | 2        | 4                |
+
+Step 7: Calculate the final answer.
+
+F(5) = 4⁴ × 3³ × 2²
+
+\= 256 × 27 × 4
+
+\= 27648
+
+Final Answer: 27648
+
+**Understanding Matrix Multiplication:**
+
+Suppose we have two matrices:
+
+\\[ A= \begin{bmatrix} 1&2\\\ 3&4 \end{bmatrix} \\]
+
+\\[ B= \begin{bmatrix} 5&6\\\ 7&8 \end{bmatrix} \\]
+
+Their multiplication is calculated as:
+
+\\[ C= \begin{bmatrix} 1(5)+2(7)&1(6)+2(8)\\\ 3(5)+4(7)&3(6)+4(8) \end{bmatrix} \\]
+
+Therefore:
+
+\\[ C= \begin{bmatrix} 19&22\\\ 43&50 \end{bmatrix} \\]
+
+The general formula is:
+
+\\[ C[i][j]=\sum\_{t=0}^{k-1}A[i][t]\times B[t][j] \\]
+
+In this problem, we perform the calculation modulo MOD - 1 because the matrix stores exponents rather than actual sequence values.
+
+**Why Do We Calculate T Raised to n - k + 1?**
+
+Consider:
+
+arr = [2, 3, 4]
+
+The last known initial term is F(2).
+
+Our initial state starts at index k - 1 = 2.
+
+| Matrix Power | Term Represented |
+| ------------ | ---------------- |
+| T⁰           | F(2)             |
+| T¹           | F(3)             |
+| T²           | F(4)             |
+| T³           | F(5)             |
+| T⁴           | F(6)             |
+
+Therefore, to reach F(n), we need to move forward by:
+
+n - (k - 1)
+
+Which is equal to:
+
+n - k + 1
+
+Using n - k instead would calculate the previous term and produce an off-by-one error.
+
+**Why Do We Access the Initial Array in Reverse Order?**
+
+Our transition matrix is designed around the state:
+
+F(k - 1), F(k - 2), ..., F(0)
+
+For k = 3, the initial state is:
+
+F(2), F(1), F(0)
+
+Therefore, the first column of the powered matrix corresponds to arr[2], the second column corresponds to arr[1], and the third column corresponds to arr[0].
+
+This is why we use:
+
+`arr[k - 1 - i]`
+
+Instead of:
+
+`arr[i]`
+
+Using the wrong order would assign incorrect exponents to the initial elements.
+
+**Why Do We Use Two Different Modulo Values?**
+
+This is one of the most important parts of the problem.
+
+| Calculation            | Modulo Used |
+| ---------------------- | ----------- |
+| Matrix multiplication  | 1000000006  |
+| Exponent calculation   | 1000000006  |
+| Modular exponentiation | 1000000007  |
+| Final answer           | 1000000007  |
+
+The transition matrix calculates exponents.
+
+Fermat's Little Theorem allows us to reduce exponents modulo MOD - 1 when the base is not divisible by MOD.
+
+However, the actual sequence values must be calculated modulo MOD because that is what the question requires.
+
+Using MOD instead of MOD - 1 during exponent calculation can produce incorrect answers for large values of n.
+
+**Alternative Approach: Optimized Sliding Window With Modular Inverse**
+
+If n is relatively small but k is large, Matrix Exponentiation may not be the most efficient approach because matrix multiplication requires O(K³) time.
+
+We can instead maintain the product of the previous k terms using a Sliding Window.
+
+Suppose:
+
+arr = [2, 3, 4]
+
+Initial window product:
+
+product = 2 × 3 × 4 = 24
+
+Therefore:
+
+F(3) = 24
+
+To calculate F(4), remove the oldest element 2 and insert the newly generated term 24.
+
+New product:
+
+product = (24 / 2) × 24
+
+\= 288
+
+Therefore:
+
+F(4) = 288
+
+However, ordinary division does not work correctly after applying modulo.
+
+Instead, we use Modular Multiplicative Inverse.
+
+According to Fermat's Little Theorem:
+
+\\[ a^{-1}\equiv a^{MOD-2}\pmod{MOD} \\]
+
+Therefore, modular division can be performed as:
+
+\\[ \frac{x}{a}\bmod MOD = x\times a^{MOD-2}\bmod MOD \\]
+
+We can further optimize this approach by maintaining the modular inverses of the generated terms.
+
+If:
+
+\\[ F(i)=F(i-1)\times\cdots\times F(i-k) \\]
+
+Then:
+
+\\[ F(i)^{-1} = F(i-1)^{-1}\times\cdots\times F(i-k)^{-1} \\]
+
+Therefore, we can maintain two sliding window products:
+
+- Product of the previous k terms.
+- Product of the modular inverses of the previous k terms.
+
+This allows every subsequent term and its inverse to be calculated in constant time after initialization.
+
+Alternative Solution:
+
+```
+class Solution {
+    using ll = long long;
+
+    static constexpr ll MOD = 1000000007;
+
+    ll power(ll base, ll exp) {
+        ll result = 1;
+
+        while (exp > 0) {
+            if (exp & 1) {
+                result = result * base % MOD;
+            }
+
+            base = base * base % MOD;
+            exp >>= 1;
+        }
+
+        return result;
+    }
+
+public:
+    int findNthTerm(long long n, vector<int>& arr) {
+        int k = arr.size();
+
+        if (n < k) {
+            return (arr[n] % MOD + MOD) % MOD;
+        }
+
+        vector<ll> window(k);
+        vector<ll> inverse(k);
+
+        ll product = 1;
+        ll inverseProduct = 1;
+
+        for (int i = 0; i < k; i++) {
+            window[i] = (arr[i] % MOD + MOD) % MOD;
+
+            if (window[i] == 0) {
+                return 0;
+            }
+
+            inverse[i] = power(window[i], MOD - 2);
+
+            product = product * window[i] % MOD;
+
+            inverseProduct =
+                inverseProduct * inverse[i] % MOD;
+        }
+
+        int pos = 0;
+
+        for (ll i = k; i < n; i++) {
+            ll next = product;
+            ll nextInverse = inverseProduct;
+
+            product = product * inverse[pos] % MOD;
+            product = product * next % MOD;
+
+            inverseProduct =
+                inverseProduct * window[pos] % MOD;
+
+            inverseProduct =
+                inverseProduct * nextInverse % MOD;
+
+            window[pos] = next;
+            inverse[pos] = nextInverse;
+
+            pos = (pos + 1) % k;
+        }
+
+        return product;
+    }
+};
+```
+
+This approach uses a circular array to maintain the previous k terms without repeatedly shifting elements.
+
+Time Complexity: O(K log MOD + N - K), for n ≥ k.
+
+Auxiliary Space Complexity: O(K)
+
+Since MOD is fixed, the time complexity can also be expressed as O(N).
+
+This approach is useful when n is manageable and k is comparatively large.
+
+**Complexity Analysis:**
+
+Let N represent the required sequence index and K represent the number of initial terms.
+
+Matrix Exponentiation Approach:
+
+Time Complexity: O(K³ log(N - K + 1) + K log MOD), for N ≥ K, with at least one matrix-power iteration.
+
+Constructing the transition matrix requires O(K²) time.
+
+Multiplying two K × K matrices requires O(K³) time.
+
+Binary Matrix Exponentiation performs O(log(N - K + 2)) matrix multiplications.
+
+Calculating the final powers of the K initial elements requires O(K log MOD) time.
+
+Therefore, a precise overall bound is:
+
+Time Complexity: O(K³ log(N - K + 2) + K log MOD)
+
+Since MOD is fixed, this is commonly written as:
+
+Time Complexity: O(K³ log N), for N ≥ 2.
+
+If K is also treated as a small constant, the time complexity becomes O(log N).
+
+Space Complexity: O(K²)
+
+The transition matrix, result matrix, and temporary multiplication matrix each contain K² elements.
+
+Binary Exponentiation is implemented iteratively, so no additional recursive call stack is required.
+
+Final Auxiliary Space Complexity: O(K²)
+
+If N is smaller than K, the answer is returned directly in O(1) time and O(1) auxiliary space.
+
+**Comparison Between Approaches:**
+
+| Property                      | Brute Force                | Optimized Sliding Window | Matrix Exponentiation   |
+| ----------------------------- | -------------------------- | ------------------------ | ----------------------- |
+| Time complexity               | O(NK)                      | O(N + K log MOD)         | O(K³ log N + K log MOD) |
+| Auxiliary space               | O(K) with circular storage | O(K)                     | O(K²)                   |
+| Calculates intermediate terms | Yes                        | Yes                      | No                      |
+| Uses modular inverse          | No                         | Yes                      | No                      |
+| Uses Fermat's Little Theorem  | No                         | Yes                      | Yes                     |
+| Suitable for very large n     | No                         | No                       | Yes, when k is small    |
+| Suitable for large k          | Limited                    | Yes                      | Limited                 |
+
+Matrix Exponentiation is preferable when n is extremely large and k is relatively small.
+
+The optimized Sliding Window approach is preferable when n is manageable but k is large.
+
+**Edge Cases:**
+
+| Initial Array  | n   | Output | Explanation                         |
+| -------------- | --- | ------ | ----------------------------------- |
+| [2,3,4]        | 0   | 2      | First initial term                  |
+| [2,3,4]        | 2   | 4      | Last initial term                   |
+| [2,3,4]        | 3   | 24     | Product of initial terms            |
+| [2,3,4]        | 4   | 288    | Product of previous three terms     |
+| [2,3,4]        | 5   | 27648  | General case                        |
+| [2,3]          | 4   | 108    | Multiplicative Fibonacci sequence   |
+| [5]            | 100 | 5      | Every term equals the previous term |
+| [1,1,1]        | 100 | 1      | Product always remains 1            |
+| [2,0,3]        | 0   | 2      | Initial term returned directly      |
+| [2,0,3]        | 3   | 0      | Product contains zero               |
+| [2,0,3]        | 100 | 0      | All subsequent terms remain zero    |
+| [1000000007,2] | 5   | 0      | Initial element divisible by MOD    |
+
+**Important Points:**
+
+- The sequence uses zero-based indexing.
+- If n is smaller than k, return arr[n] directly after applying modulo.
+- Every subsequent term is the product of the previous k terms.
+- Sequence values can grow extremely quickly.
+- Every term can be represented using powers of the initial array elements.
+- Multiplication of terms results in addition of their exponents.
+- The exponents follow a generalized Fibonacci recurrence.
+- Matrix Exponentiation efficiently calculates these exponents.
+- The transition matrix has ones in its first row and immediately below its main diagonal.
+- The required matrix power is n - k + 1.
+- The first row of the powered matrix contains the required exponents.
+- Initial array elements must be accessed in reverse order.
+- Matrix multiplication must use MOD - 1.
+- Final modular exponentiation must use MOD.
+- Fermat's Little Theorem applies only when the base is not divisible by MOD.
+- If any initial element is divisible by MOD and n ≥ k, return 0.
+- Use long long to prevent intermediate integer overflow.
+- Neither optimized implementation modifies the original input array.
+- The function name `findNthTerm` is assumed because the exact function signature was not provided.
+- The solutions assume n is non-negative and k is at least 1. Since the constraints for n and k were not provided, both the Matrix Exponentiation and optimized Sliding Window approaches are included.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Matrix Exponentiation, Linear Recurrence, Binary Exponentiation, Modular Arithmetic, Fermat's Little Theorem, and Modular Multiplicative Inverse.
+
+The original multiplicative recurrence is:
+
+\\[ F(i)=\prod\_{j=1}^{k}F(i-j) \\]
+
+The main mathematical property is:
+
+\\[ a^x\times a^y=a^{x+y} \\]
+
+The transformed additive recurrence is:
+
+\\[ E(i,j)=\sum\_{t=1}^{k}E(i-t,j) \\]
+
+The required transition matrix power is:
+
+\\[ P=T^{n-k+1} \\]
+
+The main exponent reduction property is:
+
+\\[ a^x\bmod MOD = a^{x\bmod(MOD-1)}\bmod MOD \\]
+
+This property requires a to be nonzero modulo MOD.
+
+The final answer formula is:
+
+\\[ F(n)= \prod\_{i=0}^{k-1} arr[k-1-i]^{P[0][i]} \pmod{MOD} \\]
+
+The main matrix exponentiation operation is:
+
+`Matrix P = matrixPower(T, n - k + 1);`
+
+The main answer calculation is:
+
+`ans = ans * power(arr[k - 1 - i], P[0][i]) % MOD;`
+
+The central observation is that although the original sequence follows a multiplicative recurrence, the exponents of its initial elements follow an additive recurrence.
+
+By converting the multiplicative recurrence into an additive recurrence and applying Matrix Exponentiation, we avoid calculating every intermediate sequence term.
+
+This makes it possible to calculate F(n) in logarithmic time with respect to n when k is fixed.
