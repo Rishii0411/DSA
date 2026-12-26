@@ -1,0 +1,681 @@
+2026-12-26)|PROBLEM (Minimum Number of Deques to Sort an Array)
+Humanized Description of the Problem
+
+You are given an array arr containing distinct integers.
+
+Your task is to distribute these elements among the minimum possible number of deques so that the entire array can eventually be arranged in increasing order.
+
+However, there are some restrictions.
+
+- You must process the elements from left to right.
+- You can insert an element at the beginning or end of an existing deque.
+- You can create a new deque whenever required.
+- Once an element is inserted, you cannot move or remove it.
+- Every deque must contain its elements in increasing order.
+- Concatenating the deques in an appropriate order must produce the completely sorted array.
+
+For example:
+
+arr = [3, 1, 2, 5, 4]
+
+Process 3:
+
+Deque 1 = [3]
+
+Process 1:
+
+Insert 1 at the front.
+
+Deque 1 = [1, 3]
+
+Process 2:
+
+We cannot insert 2 at either end of Deque 1 while maintaining increasing order.
+
+Moreover, creating a separate deque for 2 would not solve the problem because 2 belongs between 1 and 3 in the sorted array.
+
+Therefore, inserting 1 before 3 was not a suitable decision.
+
+Instead, we can construct the deques as follows:
+
+Deque 1 = [3]
+
+Deque 2 = [1, 2]
+
+Deque 3 = [4, 5]
+
+Now arrange the deques in the following order:
+
+Deque 2 + Deque 1 + Deque 3
+
+Result = [1, 2, 3, 4, 5]
+
+However, we can achieve an even better arrangement:
+
+Deque 1 = [1, 2]
+
+Deque 2 = [3, 4, 5]
+
+This is possible by processing 3 into Deque 2, then 1 and 2 into Deque 1, then inserting 5 at the back of Deque 2.
+
+But inserting 4 afterward would require inserting it between 3 and 5, which is not allowed.
+
+Instead, the optimal arrangement is:
+
+Deque 1 = [1, 2, 3] is impossible because 2 arrives after both 1 and 3.
+
+Deque 1 = [1, 2]
+
+Deque 2 = [3]
+
+Deque 3 = [4, 5]
+
+Final Answer: 3
+
+The important observation is that maintaining increasing order inside individual deques is not sufficient. Each deque must also represent a contiguous segment of the completely sorted array.
+
+Question:
+
+Given an array arr[] of distinct integers, find the minimum number of deques required to arrange the elements in increasing order.
+
+- Process the elements from left to right.
+- Each element must be inserted at either the front or the back of any existing deque, or into a new empty deque.
+- Once inserted, an element cannot be moved or removed.
+- After processing all elements, each deque must contain its elements in increasing order.
+- The deques can be arranged in some order such that concatenating them gives the sorted array.
+
+Approach:
+
+We can efficiently solve this problem using Sorting, Rank Compression, and a Greedy Algorithm.
+
+1\. Understand the structure of the final deques.
+
+&#x20;  Consider the sorted array:
+
+&#x20;  [1, 2, 3, 4, 5, 6]
+
+&#x20;  A valid arrangement of deques could be:
+
+&#x20;  Deque 1 = [1, 2]
+
+&#x20;  Deque 2 = [3, 4, 5]
+
+&#x20;  Deque 3 = [6]
+
+&#x20;  Concatenating these deques produces the sorted array.
+
+&#x20;  However, the following arrangement is invalid:
+
+&#x20;  Deque 1 = [1, 3, 5]
+
+&#x20;  Deque 2 = [2, 4, 6]
+
+&#x20;  Although both deques are individually sorted, no ordering of these deques produces the completely sorted array.
+
+&#x20;  Therefore, every deque must contain a contiguous segment of the sorted array.
+
+2\. Store the original positions of the elements.
+
+&#x20;  Consider:
+
+&#x20;  arr = [3, 1, 2, 5, 4]
+
+&#x20;  The original positions are:
+
+| Element | Original Index |
+| ------- | -------------- |
+| 3       | 0              |
+| 1       | 1              |
+| 2       | 2              |
+| 5       | 3              |
+| 4       | 4              |
+
+&#x20;  Create an array of pairs containing:
+
+
+
+&#x20;  After sorting these pairs according to their values:
+
+| Sorted Element | Original Index |
+| -------------- | -------------- |
+| 1              | 1              |
+| 2              | 2              |
+| 3              | 0              |
+| 4              | 4              |
+| 5              | 3              |
+
+&#x20;  The original index sequence becomes:
+
+&#x20;  pos = [1, 2, 0, 4, 3]
+
+&#x20;  These positions tell us the order in which the sorted elements originally arrived.
+
+3\. Understand when a sorted segment can be constructed using one deque.
+
+&#x20;  Consider a sorted segment:
+
+&#x20;  [1, 2, 3, 4, 5]
+
+&#x20;  Suppose its elements arrive in the following order:
+
+&#x20;  [3, 2, 4, 1, 5]
+
+&#x20;  Process them:
+
+- Insert 3: [3]
+- Insert 2 at the front: [2, 3]
+- Insert 4 at the back: [2, 3, 4]
+- Insert 1 at the front: [1, 2, 3, 4]
+- Insert 5 at the back: [1, 2, 3, 4, 5]
+
+&#x20;  Therefore, this entire segment can be constructed using one deque.
+
+&#x20;  Its original index sequence, when viewed in sorted element order, is:
+
+&#x20;  pos = [3, 1, 0, 2, 4]
+
+&#x20;  Notice that the indices first decrease and then increase.
+
+3 > 1 > 0 < 2 < 4
+
+This forms a valley-shaped sequence.
+
+4. Understand the valley-shaped property.
+
+   A segment can be constructed using one deque if its original indices follow this pattern:
+
+   Strictly decreasing, followed by strictly increasing.
+
+   Either part may be empty.
+
+   Valid examples:
+   - [5, 4, 3, 2, 1]
+   - [1, 2, 3, 4, 5]
+   - [5, 3, 1, 2, 4]
+   - [3, 1, 4, 6]
+
+   Invalid examples:
+   - [1, 3, 2]
+   - [2, 5, 1]
+   - [4, 2, 5, 3]
+
+   The smallest original index represents the element that arrives first and is initially inserted into the deque.
+
+   Elements smaller than this first element must arrive in decreasing value order because they are inserted at the front.
+
+   Elements greater than this first element must arrive in increasing value order because they are inserted at the back.
+
+   Therefore, the original indices must decrease toward the first inserted element and increase afterward.
+5. Identify when a new deque is required.
+
+   While traversing the original indices in sorted value order, maintain a Boolean variable:
+
+   `bool increasing = false;`
+
+   This variable indicates whether the current segment has entered its increasing phase.
+
+   Initially, the segment is allowed to decrease.
+
+   Whenever:
+
+   `pos[i] > pos[i - 1]`
+
+   The current segment enters its increasing phase.
+
+   However, if the indices start decreasing after the increasing phase has already started, the valley-shaped property is violated.
+
+   Therefore, we must start a new deque.
+6. Apply the greedy strategy.
+
+   Start with one deque for the first element.
+
+   Traverse the original index sequence from left to right.
+
+   For each adjacent pair, there are three situations.
+
+   Case 1: The current index is greater than the previous index.
+
+   The sequence is increasing.
+
+   Set:
+
+   `increasing = true;`
+
+   Case 2: The current index is smaller than the previous index, and the segment has not entered its increasing phase.
+
+   Continue the decreasing phase of the current segment.
+
+   Case 3: The current index is smaller than the previous index, but the segment has already entered its increasing phase.
+
+   The current segment would contain an increasing-to-decreasing transition.
+
+   This violates the valley-shaped property.
+
+   Therefore:
+
+   `ans++;`
+
+   Reset the phase:
+
+   `increasing = false;`
+
+   The current element becomes the first element of a new segment.
+7. Return the minimum number of deques.
+
+   After processing the entire sorted index sequence, ans represents the minimum number of valley-shaped segments.
+
+   Since each valley-shaped segment corresponds to exactly one valid deque, ans is the required minimum number of deques.
+
+Solution:
+
+```
+class Solution {
+public:
+    int minDeques(vector<int>& arr) {
+        int n = arr.size();
+
+        if (n == 0) return 0;
+
+        vector<pair<int, int>> v;
+
+        for (int i = 0; i < n; i++) {
+            v.push_back({arr[i], i});
+        }
+
+        sort(v.begin(), v.end());
+
+        int ans = 1;
+        bool increasing = false;
+
+        for (int i = 1; i < n; i++) {
+            if (v[i].second > v[i - 1].second) {
+                increasing = true;
+            } else if (increasing) {
+                ans++;
+                increasing = false;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+arr = [3, 1, 2, 5, 4]
+
+Step 1: Store elements with their original indices.
+
+v = [(3,0), (1,1), (2,2), (5,3), (4,4)]
+
+Step 2: Sort the pairs.
+
+v = [(1,1), (2,2), (3,0), (4,4), (5,3)]
+
+Original index sequence:
+
+pos = [1, 2, 0, 4, 3]
+
+Initially:
+
+ans = 1
+
+increasing = false
+
+Step 3: Compare indices 1 and 2.
+
+2 > 1
+
+The sequence is increasing.
+
+increasing = true
+
+Current segment = [1, 2]
+
+ans = 1
+
+Step 4: Compare indices 2 and 0.
+
+0 is smaller than 2.
+
+However, the current segment has already entered its increasing phase.
+
+Therefore, start a new deque.
+
+ans = 2
+
+increasing = false
+
+Segments:
+
+[1, 2] | [0]
+
+Step 5: Compare indices 0 and 4.
+
+4 > 0
+
+The current segment enters its increasing phase.
+
+increasing = true
+
+Segments:
+
+[1, 2] | [0, 4]
+
+ans = 2
+
+Step 6: Compare indices 4 and 3.
+
+3 is smaller than 4.
+
+Since the current segment is already increasing, start another deque.
+
+ans = 3
+
+increasing = false
+
+Final segments:
+
+[1, 2] | [0, 4] | [3]
+
+Corresponding sorted elements:
+
+Deque 1 = [1, 2]
+
+Deque 2 = [3, 4]
+
+Deque 3 = [5]
+
+Concatenating these deques produces:
+
+[1, 2, 3, 4, 5]
+
+Final Answer: 3
+
+**Complete Execution:**
+
+| Sorted Element | Original Index | Decision          | Deque Count |
+| -------------- | -------------- | ----------------- | ----------- |
+| 1              | 1              | Start first deque | 1           |
+| 2              | 2              | Increasing phase  | 1           |
+| 3              | 0              | Start new deque   | 2           |
+| 4              | 4              | Increasing phase  | 2           |
+| 5              | 3              | Start new deque   | 3           |
+
+**Understanding the Valley-Shaped Property:**
+
+Consider:
+
+arr = [4, 3, 5, 2, 6, 1, 7]
+
+After sorting the elements and retrieving their original positions:
+
+| Sorted Element | Original Index |
+| -------------- | -------------- |
+| 1              | 5              |
+| 2              | 3              |
+| 3              | 1              |
+| 4              | 0              |
+| 5              | 2              |
+| 6              | 4              |
+| 7              | 6              |
+
+Original index sequence:
+
+[5, 3, 1, 0, 2, 4, 6]
+
+The sequence first decreases:
+
+5, 3, 1, 0
+
+Then increases:
+
+0, 2, 4, 6
+
+Therefore, the entire sequence satisfies the valley-shaped property.
+
+We can construct the array using a single deque.
+
+| Incoming Element | Operation         | Deque           |
+| ---------------- | ----------------- | --------------- |
+| 4                | Initial insertion | [4]             |
+| 3                | Push front        | [3,4]           |
+| 5                | Push back         | [3,4,5]         |
+| 2                | Push front        | [2,3,4,5]       |
+| 6                | Push back         | [2,3,4,5,6]     |
+| 1                | Push front        | [1,2,3,4,5,6]   |
+| 7                | Push back         | [1,2,3,4,5,6,7] |
+
+Final Answer: 1
+
+**Why Is an Increasing-to-Decreasing Transition Invalid?**
+
+Consider three sorted elements:
+
+[10, 20, 30]
+
+Their original indices are:
+
+[0, 2, 1]
+
+This means the elements arrive in the following order:
+
+[10, 30, 20]
+
+Process 10:
+
+Deque = [10]
+
+Process 30:
+
+Deque = [10, 30]
+
+Process 20:
+
+We have two possible insertion positions.
+
+Insert at the front:
+
+[20, 10, 30]
+
+This is not increasing.
+
+Insert at the back:
+
+[10, 30, 20]
+
+This is also not increasing.
+
+The only correct position for 20 is between 10 and 30, but middle insertion is not allowed.
+
+Therefore, these three elements cannot belong to the same deque.
+
+The original index sequence:
+
+[0, 2, 1]
+
+Contains an increasing-to-decreasing transition.
+
+Such a transition creates a peak, which is not allowed inside a valid deque segment.
+
+**Why Does the Greedy Algorithm Guarantee the Minimum Answer?**
+
+Every valid deque corresponds to a contiguous segment of the sorted array whose original indices form a valley-shaped sequence.
+
+The greedy algorithm extends the current segment as far as possible without violating this property.
+
+Whenever an increasing-to-decreasing transition occurs, the current segment cannot be extended further.
+
+The valley-shaped property is also hereditary, meaning that every contiguous subsegment of a valid valley-shaped segment is itself valid.
+
+Suppose an optimal solution ends its first segment earlier than the greedy algorithm.
+
+We can extend that first segment to the greedy boundary and remove the newly included elements from the subsequent segments.
+
+Any remaining portions of those segments are still valid because they are contiguous subsegments of valid segments.
+
+Therefore, extending the first segment to the greedy boundary cannot increase the total number of required segments.
+
+Applying the same reasoning to every subsequent segment proves that choosing the longest valid segment at every step produces the minimum possible number of deques.
+
+**Alternative Approach: Using Rank Compression and Original Positions**
+
+Instead of sorting pairs, we can create a sorted copy of the original array and use a Hash Map to retrieve the original position of every element.
+
+Since all elements are distinct, each element corresponds to exactly one original index.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int minDeques(vector<int>& arr) {
+        int n = arr.size();
+
+        if (n == 0) return 0;
+
+        unordered_map<int, int> pos;
+
+        for (int i = 0; i < n; i++) {
+            pos[arr[i]] = i;
+        }
+
+        vector<int> sorted = arr;
+
+        sort(sorted.begin(), sorted.end());
+
+        int ans = 1;
+        bool increasing = false;
+
+        for (int i = 1; i < n; i++) {
+            int prev = pos[sorted[i - 1]];
+            int curr = pos[sorted[i]];
+
+            if (curr > prev) {
+                increasing = true;
+            } else if (increasing) {
+                ans++;
+                increasing = false;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+This approach follows the same greedy strategy but uses a Hash Map instead of storing element-index pairs.
+
+The pair-based implementation is preferable because it avoids additional hash lookups and has a guaranteed O(N log N) time complexity.
+
+**Complexity Analysis:**
+
+Let N represent the number of elements in the array.
+
+Time Complexity: O(N log N)
+
+Creating the element-index pairs requires O(N) time.
+
+Sorting the pairs requires O(N log N) time.
+
+Traversing the sorted pairs requires O(N) time.
+
+Therefore:
+
+Total Time Complexity = O(N) + O(N log N) + O(N)
+
+Final Time Complexity: O(N log N)
+
+Space Complexity: O(N)
+
+The vector of pairs stores N elements along with their original indices.
+
+The remaining variables require constant space.
+
+Final Auxiliary Space Complexity: O(N)
+
+The Hash Map approach also requires O(N) auxiliary space and O(N log N) expected time.
+
+**Edge Cases:**
+
+| Input Array     | Output | Explanation                          |
+| --------------- | ------ | ------------------------------------ |
+| [5]             | 1      | Single element                       |
+| [1,2,3,4,5]     | 1      | All elements inserted at the back    |
+| [5,4,3,2,1]     | 1      | All elements inserted at the front   |
+| [3,2,4,1,5]     | 1      | Valid front and back insertions      |
+| [1,3,2]         | 2      | Middle insertion would be required   |
+| [3,1,2]         | 2      | Cannot insert 2 between 1 and 3      |
+| [3,1,2,5,4]     | 3      | Multiple invalid transitions         |
+| [10,30,20]      | 2      | Increasing-to-decreasing transition  |
+| [4,3,5,2,6,1,7] | 1      | Entire sequence forms a valley       |
+| [-3,-1,-2]      | 2      | Negative integers are also supported |
+| []              | 0      | No elements to process               |
+
+**Why Don't We Actually Need a Deque?**
+
+Although the problem asks for the minimum number of deques, it does not require returning the actual deques.
+
+We only need to determine how many valid segments are required.
+
+By examining the original positions of the elements in sorted order, we can mathematically determine whether a segment can be constructed using a deque.
+
+Therefore, explicitly creating and maintaining deque objects is unnecessary.
+
+This makes the implementation simpler while preserving all the insertion restrictions.
+
+**Important Points:**
+
+- The original array contains distinct integers.
+- Elements must be processed in their original left-to-right order.
+- Insertion is allowed only at the front or back of a deque.
+- Middle insertion is not allowed.
+- Individually sorted deques are not sufficient.
+- Concatenating the deques must produce the completely sorted array.
+- Every deque must represent a contiguous segment of the sorted array.
+- Store the original positions before sorting.
+- A valid deque segment has a valley-shaped original index sequence.
+- The sequence can decrease and then increase.
+- A completely increasing or decreasing sequence is also valid.
+- An increasing-to-decreasing transition inside a segment is invalid.
+- Start a new deque whenever such a transition occurs.
+- Reset the increasing phase whenever a new deque is created.
+- Actual deque objects are not required because only the minimum count is requested.
+- The original input array remains unchanged.
+- The function name `minDeques` is assumed because the exact function signature was not provided.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Greedy Algorithm, Sorting, Original Index Tracking, Valley-Shaped Sequences, and Contiguous Segment Partitioning.
+
+The main element-index storage operation is:
+
+`v.push_back({arr[i], i});`
+
+The main sorting operation is:
+
+`sort(v.begin(), v.end());`
+
+The main phase-tracking variable is:
+
+`bool increasing = false;`
+
+The main increasing-phase condition is:
+
+`if (v[i].second > v[i - 1].second)`
+
+The main new deque condition is:
+
+```
+else if (increasing) {
+    ans++;
+    increasing = false;
+}
+```
+
+The central observation is that a sorted segment can be constructed using one deque if and only if its original index sequence is first decreasing and then increasing.
+
+By transforming the original problem into finding the minimum number of valley-shaped contiguous segments, we avoid complicated deque simulations and solve the problem in O(N log N) time with O(N) auxiliary space.
