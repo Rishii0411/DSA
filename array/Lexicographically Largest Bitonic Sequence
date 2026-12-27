@@ -1,0 +1,647 @@
+2026-12-27|Lexicographically Largest Bitonic Sequence
+
+
+Question:
+Given three integers n, l and r, construct the lexicographically largest bitonic sequence of length n such that every element lies within the range [l, r] (inclusive).
+
+- A bitonic sequence is a sequence that first strictly increases and then strictly decreases, with exactly one peak element.
+- Both the strictly increasing and strictly decreasing parts must contain at least two elements each, including the common peak element.
+
+If no such sequence can be constructed, return [-1].
+
+Approach:
+
+We can efficiently solve this problem using a Greedy Algorithm and some mathematical observations.
+
+1. Understand the minimum possible length.
+
+   A valid bitonic sequence must contain at least one element before the peak and at least one element after the peak.
+
+   The smallest possible bitonic sequence has the following structure:
+
+   [smaller element, peak element, smaller element]
+
+   For example:
+
+   [1, 2, 1]
+
+   Therefore, the minimum possible length is 3.
+
+   If n is smaller than 3, return [-1].
+2. Calculate the number of available distinct values.
+
+   Every element must lie within the inclusive range [l, r].
+
+   Therefore, the number of available distinct values is:
+
+   `int range = r - l + 1;`
+
+   For example:
+
+   l = 2
+
+   r = 5
+
+   Available values = [2, 3, 4, 5]
+
+   Total available values = 4.
+3. Calculate the maximum possible bitonic sequence length.
+
+   To construct the longest possible bitonic sequence, we can use every available value in increasing order and then every smaller value in decreasing order.
+
+   For example:
+
+   l = 2
+
+   r = 5
+
+   Maximum-length bitonic sequence:
+
+   [2, 3, 4, 5, 4, 3, 2]
+
+   Increasing part = [2, 3, 4, 5]
+
+   Decreasing part = [5, 4, 3, 2]
+
+   Both parts contain four elements, but the peak element is shared.
+
+   Therefore:
+
+   Maximum length = 4 + 4 - 1
+
+   \= 7
+
+   The general formula is:
+
+   \\[\
+   \text{Maximum Length}=2(r-l+1)-1\
+   \\]
+
+   Simplifying:
+
+   \\[\
+   \text{Maximum Length}=2(r-l)+1\
+   \\]
+
+   If n exceeds this maximum length, constructing a valid sequence is impossible.
+
+   Therefore, return [-1].
+4. Choose the largest possible peak element.
+
+   Since we want the lexicographically largest sequence, choosing the maximum available value r as the peak is optimal.
+
+   A larger peak allows us to choose larger elements before and after it.
+
+   Therefore:
+
+   `peak = r;`
+
+   For example, if l = 1 and r = 5, the peak should be 5.
+5. Understand why the increasing part should be as short as possible.
+
+   Consider:
+
+   n = 5
+
+   l = 1
+
+   r = 5
+
+   Possible sequences:
+
+   [2, 3, 4, 5, 4]
+
+   [3, 4, 5, 4, 3]
+
+   [4, 5, 4, 3, 2]
+
+   The third sequence is lexicographically largest because it starts with 4.
+
+   The more elements we place before the peak, the smaller the first element must become.
+
+   Therefore, to maximize the first element, we should minimize the number of elements before the peak.
+
+   However, the increasing part must contain at least two elements, including the peak.
+
+   This means we must place at least one element before the peak.
+6. Calculate the maximum number of elements after the peak.
+
+   Since the peak is r, the decreasing part can contain:
+
+   r - 1, r - 2, r - 3, ..., l
+
+   Therefore, the maximum number of elements strictly after the peak is:
+
+   `r - l`
+
+   For example:
+
+   l = 2
+
+   r = 5
+
+   Elements after the peak can be:
+
+   [4, 3, 2]
+
+   Maximum number of elements after the peak = 3.
+7. Calculate the minimum number of elements before the peak.
+
+   Let leftCount represent the number of elements strictly before the peak.
+
+   Let rightCount represent the number of elements strictly after the peak.
+
+   Since the total sequence length must be n:
+
+   \\[\
+   leftCount+1+rightCount=n\
+   \\]
+
+   Rearranging:
+
+   \\[\
+   leftCount=n-1-rightCount\
+   \\]
+
+   The maximum possible value of rightCount is r - l.
+
+   Therefore:
+
+   \\[\
+   leftCount\geq n-1-(r-l)\
+   \\]
+
+   Additionally, there must be at least one element before the peak.
+
+   Combining both conditions:
+
+   \\[\
+   leftCount=\max(1,n-1-(r-l))\
+   \\]
+
+   In C++:
+
+   `int leftCount = max(1, n - 1 - (r - l));`
+
+   This gives the minimum number of elements required before the peak.
+8. Calculate the first element of the sequence.
+
+   We need leftCount strictly increasing elements before the peak r.
+
+   To make these elements as large as possible, choose consecutive integers immediately below r.
+
+   Therefore, the first element is:
+
+   `int start = r - leftCount;`
+
+   For example:
+
+   r = 7
+
+   leftCount = 3
+
+   start = 7 - 3 = 4
+
+   Increasing part, including the peak:
+
+   [4, 5, 6, 7]
+
+   Choosing consecutive integers ensures that every position contains the largest possible value while maintaining strict increasing order.
+9. Construct the increasing part.
+
+   Starting from start, insert every integer until r is reached.
+   ```
+   for (int x = start; x <= r; x++) {
+       ans.push_back(x);
+   }
+   ```
+   This constructs the increasing part and includes the peak exactly once.
+10. Construct the decreasing part.
+
+    After inserting the peak, start from r - 1 and continue inserting decreasing integers until the sequence contains exactly n elements.
+    ```
+    for (int x = r - 1; ans.size() < n; x--) {
+        ans.push_back(x);
+    }
+    ```
+    We choose consecutive decreasing integers because they maximize every subsequent position lexicographically.
+
+    The earlier feasibility check and the calculation of leftCount guarantee that no inserted value falls below l.
+11. Return the constructed sequence.
+
+    After constructing both parts, the resulting vector contains exactly n elements and represents the lexicographically largest valid bitonic sequence.
+
+Solution:
+
+```
+class Solution {
+public:
+    vector<int> largestBitonic(int n, int l, int r) {
+        long long d = 1LL * r - l;
+
+        if (n < 3 || n > 2 * d + 1) {
+            return {-1};
+        }
+
+        int leftCount = max(1LL, n - 1LL - d);
+
+        long long start = 1LL * r - leftCount;
+
+        vector<int> ans;
+        ans.reserve(n);
+
+        for (long long x = start; x <= r; x++) {
+            ans.push_back(x);
+        }
+
+        for (long long x = 1LL * r - 1;
+             ans.size() < n; x--) {
+            ans.push_back(x);
+        }
+
+        return ans;
+    }
+};
+```
+
+Dry Run 1:
+
+Consider:
+
+n = 5
+
+l = 1
+
+r = 5
+
+Step 1: Calculate the difference.
+
+d = r - l
+
+\= 5 - 1
+
+\= 4
+
+Step 2: Calculate the maximum possible length.
+
+Maximum length = 2 × d + 1
+
+\= 2 × 4 + 1
+
+\= 9
+
+Since n = 5 lies between 3 and 9, constructing a valid sequence is possible.
+
+Step 3: Calculate leftCount.
+
+leftCount = max(1, n - 1 - d)
+
+\= max(1, 5 - 1 - 4)
+
+\= max(1, 0)
+
+\= 1
+
+Step 4: Calculate the starting element.
+
+start = r - leftCount
+
+\= 5 - 1
+
+\= 4
+
+Step 5: Construct the increasing part.
+
+ans = [4, 5]
+
+Step 6: Construct the decreasing part.
+
+Insert 4:
+
+ans = [4, 5, 4]
+
+Insert 3:
+
+ans = [4, 5, 4, 3]
+
+Insert 2:
+
+ans = [4, 5, 4, 3, 2]
+
+The sequence now contains exactly five elements.
+
+Final Answer: [4, 5, 4, 3, 2]
+
+Dry Run 2:
+
+Consider a case where we cannot construct the sequence using only one element before the peak.
+
+n = 8
+
+l = 1
+
+r = 5
+
+Step 1: Calculate d.
+
+d = 5 - 1 = 4
+
+Step 2: Calculate the maximum possible length.
+
+Maximum length = 2 × 4 + 1 = 9
+
+Since 8 is less than or equal to 9, a valid sequence exists.
+
+Step 3: Calculate leftCount.
+
+leftCount = max(1, 8 - 1 - 4)
+
+\= max(1, 3)
+
+\= 3
+
+We need at least three elements before the peak.
+
+Step 4: Calculate start.
+
+start = 5 - 3
+
+\= 2
+
+Step 5: Construct the increasing part.
+
+ans = [2, 3, 4, 5]
+
+Step 6: Construct the decreasing part.
+
+ans = [2, 3, 4, 5, 4, 3, 2, 1]
+
+Final Answer: [2, 3, 4, 5, 4, 3, 2, 1]
+
+Why can't we start with 3?
+
+If we start with 3, the longest possible bitonic sequence is:
+
+[3, 4, 5, 4, 3, 2, 1]
+
+Length = 7
+
+However, the required length is 8.
+
+Therefore, starting with 3 is impossible, and 2 is the largest feasible starting value.
+
+Dry Run 3: Impossible Case
+
+Consider:
+
+n = 8
+
+l = 2
+
+r = 5
+
+Available values:
+
+[2, 3, 4, 5]
+
+Maximum possible bitonic sequence:
+
+[2, 3, 4, 5, 4, 3, 2]
+
+Maximum length = 7
+
+Using the formula:
+
+Maximum length = 2 × (5 - 2) + 1
+
+\= 7
+
+Since the required length is 8, constructing such a sequence is impossible.
+
+Final Answer: [-1]
+
+**Understanding Lexicographical Order:**
+
+Lexicographical order compares two sequences from left to right.
+
+At the first position where the sequences differ, the sequence containing the larger element is considered lexicographically larger.
+
+For example:
+
+Sequence A = [4, 5, 4, 3]
+
+Sequence B = [3, 4, 5, 4]
+
+Comparing their first elements:
+
+4 > 3
+
+Therefore, Sequence A is lexicographically larger.
+
+Now consider:
+
+Sequence A = [4, 5, 4, 3]
+
+Sequence B = [4, 5, 3, 2]
+
+The first two elements are equal.
+
+At index 2:
+
+4 > 3
+
+Therefore, Sequence A is lexicographically larger.
+
+This is why our algorithm first maximizes the starting element and then chooses the largest feasible value at every subsequent position.
+
+**Why Does the Greedy Algorithm Guarantee the Correct Answer?**
+
+Suppose a valid bitonic sequence contains a elements before its peak and b elements after its peak.
+
+Then:
+
+\\[ a+b+1=n \\]
+
+Since the peak cannot exceed r and the minimum allowed value is l, there can be at most r - l elements after the peak.
+
+Therefore:
+
+\\[ b\leq r-l \\]
+
+Substituting into the length equation:
+
+\\[ a\geq n-1-(r-l) \\]
+
+Since at least one element must appear before the peak:
+
+\\[ a\geq\max(1,n-1-(r-l)) \\]
+
+Now, if the first element is x, the sequence needs at least a strictly increasing steps to reach the peak.
+
+Since the peak cannot exceed r:
+
+\\[ x+a\leq r \\]
+
+Therefore:
+
+\\[ x\leq r-a \\]
+
+To maximize x, we must minimize a.
+
+Our algorithm chooses the smallest feasible value of a and constructs the first element as:
+
+\\[ x=r-a \\]
+
+This is the largest possible starting element of any valid sequence.
+
+Once this starting element is fixed, the increasing part must use consecutive integers until it reaches r. Skipping any integer would leave insufficient space for the required increasing elements.
+
+After reaching the peak, choosing r - 1, r - 2, and so on gives the largest possible decreasing part.
+
+Therefore, no other valid sequence can be lexicographically larger than the sequence constructed by our algorithm.
+
+**Why Are Repeated Elements Allowed?**
+
+The problem requires both parts to be strictly monotonic individually. It does not require every element in the entire sequence to be distinct.
+
+For example:
+
+[2, 3, 4, 3, 2]
+
+Increasing part:
+
+[2, 3, 4]
+
+Decreasing part:
+
+[4, 3, 2]
+
+Both parts satisfy strict monotonicity.
+
+Although 2 and 3 appear twice in the entire sequence, the sequence is still valid.
+
+Only the peak element appears exactly once.
+
+This is why the maximum possible length is:
+
+`2 * (r - l) + 1`
+
+Instead of:
+
+`r - l + 1`
+
+**Complexity Analysis:**
+
+Let N represent the required length of the bitonic sequence.
+
+Time Complexity: O(N)
+
+Checking whether a valid sequence exists requires O(1) time.
+
+Calculating the number of elements before the peak requires O(1) time.
+
+Calculating the starting element requires O(1) time.
+
+Constructing the increasing and decreasing parts requires exactly N insertions in total.
+
+Therefore:
+
+Final Time Complexity: O(N)
+
+Space Complexity: O(1) auxiliary space.
+
+Apart from the result vector, we only maintain a few integer variables.
+
+The result vector contains exactly N elements.
+
+Therefore:
+
+Auxiliary Space Complexity: O(1)
+
+Space Complexity Including Output: O(N)
+
+If constructing the sequence is impossible, the algorithm returns [-1] in O(1) time and space.
+
+The O(N) time complexity is optimal because returning a sequence of N elements itself requires O(N) time.
+
+**Edge Cases:**
+
+| n  | l  | r   | Output              |
+| -- | -- | --- | ------------------- |
+| 1  | 1  | 5   | [-1]                |
+| 2  | 1  | 5   | [-1]                |
+| 3  | 1  | 5   | [4,5,4]             |
+| 3  | 1  | 2   | [1,2,1]             |
+| 4  | 1  | 2   | [-1]                |
+| 5  | 1  | 5   | [4,5,4,3,2]         |
+| 6  | 1  | 5   | [4,5,4,3,2,1]       |
+| 7  | 1  | 5   | [3,4,5,4,3,2,1]     |
+| 8  | 1  | 5   | [2,3,4,5,4,3,2,1]   |
+| 9  | 1  | 5   | [1,2,3,4,5,4,3,2,1] |
+| 10 | 1  | 5   | [-1]                |
+| 3  | 5  | 5   | [-1]                |
+| 5  | -3 | 0   | [-1,0,-1,-2,-3]     |
+| 3  | 99 | 100 | [99,100,99]         |
+
+**Important Points:**
+
+- The minimum possible bitonic sequence length is 3.
+- Every element must lie within the inclusive range [l, r].
+- Both the increasing and decreasing parts must be strictly monotonic.
+- Both parts must contain at least two elements, including the common peak.
+- Elements may appear in both the increasing and decreasing parts.
+- The maximum possible sequence length is 2 × (r - l) + 1.
+- Choosing r as the peak is optimal.
+- The number of elements before the peak should be minimized.
+- The decreasing part can contain at most r - l elements after the peak.
+- The first element should be as large as possible.
+- Consecutive increasing integers maximize the increasing part.
+- Consecutive decreasing integers maximize the decreasing part.
+- Sorting, Dynamic Programming, and Backtracking are unnecessary.
+- Use long long for range calculations to avoid integer overflow.
+- The function name `largestBitonic` is assumed because the exact function signature was not provided. The solution assumes that l is less than or equal to r.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Greedy Algorithm, Lexicographical Order, Bitonic Sequence Construction, Mathematical Feasibility, and Boundary Optimization.
+
+The maximum possible length formula is:
+
+\\[ \boxed{\text{Maximum Length}=2(r-l)+1} \\]
+
+The main feasibility condition is:
+
+`if (n < 3 || n > 2 * d + 1) return {-1};`
+
+The minimum number of elements before the peak is:
+
+\\[ \boxed{leftCount=\max(1,n-1-(r-l))} \\]
+
+The largest feasible starting element is:
+
+\\[ \boxed{start=r-leftCount} \\]
+
+The peak element is:
+
+`peak = r;`
+
+The increasing part construction is:
+
+```
+for (long long x = start; x <= r; x++) {
+    ans.push_back(x);
+}
+```
+
+The decreasing part construction is:
+
+```
+for (long long x = 1LL * r - 1;
+     ans.size() < n; x--) {
+    ans.push_back(x);
+}
+```
+
+The central observation is that maximizing the first element requires minimizing the number of elements before the peak.
+
+By selecting the largest possible peak, calculating the minimum required increasing length, and filling both parts with consecutive integers, we construct the lexicographically largest valid bitonic sequence in optimal O(N) time with O(1) auxiliary space.
