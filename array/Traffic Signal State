@@ -1,0 +1,382 @@
+2026-12-27|Traffic Signal State
+
+Question:
+
+You are given an integer timer representing the remaining time (in seconds) on a traffic signal.
+
+The signal follows these rules:
+
+- If timer == 0, the signal is "Green".
+- If timer == 30, the signal is "Orange".
+- If 30 < timer ≤ 90, the signal is "Red".
+
+Return the current state of the signal. If none of the above conditions are met, return "Invalid".
+
+Approach:
+
+We can efficiently solve this problem using simple conditional statements.
+
+1. Check whether the signal is Green.
+
+   According to the question, the traffic signal is Green only when the timer is exactly 0.
+
+   Therefore, check:
+
+   `if (timer == 0)`
+
+   If this condition is true, return "Green".
+2. Check whether the signal is Orange.
+
+   The traffic signal is Orange only when the timer is exactly 30.
+
+   Therefore, check:
+
+   `if (timer == 30)`
+
+   If this condition is true, return "Orange".
+3. Check whether the signal is Red.
+
+   The traffic signal is Red when the timer satisfies both of the following conditions:
+   - The timer must be greater than 30.
+   - The timer must be less than or equal to 90.
+
+   We can combine these conditions using the logical AND operator.
+
+   `if (timer > 30 && timer <= 90)`
+
+   If both conditions are true, return "Red".
+
+   The valid timer values for the Red signal are integers from 31 to 90, inclusive.
+4. Handle invalid timer values.
+
+   If none of the previous conditions are satisfied, the timer does not represent a valid traffic signal state according to the given rules.
+
+   Invalid timer values include:
+   - Negative integers.
+   - Integers between 1 and 29.
+   - Integers greater than 90.
+
+   Therefore, return "Invalid".
+5. Return the corresponding signal state.
+
+   Since every valid condition directly returns its corresponding string, no additional processing is required.
+
+Solution:
+
+```
+class Solution {
+public:
+    string trafficSignal(int timer) {
+        if (timer == 0) {
+            return "Green";
+        }
+
+        if (timer == 30) {
+            return "Orange";
+        }
+
+        if (timer > 30 && timer <= 90) {
+            return "Red";
+        }
+
+        return "Invalid";
+    }
+};
+```
+
+**Dry Run 1: Green Signal**
+
+Consider:
+
+timer = 0
+
+Step 1: Check whether timer == 0.
+
+0 == 0 is true.
+
+Therefore, return "Green".
+
+The remaining conditions are not evaluated because the function has already returned the answer.
+
+Final Answer: "Green"
+
+**Dry Run 2: Orange Signal**
+
+Consider:
+
+timer = 30
+
+Step 1: Check whether timer == 0.
+
+30 == 0 is false.
+
+Step 2: Check whether timer == 30.
+
+30 == 30 is true.
+
+Therefore, return "Orange".
+
+Final Answer: "Orange"
+
+**Dry Run 3: Red Signal**
+
+Consider:
+
+timer = 65
+
+Step 1: Check whether timer == 0.
+
+65 == 0 is false.
+
+Step 2: Check whether timer == 30.
+
+65 == 30 is false.
+
+Step 3: Check whether timer > 30 and timer ≤ 90.
+
+65 > 30 is true.
+
+65 ≤ 90 is true.
+
+Since both conditions are true, return "Red".
+
+Final Answer: "Red"
+
+**Dry Run 4: Invalid Signal**
+
+Consider:
+
+timer = 20
+
+Step 1: Check whether timer == 0.
+
+20 == 0 is false.
+
+Step 2: Check whether timer == 30.
+
+20 == 30 is false.
+
+Step 3: Check whether timer > 30 and timer ≤ 90.
+
+20 > 30 is false.
+
+Therefore, the Red signal condition is also false.
+
+Since none of the conditions are satisfied, return "Invalid".
+
+Final Answer: "Invalid"
+
+**Understanding the Logical AND Operator:**
+
+The logical AND operator is represented by `&&` in C++.
+
+It returns true only when both conditions are true.
+
+| Condition 1 | Condition 2 | Result |
+| ----------- | ----------- | ------ |
+| True        | True        | True   |
+| True        | False       | False  |
+| False       | True        | False  |
+| False       | False       | False  |
+
+In this problem, we use:
+
+`timer > 30 && timer <= 90`
+
+For example:
+
+| Timer | timer > 30 | timer ≤ 90 | Result |
+| ----- | ---------- | ---------- | ------ |
+| 20    | False      | True       | False  |
+| 30    | False      | True       | False  |
+| 31    | True       | True       | True   |
+| 60    | True       | True       | True   |
+| 90    | True       | True       | True   |
+| 91    | True       | False      | False  |
+
+This ensures that the Red signal is returned only for timer values between 31 and 90.
+
+**Understanding the Boundary Conditions:**
+
+Boundary conditions are particularly important because the question specifies exact values and ranges.
+
+| Timer Range       | Signal State |
+| ----------------- | ------------ |
+| Negative integers | Invalid      |
+| 0                 | Green        |
+| 1 to 29           | Invalid      |
+| 30                | Orange       |
+| 31 to 90          | Red          |
+| 91 and above      | Invalid      |
+
+Notice that 30 is not included in the Red signal range, whereas 90 is included.
+
+Therefore, the correct condition is:
+
+`timer > 30 && timer <= 90`
+
+Using `timer >= 30` would incorrectly include 30 in the Red range.
+
+Similarly, using `timer < 90` would incorrectly exclude 90.
+
+**Alternative Approach: Using If-Else Statements**
+
+We can also solve this problem using an if-else-if ladder.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    string trafficSignal(int timer) {
+        if (timer == 0) {
+            return "Green";
+        } else if (timer == 30) {
+            return "Orange";
+        } else if (timer > 30 && timer <= 90) {
+            return "Red";
+        } else {
+            return "Invalid";
+        }
+    }
+};
+```
+
+Both implementations produce exactly the same result.
+
+The first implementation uses early returns, while the second implementation uses an if-else-if ladder to represent mutually exclusive conditions.
+
+**Alternative Approach: Using the Ternary Operator**
+
+We can also write the entire solution using nested ternary operators.
+
+The ternary operator follows this syntax:
+
+`condition ? value_if_true : value_if_false`
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    string trafficSignal(int timer) {
+        return timer == 0 ? "Green" :
+               timer == 30 ? "Orange" :
+               timer > 30 && timer <= 90 ? "Red" :
+               "Invalid";
+    }
+};
+```
+
+Although this implementation is shorter, the standard if-else approach is generally easier to read and maintain.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+The problem defines three valid signal conditions.
+
+Our algorithm checks each condition exactly as specified in the question.
+
+If the timer equals 0, the algorithm returns "Green".
+
+If the timer equals 30, the algorithm returns "Orange".
+
+If the timer is greater than 30 and less than or equal to 90, the algorithm returns "Red".
+
+These three conditions are mutually exclusive, meaning that no timer value can satisfy more than one of them.
+
+If none of these conditions is satisfied, the algorithm returns "Invalid".
+
+Therefore, every possible integer timer value is handled correctly.
+
+**Complexity Analysis:**
+
+Time Complexity: O(1)
+
+The algorithm performs a fixed number of comparisons regardless of the magnitude of the timer.
+
+There are no loops, recursive calls, or expensive operations.
+
+Therefore:
+
+Final Time Complexity: O(1)
+
+Space Complexity: O(1)
+
+The algorithm does not use any additional arrays, vectors, stacks, queues, or other data structures.
+
+It only evaluates the given integer and returns one of four fixed-length strings.
+
+Therefore:
+
+Final Auxiliary Space Complexity: O(1)
+
+**Comparison Between Approaches:**
+
+| Property                            | Early Returns | If-Else Ladder | Ternary Operator |
+| ----------------------------------- | ------------- | -------------- | ---------------- |
+| Time complexity                     | O(1)          | O(1)           | O(1)             |
+| Auxiliary space                     | O(1)          | O(1)           | O(1)             |
+| Readability                         | High          | High           | Moderate         |
+| Requires loops                      | No            | No             | No               |
+| Requires additional data structures | No            | No             | No               |
+| Handles invalid values              | Yes           | Yes            | Yes              |
+
+**Edge Cases:**
+
+| Input timer | Output  | Explanation               |
+| ----------- | ------- | ------------------------- |
+| -100        | Invalid | Negative timer            |
+| -1          | Invalid | Negative timer            |
+| 0           | Green   | Exact Green condition     |
+| 1           | Invalid | No matching condition     |
+| 15          | Invalid | Between 1 and 29          |
+| 29          | Invalid | Immediately before Orange |
+| 30          | Orange  | Exact Orange condition    |
+| 31          | Red     | Minimum Red timer         |
+| 45          | Red     | Within Red range          |
+| 60          | Red     | Within Red range          |
+| 89          | Red     | Within Red range          |
+| 90          | Red     | Maximum Red timer         |
+| 91          | Invalid | Exceeds Red range         |
+| 100         | Invalid | Outside valid range       |
+
+**Important Points:**
+
+- The timer represents the remaining time in seconds.
+- Green is returned only when the timer equals 0.
+- Orange is returned only when the timer equals 30.
+- Red is returned for integer values from 31 to 90.
+- Timer values between 1 and 29 are Invalid.
+- Negative timer values are Invalid.
+- Timer values greater than 90 are Invalid.
+- The lower boundary of the Red range is exclusive.
+- The upper boundary of the Red range is inclusive.
+- Use the logical AND operator to combine both range conditions.
+- Return the strings with the exact capitalization specified in the question.
+- No iteration or recursion is required.
+- No additional data structure is required.
+- The function name `trafficSignal` is assumed because the exact function signature was not provided.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Conditional Statements, Relational Operators, Logical Operators, Range Checking, and Boundary Conditions.
+
+The main Green signal condition is:
+
+`timer == 0`
+
+The main Orange signal condition is:
+
+`timer == 30`
+
+The main Red signal condition is:
+
+`timer > 30 && timer <= 90`
+
+The default condition is:
+
+`return "Invalid";`
+
+The central observation is that every possible traffic signal state can be determined using a fixed set of mutually exclusive conditions.
+
+By directly checking these conditions using if-else statements, we solve the problem in optimal O(1) time with O(1) auxiliary space.
