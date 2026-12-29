@@ -1,0 +1,608 @@
+2026-12-29|Minimum Additional Bulbs to Illuminate the Road
+
+
+Question:
+
+You are given an integer array lights of length n, representing positions 0 through n - 1 on a road.
+
+For each position i:
+
+- If lights[i] = v, where v > 0, there is a working bulb at position i that illuminates every position from max(0, i - v) to min(n - 1, i + v), inclusive.
+- If lights[i] = 0, there is no working bulb at position i.
+
+A position is visible if it is illuminated by at least one working bulb.
+
+You may install additional bulbs at any positions. Each additional bulb installed at position j illuminates positions from max(0, j - 1) to min(n - 1, j + 1), inclusive.
+
+Return the minimum number of additional bulbs required to make every position on the road visible.
+
+Approach:
+
+We can efficiently solve this problem using two main techniques:
+
+1. Difference Array and Prefix Sum to determine the positions illuminated by existing bulbs.
+2. Greedy Algorithm to install the minimum number of additional bulbs.
+
+**Step 1: Understand the brute force approach.**
+
+For every working bulb at position i with illumination range v, we can directly mark all positions between:
+
+`left = max(0, i - v);`
+
+`right = min(n - 1, i + v);`
+
+However, a single bulb may illuminate the entire road.
+
+If there are n working bulbs and each illuminates approximately n positions, the total time complexity becomes O(N²).
+
+To avoid repeatedly marking the same positions, we use a Difference Array.
+
+**Step 2: Create a Difference Array.**
+
+Create an integer array diff of size n + 1, initialized with zeros.
+
+`vector<int> diff(n + 1, 0);`
+
+A Difference Array allows us to update an entire range in constant time.
+
+Instead of individually incrementing every position between left and right, we perform only two operations:
+
+`diff[left]++;`
+
+`diff[right + 1]--;`
+
+The first operation indicates where the illumination begins.
+
+The second operation indicates where the illumination ends.
+
+We create an array of size n + 1 so that right + 1 is always a valid index.
+
+**Step 3: Process all existing bulbs.**
+
+Traverse the lights array from left to right.
+
+If lights[i] is 0, skip that position because there is no working bulb.
+
+Otherwise, calculate the illumination boundaries.
+
+`left = max(0, i - lights[i]);`
+
+`right = min(n - 1, i + lights[i]);`
+
+Update the Difference Array using these boundaries.
+
+For example:
+
+lights = [0, 0, 2, 0, 0, 0, 0]
+
+The bulb at index 2 has an illumination range of 2.
+
+Therefore:
+
+left = max(0, 2 - 2) = 0
+
+right = min(6, 2 + 2) = 4
+
+Update:
+
+diff[0] += 1
+
+diff[5] -= 1
+
+Difference Array:
+
+[1, 0, 0, 0, 0, -1, 0, 0]
+
+These two updates represent the illumination of all positions from 0 to 4.
+
+**Step 4: Calculate the Prefix Sum.**
+
+After processing every existing bulb, calculate the prefix sum of the Difference Array.
+
+```
+for (int i = 1; i < n; i++) {
+    diff[i] += diff[i - 1];
+}
+```
+
+After calculating the prefix sum, diff[i] represents the number of existing bulbs illuminating position i.
+
+For the previous example:
+
+Difference Array:
+
+[1, 0, 0, 0, 0, -1, 0, 0]
+
+After calculating the prefix sum for the road positions:
+
+[1, 1, 1, 1, 1, 0, 0]
+
+Here:
+
+- diff[i] > 0 means position i is already visible.
+- diff[i] == 0 means position i is dark.
+
+We have now determined the visibility of every position in O(N) time.
+
+**Step 5: Find the leftmost dark position.**
+
+Traverse the road from left to right.
+
+If the current position is already visible, simply move to the next position.
+
+However, if the current position i is dark, we must install an additional bulb that illuminates it.
+
+There are at most three possible positions where we can install such a bulb:
+
+- Position i - 1.
+- Position i.
+- Position i + 1.
+
+We need to choose the position that provides the maximum benefit.
+
+**Step 6: Greedily install the bulb as far right as possible.**
+
+Suppose position i is the first dark position that has not yet been covered.
+
+Consider the three possible bulb placements:
+
+Shaded positions are illuminated by the additional bulb. The red outline represents the first uncovered dark position.
+
+Case 1: Install at position i - 1.
+
+It illuminates:
+
+[i - 2, i - 1, i]
+
+Case 2: Install at position i.
+
+It illuminates:
+
+[i - 1, i, i + 1]
+
+Case 3: Install at position i + 1.
+
+It illuminates:
+
+[i, i + 1, i + 2]
+
+Since all positions before i have already been made visible, illuminating additional positions on the left provides no benefit.
+
+Therefore, installing the bulb at position i + 1 is the optimal choice because it illuminates the maximum number of positions toward the right.
+
+To handle the road boundary, the actual installation position is:
+
+`min(n - 1, i + 1)`
+
+**Step 7: Skip the newly illuminated positions.**
+
+After installing a bulb to cover the first dark position i, positions i, i + 1, and i + 2 become visible, provided they exist within the road.
+
+Therefore, increment the answer by one and move directly to position i + 3.
+
+`ans++;`
+
+`i += 3;`
+
+There is no need to explicitly update the visibility of these three positions because we will never visit them again.
+
+**Step 8: Continue until the entire road is visible.**
+
+If the current position is already illuminated by an existing bulb, move forward by one position.
+
+Otherwise, install an additional bulb and move forward by three positions.
+
+Continue this process until every position has been considered.
+
+Return the total number of additional bulbs installed.
+
+Solution:
+
+```
+class Solution {
+public:
+    int minBulbs(vector<int>& lights) {
+        int n = lights.size();
+
+        vector<int> diff(n + 1, 0);
+
+        for (int i = 0; i < n; i++) {
+            if (lights[i] == 0) {
+                continue;
+            }
+
+            int left = max(0LL, 1LL * i - lights[i]);
+            int right = min(n - 1LL, 1LL * i + lights[i]);
+
+            diff[left]++;
+            diff[right + 1]--;
+        }
+
+        for (int i = 1; i < n; i++) {
+            diff[i] += diff[i - 1];
+        }
+
+        int ans = 0;
+        int i = 0;
+
+        while (i < n) {
+            if (diff[i] > 0) {
+                i++;
+            } else {
+                ans++;
+                i += 3;
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+**Dry Run:**
+
+Consider:
+
+lights = [0, 0, 0, 1, 0, 0, 0, 0, 0]
+
+n = 9
+
+Step 1: Initialize the Difference Array.
+
+diff = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+Step 2: Process the existing bulbs.
+
+The only working bulb is at index 3.
+
+lights[3] = 1
+
+Calculate its illumination boundaries.
+
+left = max(0, 3 - 1) = 2
+
+right = min(8, 3 + 1) = 4
+
+Update the Difference Array.
+
+diff[2]++
+
+diff[5]--
+
+Updated Difference Array:
+
+[0, 0, 1, 0, 0, -1, 0, 0, 0, 0]
+
+Step 3: Calculate the prefix sum.
+
+| Index | Difference Value | Prefix Sum | Visibility |
+| ----- | ---------------- | ---------- | ---------- |
+| 0     | 0                | 0          | Dark       |
+| 1     | 0                | 0          | Dark       |
+| 2     | 1                | 1          | Visible    |
+| 3     | 0                | 1          | Visible    |
+| 4     | 0                | 1          | Visible    |
+| 5     | -1               | 0          | Dark       |
+| 6     | 0                | 0          | Dark       |
+| 7     | 0                | 0          | Dark       |
+| 8     | 0                | 0          | Dark       |
+
+Final visibility array:
+
+[0, 0, 1, 1, 1, 0, 0, 0, 0]
+
+Step 4: Apply the Greedy Algorithm.
+
+Initially:
+
+ans = 0
+
+i = 0
+
+Initial visibility
+
+Additional bulbs: 0
+
+Install bulb at index 1
+
+Additional bulbs: 1
+
+Install bulb at index 6
+
+Additional bulbs: 2
+
+Install bulb at index 8
+
+Additional bulbs: 3
+
+Existing bulb
+
+Additional bulb
+
+Complete execution:
+
+| Current Index | Visibility | Operation         | Next Index | Answer |
+| ------------- | ---------- | ----------------- | ---------- | ------ |
+| 0             | Dark       | Install bulb at 1 | 3          | 1      |
+| 3             | Visible    | Skip              | 4          | 1      |
+| 4             | Visible    | Skip              | 5          | 1      |
+| 5             | Dark       | Install bulb at 6 | 8          | 2      |
+| 8             | Dark       | Install bulb at 8 | 11         | 3      |
+
+Since i is now greater than or equal to n, the loop terminates.
+
+Final Answer: 3
+
+**Why Can't We Simply Count Consecutive Dark Positions?**
+
+A common mistake is to divide the road into separate groups of consecutive dark positions and calculate the number of bulbs required for each group independently.
+
+This does not always produce the minimum answer because an additional bulb can illuminate dark positions belonging to different groups.
+
+Consider:
+
+lights = [0, 0, 0, 1, 0, 0, 0]
+
+The existing bulb at index 3 illuminates positions 2, 3, and 4.
+
+Visibility:
+
+[0, 0, 1, 1, 1, 0, 0]
+
+Here, the two groups of dark positions are sufficiently far apart, so two additional bulbs are required.
+
+However, consider:
+
+lights = [0, 1, 0, 0, 0, 1, 0]
+
+Visibility:
+
+[1, 1, 1, 0, 1, 1, 1]
+
+Only one additional bulb is required.
+
+More generally, the greedy algorithm operates on the actual positions that need coverage rather than treating dark groups as independent problems. It also works for arbitrary visibility patterns, including those where a single additional bulb covers multiple dark groups.
+
+**Why Does the Greedy Algorithm Guarantee the Minimum Answer?**
+
+Suppose i is the leftmost position that is still dark.
+
+Every valid solution must install at least one additional bulb that illuminates position i.
+
+Such a bulb can only be installed at i - 1, i, or i + 1, provided the installation position lies within the road.
+
+Among these choices, installing at i + 1, or at n - 1 if i is the last position, provides the maximum possible coverage toward the right.
+
+All positions before i are already visible. Therefore, we do not lose anything useful by choosing a bulb that illuminates fewer positions toward the left.
+
+Suppose an optimal solution installs a bulb at position i instead of i + 1.
+
+We can move that bulb to i + 1 without making any previously covered position before i relevant to the remaining problem.
+
+The new bulb still illuminates position i and covers at least as many remaining positions toward the right.
+
+Therefore, replacing the optimal solution's choice with our greedy choice cannot increase the number of additional bulbs required.
+
+Applying this reasoning repeatedly proves that installing a bulb as far right as possible for every leftmost dark position always produces the minimum answer.
+
+**Alternative Approach: Optimized Interval Coverage Without a Difference Array**
+
+We can also determine the visibility of every position using the maximum right boundary of the existing illumination intervals.
+
+Instead of storing how many bulbs illuminate each position, we only need to determine whether a position is covered by at least one interval.
+
+Create an array farthest of size n, initialized with -1.
+
+For every existing bulb, calculate its left and right illumination boundaries.
+
+Store:
+
+`farthest[left] = max(farthest[left], right);`
+
+This means that among all illumination intervals beginning at position left, we store only the one extending farthest toward the right.
+
+Now traverse the road while maintaining two variables:
+
+- existingReach: The farthest position illuminated by existing bulbs whose intervals have already started.
+- additionalReach: The farthest position illuminated by the additional bulbs installed so far.
+
+At every position i, update existingReach.
+
+If neither existingReach nor additionalReach reaches position i, then position i is dark.
+
+Install an additional bulb greedily and update additionalReach to i + 2, clipped to the road boundary.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int minBulbs(vector<int>& lights) {
+        int n = lights.size();
+
+        vector<int> farthest(n, -1);
+
+        for (int i = 0; i < n; i++) {
+            if (lights[i] == 0) {
+                continue;
+            }
+
+            int left = max(0LL, 1LL * i - lights[i]);
+            int right = min(n - 1LL, 1LL * i + lights[i]);
+
+            farthest[left] = max(farthest[left], right);
+        }
+
+        int existingReach = -1;
+        int additionalReach = -1;
+        int ans = 0;
+
+        for (int i = 0; i < n; i++) {
+            existingReach = max(existingReach, farthest[i]);
+
+            if (i > existingReach && i > additionalReach) {
+                ans++;
+                additionalReach = min(n - 1LL, 1LL * i + 2);
+            }
+        }
+
+        return ans;
+    }
+};
+```
+
+This approach avoids explicitly calculating a prefix sum of illumination frequencies.
+
+Instead, it directly tracks the maximum coverage boundary.
+
+Both approaches have the same time and space complexity.
+
+**Complexity Analysis:**
+
+Let N represent the number of positions on the road.
+
+Time Complexity: O(N)
+
+Initializing the Difference Array requires O(N) time.
+
+Processing all existing bulbs requires O(N) time because each illumination interval is updated in constant time.
+
+Calculating the prefix sum requires O(N) time.
+
+Greedily installing additional bulbs requires at most O(N) time because the traversal always moves forward.
+
+Therefore:
+
+Total Time Complexity = O(N) + O(N) + O(N) + O(N)
+
+Final Time Complexity: O(N)
+
+Space Complexity: O(N)
+
+The Difference Array contains N + 1 elements.
+
+Apart from this array, only a few integer variables are required.
+
+Final Auxiliary Space Complexity: O(N)
+
+The time complexity is optimal because every element of the input array may affect the final visibility of the road.
+
+**Comparison Between Approaches:**
+
+| Property                   | Brute Force                | Difference Array + Greedy | Interval Coverage + Greedy |
+| -------------------------- | -------------------------- | ------------------------- | -------------------------- |
+| Time complexity            | O(N²)                      | O(N)                      | O(N)                       |
+| Auxiliary space            | O(N)                       | O(N)                      | O(N)                       |
+| Repeatedly marks positions | Yes                        | No                        | No                         |
+| Uses prefix sum            | No                         | Yes                       | No                         |
+| Uses interval boundaries   | Yes                        | Yes                       | Yes                        |
+| Guarantees minimum bulbs   | Yes, with greedy placement | Yes                       | Yes                        |
+| Modifies input             | No                         | No                        | No                         |
+
+**Edge Cases:**
+
+| Input lights        | Output | Explanation                          |
+| ------------------- | ------ | ------------------------------------ |
+| [0]                 | 1      | Single dark position                 |
+| [1]                 | 0      | Already visible                      |
+| [0,0]               | 1      | One bulb covers both positions       |
+| [0,0,0]             | 1      | Install at index 1                   |
+| [0,0,0,0]           | 2      | One bulb cannot cover four positions |
+| [0,0,0,0,0,0]       | 2      | Each bulb covers three positions     |
+| [1,1,1,1]           | 0      | Entire road is visible               |
+| [0,0,5,0,0]         | 0      | Existing bulb covers the entire road |
+| [1,0,0,0,1]         | 1      | Only the middle position is dark     |
+| [0,0,1,0,0]         | 2      | Both road endpoints are dark         |
+| [0,0,0,1,0,0,0,0,0] | 3      | Multiple uncovered positions         |
+| []                  | 0      | No positions to illuminate           |
+
+**Special Case: When All Positions Are Dark**
+
+If the lights array contains only zeros, there are no existing working bulbs.
+
+Since every additional bulb can illuminate at most three positions, the minimum number of additional bulbs is:
+
+\\[ \text{Answer}=\left\lceil\frac{n}{3}\right\rceil \\]
+
+Using integer arithmetic:
+
+`ans = (n + 2LL) / 3;`
+
+For example:
+
+n = 7
+
+Install bulbs at positions 1, 4, and 6.
+
+All seven positions become visible.
+
+Answer = ceil(7 / 3) = 3
+
+Our greedy algorithm automatically handles this case without requiring any separate condition.
+
+**Important Points:**
+
+- Existing bulbs may have different illumination ranges.
+- Additional bulbs always have an illumination range of 1.
+- A position is visible if at least one bulb illuminates it.
+- Illumination ranges must remain within the road boundaries.
+- A Difference Array performs range updates in O(1) time.
+- Prefix Sum determines the illumination count at every position.
+- Overlapping illumination intervals do not cause any problems.
+- Always process the leftmost uncovered dark position first.
+- Install the additional bulb as far right as possible while still covering that position.
+- An additional bulb can illuminate at most three consecutive positions.
+- After installing a bulb, skip the next three positions starting from the uncovered position.
+- Do not simply divide the total number of dark positions by three because their locations also matter.
+- Sorting, Dynamic Programming, and Backtracking are unnecessary.
+- Use long long when calculating illumination boundaries to prevent integer overflow.
+- The original input array remains unchanged.
+- The function name `minBulbs` is assumed because the exact function signature was not provided. The solution assumes that all illumination ranges are non-negative.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Difference Array, Prefix Sum, Greedy Algorithm, Range Updates, and Interval Coverage.
+
+The main illumination boundary calculations are:
+
+`left = max(0LL, 1LL * i - lights[i]);`
+
+`right = min(n - 1LL, 1LL * i + lights[i]);`
+
+The main Difference Array operations are:
+
+```
+diff[left]++;
+diff[right + 1]--;
+```
+
+The main Prefix Sum operation is:
+
+`diff[i] += diff[i - 1];`
+
+The main visibility condition is:
+
+`diff[i] > 0`
+
+The optimal additional bulb installation position for the first uncovered position i is:
+
+\\[ j=\min(n-1,i+1) \\]
+
+The main Greedy Algorithm is:
+
+```
+while (i < n) {
+    if (diff[i] > 0) {
+        i++;
+    } else {
+        ans++;
+        i += 3;
+    }
+}
+```
+
+The central observation is that we can separate the problem into two independent stages: determining the coverage of existing bulbs and optimally covering the remaining dark positions.
+
+By using a Difference Array, we avoid repeatedly processing overlapping illumination intervals. By using a Greedy Algorithm, we maximize the useful coverage of every additional bulb.
+
+Together, these techniques reduce the time complexity from O(N²) to optimal O(N) with O(N) auxiliary space.
