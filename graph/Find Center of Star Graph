@@ -1,0 +1,396 @@
+2026-12-31|Find Center of Star Graph
+
+Question:
+
+There is an undirected star graph consisting of n nodes labeled from 1 to n. A star graph is a graph where there is one center node and exactly n - 1 edges that connect the center node with every other node.
+
+You are given a 2D integer array edges where each edges[i] = [ui, vi] indicates that there is an edge between the nodes ui and vi.
+
+Return the center of the given star graph.
+
+Approach:
+
+We can solve this problem in constant time using a simple mathematical observation about the structure of a star graph.
+
+**Step 1: Understand the properties of a star graph.**
+
+A star graph has the following properties:
+
+- There are exactly n nodes and n - 1 edges.
+- The center node is connected to every other node.
+- The degree of the center node is n - 1.
+- The degree of every other node is 1.
+- Every edge contains the center node as one of its endpoints.
+
+The last property is the most important observation for solving this problem efficiently.
+
+**Step 2: Consider the first two edges.**
+
+Suppose the first two edges are:
+
+edges[0] = [a, b]
+
+edges[1] = [c, d]
+
+Since every edge contains the center node, both edges must have exactly one common node.
+
+For example:
+
+edges[0] = [1, 2]
+
+edges[1] = [2, 3]
+
+The common node between these two edges is 2.
+
+Therefore, 2 must be the center of the star graph.
+
+**Step 3: Extract the endpoints of the first edge.**
+
+Store the two nodes of the first edge.
+
+```
+int a = edges[0][0];
+int b = edges[0][1];
+```
+
+Since the first edge must contain the center node, either a or b must be the answer.
+
+We only need to determine which one is the center.
+
+**Step 4: Check whether the first node appears in the second edge.**
+
+Compare a with both endpoints of the second edge.
+
+```
+if (a == edges[1][0] || a == edges[1][1]) {
+    return a;
+}
+```
+
+The logical OR operator `||` ensures that the condition is true if a matches either endpoint.
+
+Since the graph is undirected, the center node can appear at either position in an edge.
+
+If a appears in both edges, it must be the center node.
+
+**Step 5: Otherwise, return the second node.**
+
+If a does not appear in the second edge, then b must be the common node.
+
+This is guaranteed because the given graph is a valid star graph.
+
+Therefore:
+
+`return b;`
+
+There is no need to check any remaining edges.
+
+Solution:
+
+```
+class Solution {
+public:
+    int findCenter(vector<vector<int>>& edges) {
+        int a = edges[0][0];
+        int b = edges[0][1];
+
+        if (a == edges[1][0] || a == edges[1][1]) {
+            return a;
+        }
+
+        return b;
+    }
+};
+```
+
+**Dry Run 1:**
+
+Consider:
+
+edges = [[1,2],[2,3],[4,2]]
+
+Step 1: Extract the first edge.
+
+a = 1
+
+b = 2
+
+Step 2: Extract the second edge.
+
+edges[1][0] = 2
+
+edges[1][1] = 3
+
+Step 3: Check whether a appears in the second edge.
+
+Condition:
+
+`a == edges[1][0] || a == edges[1][1]`
+
+Substitute the values:
+
+1 == 2 OR 1 == 3
+
+False OR False
+
+Result = False
+
+Step 4: Since a is not the common node, return b.
+
+Final Answer: 2
+
+**Dry Run 2:**
+
+Consider:
+
+edges = [[1,2],[5,1],[1,3],[1,4]]
+
+Step 1: Extract the first edge.
+
+a = 1
+
+b = 2
+
+Step 2: Extract the second edge.
+
+edges[1][0] = 5
+
+edges[1][1] = 1
+
+Step 3: Check whether a appears in the second edge.
+
+1 == 5 OR 1 == 1
+
+False OR True
+
+Result = True
+
+Step 4: Return a.
+
+Final Answer: 1
+
+**Why Are Only Two Edges Sufficient?**
+
+Consider a star graph with center node C and five other nodes.
+
+The edges could be:
+
+[[C,A],[B,C],[C,D],[E,C],[C,F]]
+
+Every edge contains C.
+
+Every non-center node appears in exactly one edge because it is connected only to the center.
+
+Therefore, if we select any two different edges, the only node that can appear in both edges is C.
+
+This means:
+
+- The center node always appears in both edges.
+- A non-center node cannot appear in both edges.
+- The common endpoint must be the center node.
+
+Even if the graph contains 100,000 nodes, examining only two edges is sufficient.
+
+This is why the problem can be solved in O(1) time.
+
+**Alternative Approach: Using Degree Counting**
+
+We can also solve this problem using the degree of each node.
+
+The degree of a node in an undirected graph represents the number of edges connected to that node.
+
+In a star graph:
+
+Degree of center node = n - 1
+
+Degree of every other node = 1
+
+For example:
+
+edges = [[1,2],[2,3],[4,2]]
+
+| Node | Degree |
+| ---- | ------ |
+| 1    | 1      |
+| 2    | 3      |
+| 3    | 1      |
+| 4    | 1      |
+
+Node 2 has the maximum degree.
+
+Therefore, node 2 is the center.
+
+The steps are:
+
+1. Calculate the number of nodes using edges.size() + 1.
+2. Create a degree array of size n + 1.
+3. Traverse every edge and increment the degree of both endpoints.
+4. Find the node whose degree equals n - 1.
+5. Return that node.
+
+Alternative Solution:
+
+```
+class Solution {
+public:
+    int findCenter(vector<vector<int>>& edges) {
+        int n = edges.size() + 1;
+
+        vector<int> degree(n + 1, 0);
+
+        for (const auto& edge : edges) {
+            degree[edge[0]]++;
+            degree[edge[1]]++;
+        }
+
+        for (int i = 1; i <= n; i++) {
+            if (degree[i] == n - 1) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+};
+```
+
+This approach correctly identifies the center, but it unnecessarily traverses all the edges and requires an additional array.
+
+Time Complexity: O(N)
+
+Space Complexity: O(N)
+
+The common endpoint approach is more efficient because it requires neither a complete traversal nor additional storage.
+
+**Alternative Approach: Using the Ternary Operator**
+
+We can write the optimal solution more concisely using the ternary operator.
+
+```
+class Solution {
+public:
+    int findCenter(vector<vector<int>>& edges) {
+        int a = edges[0][0];
+
+        return (a == edges[1][0] || a == edges[1][1])
+               ? a : edges[0][1];
+    }
+};
+```
+
+Both implementations use exactly the same logic and have the same complexity.
+
+**Why Does the Algorithm Guarantee the Correct Answer?**
+
+Let C represent the center node of the star graph.
+
+Since every edge connects the center node to another node, the first two edges must have the following structure, regardless of endpoint order:
+
+First edge = [C, X]
+
+Second edge = [C, Y]
+
+Here, X and Y are two different non-center nodes.
+
+The center node C appears in both edges, while X and Y appear only in their respective edges.
+
+Our algorithm checks whether the first endpoint of the first edge appears in the second edge.
+
+If it appears, that endpoint must be C.
+
+Otherwise, the second endpoint of the first edge must be C.
+
+Therefore, the algorithm always returns the correct center node.
+
+**Complexity Analysis:**
+
+Let N represent the number of nodes in the graph.
+
+Time Complexity: O(1)
+
+The algorithm accesses only the first two edges and performs at most two equality comparisons.
+
+The number of operations does not increase with the number of nodes or edges.
+
+Therefore:
+
+Final Time Complexity: O(1)
+
+Space Complexity: O(1)
+
+The algorithm uses only two integer variables, a and b.
+
+It does not create an adjacency list, degree array, visited array, queue, or stack.
+
+Therefore:
+
+Final Auxiliary Space Complexity: O(1)
+
+Both the time and space complexities are optimal.
+
+**Comparison Between Approaches:**
+
+| Property                  | Degree Counting | Common Endpoint |
+| ------------------------- | --------------- | --------------- |
+| Time complexity           | O(N)            | O(1)            |
+| Auxiliary space           | O(N)            | O(1)            |
+| Examines all edges        | Yes             | No              |
+| Requires additional array | Yes             | No              |
+| Requires graph traversal  | No              | No              |
+| Guarantees correct answer | Yes             | Yes             |
+| Optimal approach          | No              | Yes             |
+
+**Edge Cases:**
+
+| Input edges               | Output |
+| ------------------------- | ------ |
+| [[1,2],[2,3]]             | 2      |
+| [[1,2],[1,3]]             | 1      |
+| [[2,1],[3,1]]             | 1      |
+| [[2,1],[2,3]]             | 2      |
+| [[1,2],[2,3],[4,2]]       | 2      |
+| [[1,2],[5,1],[1,3],[1,4]] | 1      |
+| [[1,4],[2,4],[3,4]]       | 4      |
+| [[5,1],[2,5],[5,3],[4,5]] | 5      |
+
+**Important Points:**
+
+- A star graph is an undirected graph with exactly one center node under the standard constraint n ≥ 3.
+- The center node is connected to every other node.
+- Every edge contains the center node.
+- Every non-center node has a degree of 1.
+- The center node has a degree of n - 1.
+- Any two different edges have exactly one common endpoint.
+- The common endpoint is always the center node.
+- Since the graph is undirected, compare both endpoints of the second edge.
+- Constructing an adjacency list is unnecessary.
+- BFS, DFS, sorting, and hashing are unnecessary.
+- The original input array remains unchanged.
+- The solution assumes the standard problem constraint n ≥ 3, which guarantees at least two edges and a uniquely identifiable center. This constraint was not explicitly included in the provided question.
+
+**Key Concept:**
+
+The most important concepts used in this problem are Graph Theory, Star Graph Properties, Node Degree, Common Endpoint Identification, and Mathematical Observation.
+
+The main property of a star graph is:
+
+\\[ Degree(center)=n-1 \\]
+
+For every non-center node:
+
+\\[ Degree(node)=1 \\]
+
+The main condition for identifying the center is:
+
+```
+if (edges[0][0] == edges[1][0] ||
+    edges[0][0] == edges[1][1]) {
+    return edges[0][0];
+}
+
+return edges[0][1];
+```
+
+The central observation is that every edge in a star graph contains the center node, while every other node appears in exactly one edge.
+
+By finding the common endpoint between the first two edges, we avoid processing the entire graph and solve the problem in optimal O(1) time with O(1) auxiliary space.
